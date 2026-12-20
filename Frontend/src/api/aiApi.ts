@@ -2,19 +2,19 @@ import { apiClient } from './client';
 
 export interface ParsedItem {
   name: string;
-  quantity: number;
+  quantity: number | null;
   unit: string;
-  estimatedPrice: number;
+  estimatedPrice: number | null;
 }
 
 export interface NaturalSaleParseResponse {
-  customerName: string;
+  customerName: string | null;
   items: ParsedItem[];
-  totalAmount: number;
-  amountPaid: number;
-  amountCredit: number;
-  paymentMode: string;
-  confidenceScore: number;
+  totalAmount: number | null;
+  amountPaid: number | null;
+  amountCredit: number | null;
+  paymentMode: string | null;
+  confidenceScore: number | null;
   rawText: string;
 }
 

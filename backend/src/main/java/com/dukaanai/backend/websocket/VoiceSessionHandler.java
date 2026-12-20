@@ -37,6 +37,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     private final JwtTokenProvider jwtTokenProvider;
     private final VoiceBusinessTools voiceBusinessTools;
     private final AIService aiService;
+    private final com.dukaanai.backend.service.AiQueryService aiQueryService;
     private final ObjectMapper objectMapper;
 
     @Value("${dukaanai.ai.provider:mock}")
@@ -211,13 +212,6 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     m.put("unit", itm.getUnit());
                     requestedItems.add(m);
                 }
-            } else {
-                // Fallback attempt: if parsing didn't extract items, extract words from text
-                Map<String, Object> fallbackItem = new HashMap<>();
-                fallbackItem.put("name", "Rice");
-                fallbackItem.put("quantity", 1);
-                fallbackItem.put("unit", "kg");
-                requestedItems.add(fallbackItem);
             }
 
             // Execute Authoritative Tool Calculation
@@ -248,26 +242,13 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 sendMessage(ctx.webSocketSession, errMsg);
             }
 
-        } else if (lower.contains("stock") || lower.contains("rice") || lower.contains("biyyam") || lower.contains("chawal") || lower.contains("left")) {
-            // Inventory Inquiry Tool
-            ToolExecutionResult invResult = voiceBusinessTools.checkInventoryAndPrice(ctx.shopId, "Rice");
+        } else if (lower.matches(".*(stock|left|owes|appu|khata|udhar|inventory|balance).*")) {
+            var answer = aiQueryService.executeQuery(ctx.shopId, text, "en");
             sendState(ctx.webSocketSession, "SPEAKING");
-
             ObjectNode reply = objectMapper.createObjectNode();
             reply.put("type", "reply");
-            reply.put("spokenReply", invResult.getMessage());
-            reply.set("data", objectMapper.valueToTree(invResult.getData()));
-            sendMessage(ctx.webSocketSession, reply);
-
-        } else if (lower.contains("owes") || lower.contains("appu") || lower.contains("khata") || lower.contains("udhar")) {
-            // Customer Ledger / Debtor Tool
-            ToolExecutionResult khataResult = voiceBusinessTools.searchCustomerAndLedger(ctx.shopId, "Ramesh");
-            sendState(ctx.webSocketSession, "SPEAKING");
-
-            ObjectNode reply = objectMapper.createObjectNode();
-            reply.put("type", "reply");
-            reply.put("spokenReply", khataResult.getMessage());
-            reply.set("data", objectMapper.valueToTree(khataResult.getData()));
+            reply.put("spokenReply", answer.getReply());
+            reply.set("data", objectMapper.valueToTree(answer.getData()));
             sendMessage(ctx.webSocketSession, reply);
 
         } else if (lower.contains("sales") || lower.contains("today") || lower.contains("kamai") || lower.contains("ammakam")) {
