@@ -109,14 +109,14 @@ export default function Dashboard() {
   const recentSales = sales.slice(0, 5);
 
   return (
-    <div className="max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
+    <div className="shop-overview max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
       {/* Header: time-of-day greeting */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-[#0F172A] tracking-tight">
+          <h1 className="text-2xl font-semibold text-[#162F29] tracking-tight">
             {getGreeting(t)}{user?.shopName ? `, ${user.shopName}` : ''}
           </h1>
-          <p className="text-sm text-[#64748B] mt-0.5">{t('dashboard.subtitle')}</p>
+          <p className="text-sm text-[#596E65] mt-0.5">{t('dashboard.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2.5">
           <Button size="md" variant="secondary" onClick={() => navigate('inventory')}>
@@ -184,8 +184,8 @@ export default function Dashboard() {
       </div>
 
       {/* Quick Actions Strip */}
-      <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs uppercase font-semibold text-[#64748B] tracking-wider">{t('dashboard.quickActions')}</span>
+      <div className="bg-white border border-[#DFE3DA] rounded-[11px] p-4 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-xs uppercase font-semibold text-[#596E65] tracking-wider">{t('dashboard.quickActions')}</span>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary" onClick={() => navigate('sales')}>
             {t('dashboard.recordSale')}
@@ -207,11 +207,11 @@ export default function Dashboard() {
         {/* Recent Sales (2 cols) */}
         <div className="lg:col-span-2">
           <Card padding="none">
-            <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#0F172A]">{t('dashboard.recentSales')}</h3>
+            <div className="px-5 py-4 border-b border-[#DFE3DA] flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#162F29]">{t('dashboard.recentSales')}</h3>
               <button
                 onClick={() => navigate('sales')}
-                className="text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+                className="text-xs font-semibold text-[#12634F] hover:text-[#094936] transition-colors cursor-pointer"
               >
                 {t('dashboard.viewAllSales')}
               </button>
@@ -219,8 +219,8 @@ export default function Dashboard() {
 
             {recentSales.length === 0 ? (
               <div className="p-10 text-center">
-                <p className="text-sm font-medium text-[#0F172A] mb-1">{t('dashboard.noSalesYet')}</p>
-                <p className="text-xs text-[#64748B] max-w-sm mx-auto mb-4">
+                <p className="text-sm font-medium text-[#162F29] mb-1">{t('dashboard.noSalesYet')}</p>
+                <p className="text-xs text-[#596E65] max-w-sm mx-auto mb-4">
                   {t('dashboard.noSalesDesc')}
                 </p>
                 <Button size="sm" variant="primary" onClick={() => navigate('sales')}>
@@ -228,25 +228,25 @@ export default function Dashboard() {
                 </Button>
               </div>
             ) : (
-              <div className="divide-y divide-[#F1F5F9]">
+              <div className="divide-y divide-[#EDF0E9]">
                 {recentSales.map((sale) => (
                   <div
                     key={sale.id}
                     onClick={() => navigate('sale-detail', { selectedSaleId: sale.id })}
-                    className="p-4 hover:bg-[#F8F9FA] transition-colors cursor-pointer flex items-center justify-between"
+                    className="p-4 hover:bg-[#F6F5EF] transition-colors cursor-pointer flex items-center justify-between"
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-[#0F172A]">{sale.customer}</span>
+                        <span className="text-sm font-semibold text-[#162F29]">{sale.customer}</span>
                         <StatusBadge status={sale.status} />
                       </div>
-                      <p className="text-xs text-[#64748B] mt-1">
+                      <p className="text-xs text-[#596E65] mt-1">
                         {sale.items.map(i => `${i.quantity} ${i.unit} ${i.product}`).join(', ')}
                       </p>
-                      <p className="text-[11px] text-[#94A3B8] mt-0.5">{fmtDate(sale.date)}</p>
+                      <p className="text-[11px] text-[#687C73] mt-0.5">{fmtDate(sale.date)}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-base font-bold text-[#0F172A]">{fmt(sale.total)}</p>
+                      <p className="text-base font-bold text-[#162F29]">{fmt(sale.total)}</p>
                       {sale.outstanding > 0 ? (
                         <p className="text-xs font-medium text-[#B45309]">{t('dashboard.dueLabel')} {fmt(sale.outstanding)}</p>
                       ) : (
@@ -263,11 +263,11 @@ export default function Dashboard() {
         {/* Low Stock Alert */}
         <div className="lg:col-span-1">
           <Card padding="none">
-            <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[#0F172A]">{t('dashboard.inventoryAlerts')}</h3>
+            <div className="px-5 py-4 border-b border-[#DFE3DA] flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#162F29]">{t('dashboard.inventoryAlerts')}</h3>
               <button
                 onClick={() => navigate('inventory')}
-                className="text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+                className="text-xs font-semibold text-[#12634F] hover:text-[#094936] transition-colors cursor-pointer"
               >
                 {t('dashboard.manageStock')}
               </button>
@@ -280,22 +280,22 @@ export default function Dashboard() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <p className="text-xs font-medium text-[#0F172A]">{t('dashboard.stockHealthy')}</p>
-                <p className="text-[11px] text-[#94A3B8] mt-1">
+                <p className="text-xs font-medium text-[#162F29]">{t('dashboard.stockHealthy')}</p>
+                <p className="text-[11px] text-[#687C73] mt-1">
                   {products.length === 0 ? t('dashboard.noProductsAdded') : t('dashboard.noLowStock')}
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-[#F1F5F9]">
+              <div className="divide-y divide-[#EDF0E9]">
                 {lowStockProducts.map((p) => (
                   <div
                     key={p.id}
                     onClick={() => navigate('product-detail', { selectedProductId: p.id })}
-                    className="p-3.5 hover:bg-[#F8F9FA] transition-colors cursor-pointer flex items-center justify-between"
+                    className="p-3.5 hover:bg-[#F6F5EF] transition-colors cursor-pointer flex items-center justify-between"
                   >
                     <div>
-                      <p className="text-sm font-medium text-[#0F172A]">{p.name}</p>
-                      <p className="text-xs text-[#94A3B8]">{t('dashboard.minRequired')}: {p.minStock} {p.unit}</p>
+                      <p className="text-sm font-medium text-[#162F29]">{p.name}</p>
+                      <p className="text-xs text-[#687C73]">{t('dashboard.minRequired')}: {p.minStock} {p.unit}</p>
                     </div>
                     <Badge variant="error">{p.quantity} {p.unit} {t('dashboard.left')}</Badge>
                   </div>
@@ -309,16 +309,16 @@ export default function Dashboard() {
       {/* Recent Khata Activity */}
       {customers.filter(c => c.balance > 0).length > 0 && (
         <Card padding="none">
-          <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#0F172A]">{t('dashboard.recentKhata')}</h3>
+          <div className="px-5 py-4 border-b border-[#DFE3DA] flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[#162F29]">{t('dashboard.recentKhata')}</h3>
             <button
               onClick={() => navigate('khata')}
-              className="text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[#12634F] hover:text-[#094936] transition-colors cursor-pointer"
             >
               {t('dashboard.viewAllKhata')}
             </button>
           </div>
-          <div className="divide-y divide-[#F1F5F9]">
+          <div className="divide-y divide-[#EDF0E9]">
             {customers
               .filter(c => c.balance > 0)
               .sort((a, b) => b.balance - a.balance)
@@ -327,15 +327,15 @@ export default function Dashboard() {
                 <div
                   key={c.id}
                   onClick={() => navigate('customer-detail', { selectedCustomerId: c.id })}
-                  className="flex items-center justify-between px-5 py-3 hover:bg-[#F8F9FA] cursor-pointer transition-colors"
+                  className="flex items-center justify-between px-5 py-3 hover:bg-[#F6F5EF] cursor-pointer transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     <Avatar name={c.name} size="sm" />
-                    <span className="text-sm font-medium text-[#0F172A]">{c.name}</span>
+                    <span className="text-sm font-medium text-[#162F29]">{c.name}</span>
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-semibold text-[#B45309]">{fmt(c.balance)}</p>
-                    <p className="text-xs text-[#94A3B8]">{t('khata.statusOutstanding')}</p>
+                    <p className="text-xs text-[#687C73]">{t('khata.statusOutstanding')}</p>
                   </div>
                 </div>
               ))
@@ -348,7 +348,7 @@ export default function Dashboard() {
       <Modal open={voiceModal} title={t('aiSale.modalTitle')} onClose={resetVoice} width="md">
           {voiceState === 'idle' && (
             <div className="space-y-4">
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#596E65]">
                 {t('aiSale.description')}
               </p>
               <textarea
@@ -356,7 +356,7 @@ export default function Dashboard() {
                 value={voiceInput}
                 onChange={(e) => setVoiceInput(e.target.value)}
                 placeholder={t('aiSale.placeholder')}
-                className="w-full text-sm border border-[#E2E8F0] rounded-[8px] p-3 text-[#0F172A] focus:outline-none focus:border-[#1E40AF] resize-none"
+                className="w-full text-sm border border-[#DFE3DA] rounded-[11px] p-3 text-[#162F29] focus:outline-none focus:border-[#12634F] resize-none"
               />
               <div className="flex items-center justify-end gap-2 pt-2">
                 <Button variant="secondary" size="sm" onClick={resetVoice}>
@@ -372,17 +372,17 @@ export default function Dashboard() {
           {voiceState === 'processing' && (
             <div className="py-8 flex flex-col items-center gap-3">
               <Spinner size={28} />
-              <p className="text-xs text-[#64748B] font-medium">{t('aiSale.extracting')}</p>
+              <p className="text-xs text-[#596E65] font-medium">{t('aiSale.extracting')}</p>
             </div>
           )}
 
           {voiceState === 'review' && (
             <div className="space-y-4">
-              <div className="p-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-[8px] text-xs text-[#1E40AF]">
+              <div className="p-3 bg-[#E5F3EA] border border-[#ACD3BE] rounded-[11px] text-xs text-[#12634F]">
                 {t('aiSale.reviewNote')}
               </div>
 
-              <div className="space-y-3 border border-[#E2E8F0] rounded-[8px] p-3 bg-white">
+              <div className="space-y-3 border border-[#DFE3DA] rounded-[11px] p-3 bg-white">
                 <EditableField label={t('aiSale.customer')} value={customerName} onChange={setCustomerName} />
                 <EditableField label={t('aiSale.product')} value={productName} onChange={setProductName} />
                 <div className="grid grid-cols-2 gap-2">
@@ -395,7 +395,7 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-[#64748B] pt-2 border-t border-[#F1F5F9]">
+              <div className="flex items-center justify-between text-xs text-[#596E65] pt-2 border-t border-[#EDF0E9]">
                 <span>{t('aiSale.calculatedDue')} <strong>{fmt(Math.max(0, (parseFloat(totalAmount) || 0) - (parseFloat(receivedAmount) || 0)))}</strong></span>
                 <div className="flex gap-2">
                   <Button variant="secondary" size="sm" onClick={() => setVoiceState('idle')}>
@@ -417,8 +417,8 @@ export default function Dashboard() {
                 </svg>
               </div>
               <div>
-                <h4 className="text-base font-bold text-[#0F172A]">{t('aiSale.saleCommitted')}</h4>
-                <p className="text-xs text-[#64748B] mt-1">{t('aiSale.saleCommittedDesc')}</p>
+                <h4 className="text-base font-bold text-[#162F29]">{t('aiSale.saleCommitted')}</h4>
+                <p className="text-xs text-[#596E65] mt-1">{t('aiSale.saleCommittedDesc')}</p>
               </div>
               <div className="flex justify-center gap-2 pt-2">
                 <Button variant="secondary" size="sm" onClick={resetVoice}>

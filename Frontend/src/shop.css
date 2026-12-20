@@ -1,0 +1,130 @@
+@media(min-width:1100px) {
+  .shop-preferences > div:has(> h2) { display:grid; grid-template-columns:25% 1fr; align-items:start }
+  .shop-preferences > div > h2 { padding:20px 12px 0 0 }
+}
+.ledger-strip { overflow:hidden; border-radius:18px; background:#fff; border:1px solid #dfe3da }
+.ledger-strip > div.bg-white { border:none; border-radius:0; padding:22px; box-shadow:none }
+.ledger-strip > div:first-child { background:#164f40 }
+.ledger-strip > div:first-child p { color:#e1f0e9 }
+.ledger-strip > div:first-child p.font-semibold,
+.ledger-strip > div:first-child p.font-bold { color:#ffe3ae; font-size:30px }
+.ledger-strip > div + div { box-shadow:inset 1px 0 #dfe3da }
+@media(max-width:639px) {
+  .ledger-strip > div.bg-white { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 16px }
+  .ledger-strip > div + div { border-top:1px solid #dfe3da }
+}
+/* Storefront and ledger */
+.shop-entry {
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  min-height:100dvh;
+  background:#fffefa;
+  align-items:center;
+}
+.shop-window {
+  align-self:stretch;
+  display:grid;
+  place-items:center;
+  background:radial-gradient(ellipse at center,#25614c,#103b31 78%);
+  margin:18px;
+  border-radius:26px;
+  position:relative;
+}
+.shop-window::after {
+  content:"";
+  position:absolute;
+  inset:13px;
+  border:1px solid #ffe4ab45;
+  border-radius:17px;
+}
+.shop-window img { width:86%; max-width:610px }
+.shop-entry > .bg-white { margin:auto; max-width:470px; background:transparent; border:0 }
+.shop-entry .text-center:first-child { text-align:left; align-items:flex-start }
+.shop-entry .text-center:first-child > div {
+  width:auto;
+  color:#12634f;
+  background:transparent;
+  font-size:19px;
+  letter-spacing:-.7px;
+  margin-bottom:20px;
+}
+.shop-entry .text-center:first-child > div::before {
+  content:"";
+  width:28px;
+  height:24px;
+  margin-right:9px;
+  border-radius:5px 5px 10px 10px;
+  background:repeating-linear-gradient(90deg,#c85429 0 6px,#ffbd76 6px 11px);
+  border-bottom:8px solid #12634f;
+}
+.shop-entry h1, main h1, .shop-overview h1 {
+  font-family:Georgia, 'Times New Roman', serif;
+  font-weight:500;
+  letter-spacing:-.035em;
+  font-size:clamp(26px,2.5vw,37px);
+  line-height:1.16;
+  overflow-wrap:anywhere;
+}
+.shop-entry h1 { font-size:38px }
+.shop-entry h1 + p { color:#596e65; font-size:14px; margin-top:8px }
+.shop-entry form input { min-height:46px; background:#fff }
+body button[data-action] { min-height:38px; border-radius:10px; font-weight:600 }
+body button[data-action=primary] { box-shadow:0 2px 3px #143b2921; padding-inline:18px }
+.shop-entry button[data-action=primary] { min-height:48px }
+body :is(button,a,input,select,textarea):focus-visible { outline:3px solid #cd792e; outline-offset:3px }
+#root aside { width:238px; background:linear-gradient(175deg,#103d32,#102e28) !important }
+#root aside p.text-white.text-\[15px\] { font-size:17px; letter-spacing:-.6px }
+#root aside :is(nav button,button.text-left) { color:#cddfd4; min-height:44px }
+#root aside nav { padding:6px 14px; gap:5px }
+#root aside nav button[aria-current=page] { background:#f9e1ae; color:#193b30; font-weight:700 }
+#root aside :is(p,span,button).text-\[\#596E65\] { color:#b5cbbf }
+#root aside > div:first-child .w-8 { background:#d46537; border-radius:11px }
+#root header { min-height:68px; background:#fffefa; padding-inline:clamp(16px,3vw,44px) }
+#root header button:has(.sm\:inline) { min-height:38px; background:#f6f5ef; color:#465e54 }
+main { font-variant-numeric:tabular-nums; scrollbar-gutter:stable }
+main > .mx-auto { padding:clamp(16px,3vw,40px) }
+main .bg-white.border, .shop-entry input { box-shadow:0 3px 8px #23382a04,0 1px 2px #23382a08 }
+main h3 { letter-spacing:-.015em; font-size:15px }
+main table { border-collapse:collapse; width:100% }
+main thead { background:#edf0e9 }
+main th { font-size:11px; letter-spacing:.055em; text-transform:uppercase; color:#465e54 }
+main td { padding-block:16px }
+main tbody tr:hover { background:#f4f8f2 }
+main .shop-metric { min-width:0; gap:22px; padding:20px; overflow-wrap:anywhere }
+main .shop-metric .animate-count-up { font-size:clamp(23px,2.2vw,32px); letter-spacing:-.045em }
+.shop-overview > .grid > .shop-metric:first-child {
+  background:linear-gradient(120deg,#104a3b,#1c6550);
+  border-color:#104a3b;
+}
+.shop-overview .shop-metric:first-child p { color:#e3f3e8 }
+.shop-overview .shop-metric:first-child p.animate-count-up { color:#ffe3ae }
+.shop-overview > .flex.flex-wrap { background:#f1e9d7; border-color:#e8dcc1; padding:14px 18px; border-radius:16px }
+.shop-overview > .flex.flex-wrap button { background:#fffef9; color:#214e40; border-color:#e1dac9 }
+.shop-overview > .flex.flex-wrap button:hover { background:#fff3cf }
+main > .h-full > .overflow-y-auto > .text-center.bg-white {
+  background:radial-gradient(ellipse at bottom,#c6e6d1,#f4f8ed 80%);
+  border-radius:24px;
+  padding-block:36px;
+}
+main > .h-full form input { border-radius:22px }
+body [role=dialog] > .relative { max-height:90dvh; overflow-y:auto; border-radius:20px }
+body .min-h-screen > .max-w-3xl { border-top:6px solid #12634f; line-height:1.7 }
+@media(max-width:900px) {
+  .shop-entry { grid-template-columns:1fr; align-content:center }
+  .shop-window { margin:12px 16px 0; height:150px; overflow:hidden }
+  .shop-window img { width:200px }
+  .shop-entry > .bg-white { padding:20px 24px }
+  .shop-entry .text-center:first-child > div { margin-bottom:6px }
+  .shop-entry h1 { font-size:31px }
+  main .shop-metric { padding:14px; gap:14px }
+  main .shop-metric > div:first-child { flex-wrap:wrap-reverse; gap:6px }
+  main .shop-metric p.text-sm { font-size:12px }
+  main .shop-metric .w-9 { width:30px; height:30px }
+  .shop-overview > .grid { gap:10px }
+  .shop-overview > .flex.flex-wrap > div { display:grid; grid-template-columns:1fr 1fr; width:100% }
+  .shop-overview > .flex.flex-wrap button { white-space:normal; height:auto; padding:10px 6px }
+  main input, main select, .shop-entry input { font-size:16px }
+}
+@media(prefers-reduced-motion:reduce) {
+  #root .animate-count-up, #root .animate-slide-up, #root .animate-fade-in { animation:none }
+}

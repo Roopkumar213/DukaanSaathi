@@ -1,18 +1,19 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
 @import 'tailwindcss';
+@import './shop.css';
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
 
   /* Background & Surface */
-  --color-bg: #F8F9FA;
+  --color-bg: #F6F5EF;
   --color-card: #FFFFFF;
 
   /* Primary brand: deep navy blue — trustworthy, business-like */
-  --color-primary: #1E40AF;
-  --color-primary-hover: #1D4ED8;
-  --color-primary-light: #EFF6FF;
-  --color-primary-muted: #BFDBFE;
+  --color-primary: #12634F;
+  --color-primary-hover: #094936;
+  --color-primary-light: #E5F3EA;
+  --color-primary-muted: #ACD3BE;
 
   /* Semantic colours */
   --color-success: #15803D;
@@ -23,19 +24,19 @@
   --color-error-light: #FEE2E2;
 
   /* Typography */
-  --color-text: #0F172A;
-  --color-text-secondary: #475569;
-  --color-text-muted: #64748B;
+  --color-text: #162F29;
+  --color-text-secondary: #465E54;
+  --color-text-muted: #596E65;
 
   /* Borders */
-  --color-border: #E2E8F0;
-  --color-border-strong: #CBD5E1;
+  --color-border: #DFE3DA;
+  --color-border-strong: #C9D3CA;
 
   /* Sidebar: dark charcoal, not purple */
-  --color-sidebar: #0F172A;
+  --color-sidebar: #162F29;
   --color-sidebar-hover: #1E293B;
   --color-sidebar-active: #1E3A5F;
-  --color-sidebar-text: #94A3B8;
+  --color-sidebar-text: #687C73;
   --color-sidebar-text-active: #FFFFFF;
 
   /* Radii */
@@ -51,9 +52,9 @@
 
 html, body, #root {
   height: 100%;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  background: #F8F9FA;
-  color: #0F172A;
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  background: #F6F5EF;
+  color: #162F29;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -149,7 +150,7 @@ input:focus,
 select:focus,
 textarea:focus,
 button:focus-visible {
-  outline: 2px solid #1E40AF;
+  outline: 2px solid #12634F;
   outline-offset: 2px;
 }
 

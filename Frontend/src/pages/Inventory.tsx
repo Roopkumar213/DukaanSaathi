@@ -45,16 +45,16 @@ export default function Inventory() {
 
       {/* Summary bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E2E8F0] rounded-[8px] px-4 py-3 flex items-center justify-between">
-          <span className="text-sm text-[#64748B] font-medium">Total products</span>
-          <span className="text-xl font-semibold text-[#0F172A]">{products.length}</span>
+        <div className="bg-white border border-[#DFE3DA] rounded-[11px] px-4 py-3 flex items-center justify-between">
+          <span className="text-sm text-[#596E65] font-medium">Total products</span>
+          <span className="text-xl font-semibold text-[#162F29]">{products.length}</span>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-[8px] px-4 py-3 flex items-center justify-between">
-          <span className="text-sm text-[#64748B] font-medium">Low stock</span>
+        <div className="bg-white border border-[#DFE3DA] rounded-[11px] px-4 py-3 flex items-center justify-between">
+          <span className="text-sm text-[#596E65] font-medium">Low stock</span>
           <span className="text-xl font-semibold text-[#B45309]">{products.filter(p => p.quantity <= p.minStock && p.quantity > 0).length}</span>
         </div>
-        <div className="bg-white border border-[#E2E8F0] rounded-[8px] px-4 py-3 flex items-center justify-between">
-          <span className="text-sm text-[#64748B] font-medium">Out of stock</span>
+        <div className="bg-white border border-[#DFE3DA] rounded-[11px] px-4 py-3 flex items-center justify-between">
+          <span className="text-sm text-[#596E65] font-medium">Out of stock</span>
           <span className="text-xl font-semibold text-[#DC2626]">{products.filter(p => p.quantity === 0).length}</span>
         </div>
       </div>
@@ -62,14 +62,14 @@ export default function Inventory() {
       {/* Search + filter */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="absolute left-3 top-1/2 -translate-y-1/2 text-[#687C73]">
             <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4"/><path d="M9.5 9.5l2.5 2.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
           </svg>
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search products…"
-            className="w-full pl-9 pr-3 py-2 border border-[#E2E8F0] rounded-[8px] bg-white text-sm text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#1E40AF] focus:ring-2 focus:ring-[#EFF6FF] transition-colors"
+            className="w-full pl-9 pr-3 py-2 border border-[#DFE3DA] rounded-[11px] bg-white text-sm text-[#162F29] placeholder-[#687C73] focus:outline-none focus:border-[#12634F] focus:ring-2 focus:ring-[#E5F3EA] transition-colors"
           />
         </div>
         <div className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0">
@@ -78,7 +78,7 @@ export default function Inventory() {
               key={id}
               onClick={() => setFilter(id)}
               className={`px-3 py-1.5 rounded-[6px] text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap
-                ${filter === id ? 'bg-[#1E40AF] text-white' : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:border-[#BFDBFE]'}`}
+                ${filter === id ? 'bg-[#12634F] text-white' : 'bg-white border border-[#DFE3DA] text-[#596E65] hover:border-[#ACD3BE]'}`}
             >
               {label}
             </button>
@@ -96,7 +96,7 @@ export default function Inventory() {
         />
       ) : (
         <Card padding="none">
-          <div className="hidden md:grid grid-cols-[1fr_100px_100px_100px_120px_80px] gap-4 px-5 py-3 border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B] uppercase tracking-wider">
+          <div className="hidden md:grid grid-cols-[1fr_100px_100px_100px_120px_80px] gap-4 px-5 py-3 border-b border-[#DFE3DA] text-xs font-semibold text-[#596E65] uppercase tracking-wider">
             <span>Product</span>
             <span className="text-right">In stock</span>
             <span className="text-right">Unit</span>
@@ -104,7 +104,7 @@ export default function Inventory() {
             <span className="text-right">Min stock</span>
             <span className="text-right">Status</span>
           </div>
-          <div className="divide-y divide-[#F1F5F9]">
+          <div className="divide-y divide-[#EDF0E9]">
             {filtered.map(p => {
               const isLow = p.quantity <= p.minStock && p.quantity > 0;
               const isOut = p.quantity === 0;
@@ -114,19 +114,19 @@ export default function Inventory() {
                 <button
                   key={p.id}
                   onClick={() => navigate('product-detail', { selectedProductId: p.id })}
-                  className="w-full hover:bg-[#F8F9FA] transition-colors text-left cursor-pointer"
+                  className="w-full hover:bg-[#F6F5EF] transition-colors text-left cursor-pointer"
                 >
                   <div className="hidden md:grid grid-cols-[1fr_100px_100px_100px_120px_80px] gap-4 px-5 py-3.5 items-center">
                     <div>
-                      <p className="text-sm font-medium text-[#0F172A]">{p.name}</p>
-                      <p className="text-xs text-[#64748B]">{p.category}</p>
+                      <p className="text-sm font-medium text-[#162F29]">{p.name}</p>
+                      <p className="text-xs text-[#596E65]">{p.category}</p>
                     </div>
-                    <p className={`text-sm font-semibold text-right ${isOut ? 'text-[#DC2626]' : isLow ? 'text-[#B45309]' : 'text-[#0F172A]'}`}>
+                    <p className={`text-sm font-semibold text-right ${isOut ? 'text-[#DC2626]' : isLow ? 'text-[#B45309]' : 'text-[#162F29]'}`}>
                       {p.quantity}
                     </p>
-                    <p className="text-sm text-[#64748B] text-right">{p.unit}</p>
-                    <p className="text-sm text-[#334155] text-right">{fmt(p.price)}/{p.unit}</p>
-                    <p className="text-sm text-[#64748B] text-right">{p.minStock} {p.unit}</p>
+                    <p className="text-sm text-[#596E65] text-right">{p.unit}</p>
+                    <p className="text-sm text-[#304C42] text-right">{fmt(p.price)}/{p.unit}</p>
+                    <p className="text-sm text-[#596E65] text-right">{p.minStock} {p.unit}</p>
                     <div className="flex justify-end">
                       <Badge variant={status}>{statusLabel}</Badge>
                     </div>
@@ -135,14 +135,14 @@ export default function Inventory() {
                   <div className="md:hidden p-4 flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-sm font-semibold text-[#0F172A]">{p.name}</p>
-                        <p className="text-xs text-[#64748B]">{p.category} · {fmt(p.price)}/{p.unit}</p>
+                        <p className="text-sm font-semibold text-[#162F29]">{p.name}</p>
+                        <p className="text-xs text-[#596E65]">{p.category} · {fmt(p.price)}/{p.unit}</p>
                       </div>
                       <Badge variant={status}>{statusLabel}</Badge>
                     </div>
-                    <div className="flex items-center justify-between pt-1 border-t border-[#F1F5F9] text-xs">
-                      <span className="text-[#64748B]">Available: <strong className={isOut ? 'text-[#DC2626]' : isLow ? 'text-[#B45309]' : 'text-[#0F172A]'}>{p.quantity} {p.unit}</strong></span>
-                      <span className="text-[#64748B]">Min: {p.minStock} {p.unit}</span>
+                    <div className="flex items-center justify-between pt-1 border-t border-[#EDF0E9] text-xs">
+                      <span className="text-[#596E65]">Available: <strong className={isOut ? 'text-[#DC2626]' : isLow ? 'text-[#B45309]' : 'text-[#162F29]'}>{p.quantity} {p.unit}</strong></span>
+                      <span className="text-[#596E65]">Min: {p.minStock} {p.unit}</span>
                     </div>
                   </div>
                 </button>
@@ -181,7 +181,7 @@ export function ProductDetail() {
         <button onClick={() => navigate('inventory')} className="text-[#6B7280] hover:text-[#374151]">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
-        <h1 className="text-[22px] font-semibold text-[#111827]">{product.name}</h1>
+        <h1 className="text-[22px] font-semibold text-[#162F29]">{product.name}</h1>
       </div>
 
       <div className="space-y-4">
@@ -189,7 +189,7 @@ export function ProductDetail() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-sm text-[#9CA3AF]">Current stock</p>
-              <p className={`text-[36px] font-bold leading-none mt-1 ${isOut ? 'text-[#DC2626]' : isLow ? 'text-[#D97706]' : 'text-[#111827]'}`}>
+              <p className={`text-[36px] font-bold leading-none mt-1 ${isOut ? 'text-[#DC2626]' : isLow ? 'text-[#D97706]' : 'text-[#162F29]'}`}>
                 {product.quantity}
                 <span className="text-lg font-medium ml-1.5 text-[#9CA3AF]">{product.unit}</span>
               </p>
@@ -207,15 +207,15 @@ export function ProductDetail() {
           <div className="space-y-3">
             <div className="flex justify-between text-sm">
               <span className="text-[#6B7280]">Selling price</span>
-              <span className="font-medium text-[#111827]">{fmt(product.price)}/{product.unit}</span>
+              <span className="font-medium text-[#162F29]">{fmt(product.price)}/{product.unit}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-[#6B7280]">Category</span>
-              <span className="font-medium text-[#111827]">{product.category}</span>
+              <span className="font-medium text-[#162F29]">{product.category}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-[#6B7280]">Minimum stock</span>
-              <span className="font-medium text-[#111827]">{product.minStock} {product.unit}</span>
+              <span className="font-medium text-[#162F29]">{product.minStock} {product.unit}</span>
             </div>
           </div>
         </Card>
@@ -228,7 +228,7 @@ export function ProductDetail() {
             {[...product.history].reverse().slice(0, 6).map(event => (
               <div key={event.id} className="flex items-center justify-between px-5 py-3">
                 <div>
-                  <p className="text-sm text-[#111827]">{event.reason}</p>
+                  <p className="text-sm text-[#162F29]">{event.reason}</p>
                   <p className="text-xs text-[#9CA3AF]">{event.date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
                 </div>
                 <Badge variant={event.type === 'in' ? 'success' : 'error'}>
@@ -244,8 +244,8 @@ export function ProductDetail() {
       {addingStock && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setAddingStock(false)}>
           <div className="absolute inset-0 bg-black/30" />
-          <div className="relative bg-white rounded-[10px] w-full max-w-sm p-5 shadow-md border border-[#E2E8F0] animate-slide-up" onClick={e => e.stopPropagation()}>
-            <h3 className="font-semibold text-[#0F172A] mb-4">Add stock — {product.name}</h3>
+          <div className="relative bg-white rounded-[16px] w-full max-w-sm p-5 shadow-md border border-[#DFE3DA] animate-slide-up" onClick={e => e.stopPropagation()}>
+            <h3 className="font-semibold text-[#162F29] mb-4">Add stock — {product.name}</h3>
             <div className="space-y-4">
               <Input
                 label={`Quantity to add (${product.unit})`}
@@ -256,9 +256,9 @@ export function ProductDetail() {
                 placeholder="0"
                 autoFocus
               />
-              <div className="bg-[#F8F9FA] border border-[#E2E8F0] rounded-[8px] px-4 py-2.5 flex justify-between text-sm">
-                <span className="text-[#64748B]">New total</span>
-                <span className="font-semibold text-[#0F172A]">{product.quantity + (parseFloat(addQty) || 0)} {product.unit}</span>
+              <div className="bg-[#F6F5EF] border border-[#DFE3DA] rounded-[11px] px-4 py-2.5 flex justify-between text-sm">
+                <span className="text-[#596E65]">New total</span>
+                <span className="font-semibold text-[#162F29]">{product.quantity + (parseFloat(addQty) || 0)} {product.unit}</span>
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" className="flex-1" onClick={() => setAddingStock(false)}>Cancel</Button>
@@ -308,13 +308,13 @@ export function AddProduct() {
   return (
     <div className="max-w-[600px] mx-auto p-6">
       <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate('inventory')} className="text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer">
+        <button onClick={() => navigate('inventory')} className="text-[#596E65] hover:text-[#162F29] transition-colors cursor-pointer">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
-        <h1 className="text-[22px] font-semibold text-[#0F172A]">Add product</h1>
+        <h1 className="text-[22px] font-semibold text-[#162F29]">Add product</h1>
       </div>
 
-      <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 space-y-4">
+      <div className="bg-white border border-[#DFE3DA] rounded-[16px] p-5 space-y-4">
         <Input label="Product name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Rice" error={errors.name} />
         <div className="grid grid-cols-2 gap-4">
           <Select label="Category" value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}>
@@ -530,11 +530,11 @@ function UploadStock({ onBack }: { onBack: () => void }) {
   return (
     <div className="max-w-[1280px] mx-auto p-4 sm:p-6 flex flex-col gap-6">
       {/* Top Header & Breadcrumb */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DFE3DA]">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="w-9 h-9 rounded-[8px] border border-[#E2E8F0] bg-white flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:border-[#CBD5E1] transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-[11px] border border-[#DFE3DA] bg-white flex items-center justify-center text-[#596E65] hover:text-[#162F29] hover:border-[#C9D3CA] transition-colors cursor-pointer"
             title="Back to Inventory"
           >
             <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
@@ -543,11 +543,11 @@ function UploadStock({ onBack }: { onBack: () => void }) {
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#1E40AF]">Smart Stock Inward</span>
-              <span className="text-xs text-[#94A3B8]">/</span>
-              <span className="text-xs text-[#64748B]">Document OCR</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#12634F]">Smart Stock Inward</span>
+              <span className="text-xs text-[#687C73]">/</span>
+              <span className="text-xs text-[#596E65]">Document OCR</span>
             </div>
-            <h1 className="text-[22px] font-semibold text-[#0F172A] mt-0.5">Scan & Ingest Stock Record</h1>
+            <h1 className="text-[22px] font-semibold text-[#162F29] mt-0.5">Scan & Ingest Stock Record</h1>
           </div>
         </div>
 
@@ -555,7 +555,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
           {state === 'idle' && (
             <button
               onClick={handleSampleSlip}
-              className="px-3.5 py-1.5 text-xs font-medium text-[#1E40AF] bg-[#EFF6FF] border border-[#BFDBFE] rounded-[6px] hover:bg-[#DBEAFE] transition-colors cursor-pointer flex items-center gap-1.5"
+              className="px-3.5 py-1.5 text-xs font-medium text-[#12634F] bg-[#E5F3EA] border border-[#ACD3BE] rounded-[6px] hover:bg-[#CDE9D9] transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -579,15 +579,15 @@ function UploadStock({ onBack }: { onBack: () => void }) {
         <div className="lg:col-span-5 space-y-4">
           <Card padding="md" className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[#0F172A] flex items-center gap-2">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" strokeWidth="2">
+              <h2 className="text-sm font-semibold text-[#162F29] flex items-center gap-2">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12634F" strokeWidth="2">
                   <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                   <circle cx="12" cy="13" r="4" />
                 </svg>
                 Document Image Source
               </h2>
               {imageMeta && (
-                <span className="text-xs text-[#64748B] truncate max-w-[160px]" title={imageMeta.name}>
+                <span className="text-xs text-[#596E65] truncate max-w-[160px]" title={imageMeta.name}>
                   {imageMeta.name}
                 </span>
               )}
@@ -627,14 +627,14 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                   setIsDragging(false);
                   if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]);
                 }}
-                className={`border-2 border-dashed rounded-[10px] p-8 flex flex-col items-center justify-center gap-3 text-center transition-all cursor-pointer ${
+                className={`border-2 border-dashed rounded-[16px] p-8 flex flex-col items-center justify-center gap-3 text-center transition-all cursor-pointer ${
                   isDragging
-                    ? 'border-[#1E40AF] bg-[#EFF6FF]'
-                    : 'border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#1E40AF] hover:bg-[#F1F5F9]'
+                    ? 'border-[#12634F] bg-[#E5F3EA]'
+                    : 'border-[#C9D3CA] bg-[#F6F5EF] hover:border-[#12634F] hover:bg-[#EDF0E9]'
                 }`}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <div className="w-12 h-12 rounded-[8px] bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#1E40AF]">
+                <div className="w-12 h-12 rounded-[11px] bg-[#E5F3EA] border border-[#ACD3BE] flex items-center justify-center text-[#12634F]">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
                     <circle cx="8.5" cy="8.5" r="1.5" />
@@ -642,15 +642,15 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                   </svg>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-[#0F172A]">Click or drop photo here</p>
-                  <p className="text-xs text-[#64748B] mt-1">Supports PNG, JPG, WebP stock slips or invoices</p>
+                  <p className="text-sm font-semibold text-[#162F29]">Click or drop photo here</p>
+                  <p className="text-xs text-[#596E65] mt-1">Supports PNG, JPG, WebP stock slips or invoices</p>
                 </div>
 
                 <div className="flex gap-2 w-full pt-2" onClick={e => e.stopPropagation()}>
                   <button
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
-                    className="flex-1 py-2 px-3 text-xs font-medium text-[#0F172A] bg-white border border-[#CBD5E1] rounded-[6px] hover:bg-[#F8FAFC] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 px-3 text-xs font-medium text-[#162F29] bg-white border border-[#C9D3CA] rounded-[6px] hover:bg-[#F6F5EF] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
@@ -661,7 +661,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex-1 py-2 px-3 text-xs font-medium text-white bg-[#1E40AF] rounded-[6px] hover:bg-[#1D4ED8] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 px-3 text-xs font-medium text-white bg-[#12634F] rounded-[6px] hover:bg-[#094936] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -675,7 +675,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             ) : (
               <div className="space-y-3">
                 {/* Document Display with Scanning Animation */}
-                <div className="relative rounded-[8px] overflow-hidden border border-[#CBD5E1] bg-[#0F172A] flex items-center justify-center max-h-[380px]">
+                <div className="relative rounded-[11px] overflow-hidden border border-[#C9D3CA] bg-[#162F29] flex items-center justify-center max-h-[380px]">
                   <img
                     src={imagePreview}
                     alt="Document preview"
@@ -686,24 +686,24 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                   {state === 'scanning' && (
                     <div className="absolute inset-0 pointer-events-none">
                       <div className="absolute left-0 right-0 h-[3px] bg-[#3B82F6] shadow-[0_0_12px_#3B82F6] animate-scan-laser z-10" />
-                      <div className="absolute inset-0 bg-[#1E40AF]/15" />
+                      <div className="absolute inset-0 bg-[#12634F]/15" />
                     </div>
                   )}
                 </div>
 
                 {/* Progress bar during scanning */}
                 {state === 'scanning' && (
-                  <div className="p-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-[8px] space-y-2">
-                    <div className="flex items-center justify-between text-xs font-medium text-[#1E40AF]">
+                  <div className="p-3 bg-[#E5F3EA] border border-[#ACD3BE] rounded-[11px] space-y-2">
+                    <div className="flex items-center justify-between text-xs font-medium text-[#12634F]">
                       <span className="flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-[#1E40AF] animate-ping" />
+                        <span className="w-2 h-2 rounded-full bg-[#12634F] animate-ping" />
                         {progress.status || 'Extracting characters...'}
                       </span>
                       <span>{progress.progress}%</span>
                     </div>
-                    <div className="w-full bg-[#BFDBFE] h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-[#ACD3BE] h-2 rounded-full overflow-hidden">
                       <div
-                        className="bg-[#1E40AF] h-full transition-all duration-300 ease-out"
+                        className="bg-[#12634F] h-full transition-all duration-300 ease-out"
                         style={{ width: `${progress.progress}%` }}
                       />
                     </div>
@@ -712,14 +712,14 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
                 {/* Document Controls */}
                 <div className="flex items-center justify-between pt-1 text-xs">
-                  <span className="text-[#64748B]">
+                  <span className="text-[#596E65]">
                     {ocrConfidence > 0 ? `OCR Confidence: ${ocrConfidence}%` : 'Image ready'}
                   </span>
                   <div className="flex items-center gap-2">
                     {rawText && (
                       <button
                         onClick={() => setShowRawText(!showRawText)}
-                        className="text-[#1E40AF] hover:underline font-medium cursor-pointer"
+                        className="text-[#12634F] hover:underline font-medium cursor-pointer"
                       >
                         {showRawText ? 'Hide Raw OCR' : 'View Raw OCR'}
                       </button>
@@ -736,9 +736,9 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
                 {/* Collapsible Raw OCR text drawer */}
                 {showRawText && rawText && (
-                  <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px] space-y-1 text-xs animate-fade-in">
-                    <p className="font-semibold text-[#0F172A]">Raw Extracted OCR Text:</p>
-                    <pre className="text-[11px] text-[#475569] font-mono whitespace-pre-wrap max-h-36 overflow-y-auto bg-white p-2 border border-[#CBD5E1] rounded">
+                  <div className="p-3 bg-[#F6F5EF] border border-[#DFE3DA] rounded-[6px] space-y-1 text-xs animate-fade-in">
+                    <p className="font-semibold text-[#162F29]">Raw Extracted OCR Text:</p>
+                    <pre className="text-[11px] text-[#465E54] font-mono whitespace-pre-wrap max-h-36 overflow-y-auto bg-white p-2 border border-[#C9D3CA] rounded">
                       {rawText}
                     </pre>
                   </div>
@@ -748,9 +748,9 @@ function UploadStock({ onBack }: { onBack: () => void }) {
           </Card>
 
           {/* Quick Guidance Box */}
-          <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-[8px] text-xs text-[#64748B] space-y-1.5">
-            <p className="font-semibold text-[#0F172A] flex items-center gap-1.5">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" strokeWidth="2">
+          <div className="p-3.5 bg-white border border-[#DFE3DA] rounded-[11px] text-xs text-[#596E65] space-y-1.5">
+            <p className="font-semibold text-[#162F29] flex items-center gap-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#12634F" strokeWidth="2">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="16" x2="12" y2="12" />
                 <line x1="12" y1="8" x2="12.01" y2="8" />
@@ -759,7 +759,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             </p>
             <ul className="list-disc list-inside space-y-0.5 pl-1">
               <li>Works with handwritten slips, wholesale memos & challans.</li>
-              <li>Recognizes units: <span className="text-[#0F172A] font-medium">kg, gms, L, packets, pcs, bags, boxes</span>.</li>
+              <li>Recognizes units: <span className="text-[#162F29] font-medium">kg, gms, L, packets, pcs, bags, boxes</span>.</li>
               <li>Existing shop products update current stock automatically.</li>
             </ul>
           </div>
@@ -769,7 +769,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
         <div className="lg:col-span-7 space-y-4">
           {state === 'idle' && (
             <Card padding="lg" className="text-center py-16 space-y-4">
-              <div className="w-14 h-14 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] mx-auto flex items-center justify-center text-[#1E40AF]">
+              <div className="w-14 h-14 rounded-full bg-[#E5F3EA] border border-[#ACD3BE] mx-auto flex items-center justify-center text-[#12634F]">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                   <polyline points="14 2 14 8 20 8" />
@@ -779,8 +779,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                 </svg>
               </div>
               <div className="max-w-md mx-auto">
-                <h3 className="text-base font-semibold text-[#0F172A]">No Document Processed Yet</h3>
-                <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed">
+                <h3 className="text-base font-semibold text-[#162F29]">No Document Processed Yet</h3>
+                <p className="text-xs text-[#596E65] mt-1.5 leading-relaxed">
                   Take a photo of your handwritten stock memo or upload a distributor invoice on the left. The OCR engine will automatically extract items, quantities, and match them with your store inventory.
                 </p>
               </div>
@@ -794,15 +794,15 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
           {state === 'scanning' && (
             <Card padding="lg" className="space-y-4 py-12 text-center">
-              <div className="w-10 h-10 border-3 border-[#BFDBFE] border-t-[#1E40AF] rounded-full animate-spin-slow mx-auto" />
+              <div className="w-10 h-10 border-3 border-[#ACD3BE] border-t-[#12634F] rounded-full animate-spin-slow mx-auto" />
               <div>
-                <h3 className="text-base font-semibold text-[#0F172A]">Reading Document Records...</h3>
-                <p className="text-xs text-[#64748B] mt-1">Extracting line items, quantities, and catalog associations.</p>
+                <h3 className="text-base font-semibold text-[#162F29]">Reading Document Records...</h3>
+                <p className="text-xs text-[#596E65] mt-1">Extracting line items, quantities, and catalog associations.</p>
               </div>
               <div className="max-w-sm mx-auto space-y-2 pt-2">
-                <div className="h-4 bg-[#F1F5F9] rounded animate-pulse" />
-                <div className="h-4 bg-[#F1F5F9] rounded animate-pulse w-4/5 mx-auto" />
-                <div className="h-4 bg-[#F1F5F9] rounded animate-pulse w-3/5 mx-auto" />
+                <div className="h-4 bg-[#EDF0E9] rounded animate-pulse" />
+                <div className="h-4 bg-[#EDF0E9] rounded animate-pulse w-4/5 mx-auto" />
+                <div className="h-4 bg-[#EDF0E9] rounded animate-pulse w-3/5 mx-auto" />
               </div>
             </Card>
           )}
@@ -810,19 +810,19 @@ function UploadStock({ onBack }: { onBack: () => void }) {
           {state === 'review' && (
             <div className="space-y-4 animate-fade-in">
               {/* Header with counts and Add Item button */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-[10px] border border-[#E2E8F0]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-[16px] border border-[#DFE3DA]">
                 <div>
-                  <h3 className="text-sm font-semibold text-[#0F172A]">
+                  <h3 className="text-sm font-semibold text-[#162F29]">
                     Extracted Line Items ({items.length})
                   </h3>
-                  <p className="text-xs text-[#64748B] mt-0.5">
+                  <p className="text-xs text-[#596E65] mt-0.5">
                     Review and adjust product details before committing to inventory.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddItem}
-                  className="px-3 py-1.5 text-xs font-semibold text-[#1E40AF] bg-[#EFF6FF] border border-[#BFDBFE] rounded-[6px] hover:bg-[#DBEAFE] transition-colors cursor-pointer flex items-center gap-1 self-start sm:self-auto"
+                  className="px-3 py-1.5 text-xs font-semibold text-[#12634F] bg-[#E5F3EA] border border-[#ACD3BE] rounded-[6px] hover:bg-[#CDE9D9] transition-colors cursor-pointer flex items-center gap-1 self-start sm:self-auto"
                 >
                   <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="7" y1="1" x2="7" y2="13" />
@@ -833,8 +833,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
               </div>
 
               {/* Items Table */}
-              <Card padding="none" className="overflow-hidden border border-[#E2E8F0]">
-                <div className="hidden md:grid md:grid-cols-[1.8fr_90px_100px_100px_140px_40px] gap-2 px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+              <Card padding="none" className="overflow-hidden border border-[#DFE3DA]">
+                <div className="hidden md:grid md:grid-cols-[1.8fr_90px_100px_100px_140px_40px] gap-2 px-4 py-3 bg-[#F6F5EF] border-b border-[#DFE3DA] text-[11px] font-semibold text-[#596E65] uppercase tracking-wider">
                   <span>Product Name</span>
                   <span className="text-right">Quantity</span>
                   <span>Unit</span>
@@ -843,7 +843,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                   <span></span>
                 </div>
 
-                <div className="divide-y divide-[#F1F5F9] max-h-[480px] overflow-y-auto">
+                <div className="divide-y divide-[#EDF0E9] max-h-[480px] overflow-y-auto">
                   {items.map((item, idx) => {
                     const matched = products.find(
                       p => p.name.toLowerCase() === item.product.trim().toLowerCase()
@@ -853,7 +853,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                       <div
                         key={item.id}
                         className={`p-3 md:px-4 md:py-2.5 grid grid-cols-1 md:grid-cols-[1.8fr_90px_100px_100px_140px_40px] gap-2 items-center text-xs ${
-                          item.needsReview ? 'bg-[#FFFBEB]/50' : 'hover:bg-[#F8FAFC]'
+                          item.needsReview ? 'bg-[#FFFBEB]/50' : 'hover:bg-[#F6F5EF]'
                         }`}
                       >
                         {/* Product Name */}
@@ -863,10 +863,10 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             value={item.product}
                             placeholder="e.g. Basmati Rice"
                             onChange={e => handleUpdateItem(item.id, { product: e.target.value })}
-                            className="w-full px-2 py-1 text-xs font-medium text-[#0F172A] border border-[#CBD5E1] rounded-[6px] focus:border-[#1E40AF] focus:ring-1 focus:ring-[#1E40AF] outline-none"
+                            className="w-full px-2 py-1 text-xs font-medium text-[#162F29] border border-[#C9D3CA] rounded-[6px] focus:border-[#12634F] focus:ring-1 focus:ring-[#12634F] outline-none"
                           />
                           {item.rawLine && (
-                            <span className="text-[10px] text-[#94A3B8] truncate block mt-0.5" title={item.rawLine}>
+                            <span className="text-[10px] text-[#687C73] truncate block mt-0.5" title={item.rawLine}>
                               Raw: "{item.rawLine}"
                             </span>
                           )}
@@ -885,7 +885,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                                 needsReview: false,
                               })
                             }
-                            className="w-full px-2 py-1 text-xs text-right font-medium text-[#0F172A] border border-[#CBD5E1] rounded-[6px] focus:border-[#1E40AF] outline-none"
+                            className="w-full px-2 py-1 text-xs text-right font-medium text-[#162F29] border border-[#C9D3CA] rounded-[6px] focus:border-[#12634F] outline-none"
                           />
                         </div>
 
@@ -894,7 +894,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                           <select
                             value={item.unit}
                             onChange={e => handleUpdateItem(item.id, { unit: e.target.value })}
-                            className="w-full px-2 py-1 text-xs font-medium text-[#0F172A] border border-[#CBD5E1] rounded-[6px] focus:border-[#1E40AF] outline-none bg-white"
+                            className="w-full px-2 py-1 text-xs font-medium text-[#162F29] border border-[#C9D3CA] rounded-[6px] focus:border-[#12634F] outline-none bg-white"
                           >
                             <option value="kg">kg</option>
                             <option value="g">g</option>
@@ -921,7 +921,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                                 price: parseFloat(e.target.value) || 0,
                               })
                             }
-                            className="w-full px-2 py-1 text-xs text-right font-medium text-[#0F172A] border border-[#CBD5E1] rounded-[6px] focus:border-[#1E40AF] outline-none"
+                            className="w-full px-2 py-1 text-xs text-right font-medium text-[#162F29] border border-[#C9D3CA] rounded-[6px] focus:border-[#12634F] outline-none"
                           />
                         </div>
 
@@ -929,15 +929,15 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                         <div>
                           {matched ? (
                             <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-[#E5F3EA] text-[#12634F] border border-[#ACD3BE]"
                               title={`Current stock: ${matched.quantity} ${matched.unit}. Ingesting will add ${item.quantity} ${item.unit}.`}
                             >
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#1E40AF]" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#12634F]" />
                               Updates Existing
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#64748B]" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-[#EDF0E9] text-[#465E54] border border-[#DFE3DA]">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#596E65]" />
                               New Product
                             </span>
                           )}
@@ -948,7 +948,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                           <button
                             type="button"
                             onClick={() => handleDeleteItem(item.id)}
-                            className="w-7 h-7 rounded flex items-center justify-center text-[#94A3B8] hover:text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+                            className="w-7 h-7 rounded flex items-center justify-center text-[#687C73] hover:text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
                             title="Remove row"
                           >
                             ✕
@@ -961,9 +961,9 @@ function UploadStock({ onBack }: { onBack: () => void }) {
               </Card>
 
               {/* Summary Bar & Commit Action */}
-              <div className="p-4 bg-white border border-[#E2E8F0] rounded-[10px] flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="text-xs text-[#64748B] text-center sm:text-left">
-                  <p className="font-semibold text-[#0F172A]">
+              <div className="p-4 bg-white border border-[#DFE3DA] rounded-[16px] flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="text-xs text-[#596E65] text-center sm:text-left">
+                  <p className="font-semibold text-[#162F29]">
                     Total {items.length} items ready to sync
                   </p>
                   <p className="mt-0.5">
@@ -978,7 +978,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                   <Button
                     onClick={handleCommit}
                     loading={isCommitting}
-                    className="flex-1 sm:flex-none bg-[#1E40AF] hover:bg-[#1D4ED8]"
+                    className="flex-1 sm:flex-none bg-[#12634F] hover:bg-[#094936]"
                   >
                     Commit to Inventory
                   </Button>
