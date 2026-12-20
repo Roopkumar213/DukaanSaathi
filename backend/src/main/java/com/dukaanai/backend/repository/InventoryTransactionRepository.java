@@ -8,5 +8,6 @@ import java.util.List;
 @Repository
 public interface InventoryTransactionRepository extends JpaRepository<InventoryTransaction, String> {
     List<InventoryTransaction> findByShopIdOrderByCreatedAtDesc(String shopId);
+    List<InventoryTransaction> findByShopIdAndProductIdOrderByCreatedAtDesc(String shopId, String productId);
     List<InventoryTransaction> findByProductIdOrderByCreatedAtDesc(String productId);
 }

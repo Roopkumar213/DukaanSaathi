@@ -420,7 +420,7 @@ public class VoiceBusinessTools {
                     .build();
 
             // Execute atomic sale inside existing authoritative SaleService
-            SaleResponse savedSale = saleService.createSale(shopId, saleRequest);
+            SaleResponse savedSale = saleService.createSale(shopId, saleRequest, userId);
 
             // Update audit log
             auditLogService.updateConfirmation(draft.getAuditLogId(), "CONFIRMED", savedSale.getId());

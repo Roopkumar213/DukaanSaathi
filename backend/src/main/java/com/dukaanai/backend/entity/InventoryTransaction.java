@@ -1,5 +1,7 @@
 package com.dukaanai.backend.entity;
 
+import com.dukaanai.backend.security.UserPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -35,6 +37,19 @@ public class InventoryTransaction {
     private BigDecimal quantityAfter;
 
     private String reason;
+
+    private String actorId;
+    private String stockUnit;
+
+    @PrePersist
+    void captureContext() {
+        stockUnit = product.getUnit();
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (actorId == null && authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal
+                && shop.getId().equals(principal.getShopId())) {
+            actorId = principal.getId();
+        }
+    }
 
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

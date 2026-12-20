@@ -31,6 +31,11 @@ public class SaleService {
 
     @Transactional
     public SaleResponse createSale(String shopId, CreateSaleRequest req) {
+        return createSale(shopId, req, null);
+    }
+
+    @Transactional
+    public SaleResponse createSale(String shopId, CreateSaleRequest req, String actorId) {
         Shop shop = shopRepository.findById(shopId)
                 .orElseThrow(() -> new IllegalArgumentException("Shop not found: " + shopId));
 
@@ -98,6 +103,7 @@ public class SaleService {
                 InventoryTransaction invTx = InventoryTransaction.builder()
                         .shop(shop)
                         .product(product)
+                        .actorId(actorId)
                         .type("OUT")
                         .quantity(qty)
                         .quantityAfter(newQty)

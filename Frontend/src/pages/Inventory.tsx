@@ -1,3 +1,4 @@
+import { StockHistory } from '../components/StockHistory';
 import { useState, useRef } from 'react';
 import { useApp, fmt } from '../store';
 import { Button, Card, Badge, SectionHeader, EmptyState, Input, Select } from '../components/ui';
@@ -220,24 +221,7 @@ export function ProductDetail() {
           </div>
         </Card>
 
-        <Card padding="none">
-          <div className="px-5 pt-4 pb-3 border-b border-[#F3F4F6]">
-            <h3 className="text-sm font-semibold text-[#374151]">Recent stock activity</h3>
-          </div>
-          <div className="divide-y divide-[#F7F8FA]">
-            {[...product.history].reverse().slice(0, 6).map(event => (
-              <div key={event.id} className="flex items-center justify-between px-5 py-3">
-                <div>
-                  <p className="text-sm text-[#111827]">{event.reason}</p>
-                  <p className="text-xs text-[#9CA3AF]">{event.date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
-                </div>
-                <Badge variant={event.type === 'in' ? 'success' : 'error'}>
-                  {event.type === 'in' ? '+' : '−'}{event.quantity} {product.unit}
-                </Badge>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <StockHistory key={product.id} product={product} />
       </div>
 
       {/* Add stock modal */}

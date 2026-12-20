@@ -29,7 +29,6 @@ export interface Product {
   unit: string;
   price: number;
   minStock: number;
-  history: StockEvent[];
 }
 
 export interface StockEvent {
@@ -112,7 +111,7 @@ interface AppState {
 interface AppContextType extends AppState {
   navigate: (page: Page, params?: Partial<AppState>) => void;
   addSale: (sale: Omit<Sale, 'id' | 'date'>) => Promise<Sale>;
-  addProduct: (product: Omit<Product, 'id' | 'history'>) => Promise<void>;
+  addProduct: (product: Omit<Product, 'id'>) => Promise<void>;
   updateProduct: (id: string, updates: Partial<Product>) => Promise<void>;
   addStockHistory: (productId: string, event: Omit<StockEvent, 'id'>) => Promise<void>;
   addCustomer: (name: string, phone?: string) => Promise<void>;
@@ -172,7 +171,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         unit: p.unit,
         price: Number(p.price),
         minStock: Number(p.minStock),
-        history: [],
       }));
 
       const mappedSales: Sale[] = salesList.map(s => ({
@@ -275,7 +273,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [refreshData, showToast]);
 
-  const addProduct = useCallback(async (product: Omit<Product, 'id' | 'history'>) => {
+  const addProduct = useCallback(async (product: Omit<Product, 'id'>) => {
     try {
       await productsApi.createProduct({
         name: product.name,
