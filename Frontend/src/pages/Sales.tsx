@@ -180,13 +180,14 @@ function ManualSale({ onBack }: { onBack: () => void }) {
     return Object.keys(e).length === 0;
   }
 
-  function handleSave() {
+  async function handleSave() {
+    if (saving) return;
     setSaving(true);
-    setTimeout(() => {
+    try {
       const qty = parseFloat(form.quantity);
       const price = parseFloat(form.price);
       const received = parseFloat(form.received || '0');
-      addSale({
+      await addSale({
         customer: form.customer,
         items: [{ product: form.product, quantity: qty, unit: 'kg', price, total: qty * price }],
         total: qty * price,
@@ -195,10 +196,12 @@ function ManualSale({ onBack }: { onBack: () => void }) {
         status: received >= qty * price ? 'paid' : received > 0 ? 'partial' : 'credit',
         paymentMode: form.paymentMode,
       });
-      showToast('success', 'Sale recorded');
       navigate('sales');
+    } catch {
+      // The store reports the error. Keep the form open for correction or retry.
+    } finally {
       setSaving(false);
-    }, 600);
+    }
   }
 
   return (

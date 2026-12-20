@@ -289,6 +289,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('success', `${product.name} added to inventory`);
     } catch (err: any) {
       showToast('error', err.response?.data?.message || 'Failed to add product');
+      throw err;
     }
   }, [refreshData, showToast]);
 
@@ -346,6 +347,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('success', `₹${amount} payment recorded`);
     } catch (err: any) {
       showToast('error', err.response?.data?.message || 'Failed to record payment');
+      throw err;
     }
   }, [refreshData, showToast]);
 

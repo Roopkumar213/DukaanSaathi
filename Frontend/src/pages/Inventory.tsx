@@ -288,11 +288,12 @@ export function AddProduct() {
     return Object.keys(e).length === 0;
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!validate()) return;
+    if (saving) return;
     setSaving(true);
-    setTimeout(() => {
-      addProduct({
+    try {
+      await addProduct({
         name: form.name,
         category: form.category,
         quantity: parseFloat(form.quantity),
@@ -300,9 +301,12 @@ export function AddProduct() {
         price: parseFloat(form.price),
         minStock: parseFloat(form.minStock || '5'),
       });
-      showToast('success', `${form.name} added to inventory`);
       navigate('inventory');
-    }, 500);
+    } catch {
+      // The store reports the error. Keep the form open for correction or retry.
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
