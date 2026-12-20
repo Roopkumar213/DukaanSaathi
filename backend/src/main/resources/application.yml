@@ -13,8 +13,8 @@ spring:
 
 dukaanai:
   jwt:
-    secret: "dukaanai-super-secret-kirana-key-for-jwt-signing-minimum-256-bits-long!"
-    expiration-ms: 86400000 # 24 hours
+    secret: ${JWT_SECRET:dukaanai-super-secret-kirana-key-for-jwt-signing-minimum-256-bits-long!}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000} # 24 hours
   storage:
     upload-dir: "uploads"
   ai:
@@ -60,3 +60,23 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: false
+
+---
+# Use prod as the sole profile on the cloud runtime.
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+dukaanai:
+  jwt:
+    secret: ${JWT_SECRET}
+  payment:
+    webhook-secret: ${UPI_WEBHOOK_SECRET}

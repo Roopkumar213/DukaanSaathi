@@ -21,7 +21,7 @@ Backend settings come from process environment variables: copying the root
 `.env.example` does NOT load it into Spring Boot. Never commit real secrets.
 `AI_PROVIDER=gemini` and `AI_API_KEY` enable the provider; model IDs must be
 validated against the account. Frontend `VITE_API_URL` is a public build-time
-REST URL. Cloud WebSocket routing still needs configuration work.
+REST URL. Voice uses the REST origin by default. Set VITE_VOICE_WS_URL for a different WebSocket path or host.
 
 ## Checks
 
@@ -52,7 +52,19 @@ exact reviewed commit instead of carrying that count forward.
 
 Settings/history integration, invented OCR/mock values, false save-success
 messages, reconciliation and concurrent transaction handling need work.
-JWT settings are currently literal despite the environment template; public
+Public
 uploads, permissive origins, schema auto-update and cloud voice routing also
 need completion before public deployment. README feature claims are not proof
 of production readiness.
+
+## Production profile
+
+Set SPRING_PROFILES_ACTIVE=prod alone and provide SPRING_DATASOURCE_URL
+(MySQL JDBC URL), SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD,
+JWT_SECRET (a random secret of at least 32 UTF-8 bytes) and UPI_WEBHOOK_SECRET.
+Provision the schema first. Production validates the schema at startup.
+JWT_EXPIRATION_MS defaults to 86400000. Explicitly select AI_PROVIDER (mock or
+gemini) and UPI_VERIFICATION_PROVIDER (manual, unavailable or upi). Gemini
+requires AI_API_KEY. The health endpoint reports the configured providers.
+Supply secrets from the deployment environment. Use HTTPS and route /api and
+/ws/voice-assistant to Spring, including WebSocket upgrade forwarding.
