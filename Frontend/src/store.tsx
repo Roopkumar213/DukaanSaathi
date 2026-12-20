@@ -289,6 +289,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('success', `${product.name} added to inventory`);
     } catch (err: any) {
       showToast('error', err.response?.data?.message || 'Failed to add product');
+      throw err;
     }
   }, [refreshData, showToast]);
 
@@ -322,6 +323,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('success', `Stock updated: ${event.type === 'in' ? '+' : '-'}${event.quantity}`);
     } catch (err: any) {
       showToast('error', err.response?.data?.message || 'Failed to adjust stock');
+      throw err;
     }
   }, [refreshData, showToast]);
 

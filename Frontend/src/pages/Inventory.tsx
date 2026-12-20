@@ -397,7 +397,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             product: '',
             quantity: 1,
             unit: 'kg',
-            price: 50,
+            price: undefined,
             confidence: 50,
             needsReview: true,
           },
@@ -457,7 +457,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
         product: '',
         quantity: 1,
         unit: 'kg',
-        price: 50,
+        price: undefined,
         confidence: 100,
         needsReview: false,
       },
@@ -500,17 +500,20 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             reason: 'Stock Inward (Photo OCR)',
           });
           updatedCount++;
-        } else {
+        } else if (item.price !== undefined && item.price > 0) {
           // Register new product into catalog
           await addProduct({
             name: trimmedName,
             category: item.category || 'Grains & Staples',
             quantity: item.quantity,
             unit: item.unit,
-            price: item.price || 60,
+            price: item.price,
             minStock: 5,
           });
           addedCount++;
+        } else {
+          showToast('error', `Enter a selling price for ${trimmedName} before adding it`);
+          continue;
         }
       }
 
