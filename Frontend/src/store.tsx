@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from 'react';
 import { productsApi } from './api/productsApi';
 import { salesApi } from './api/salesApi';
 import { customersApi } from './api/customersApi';
@@ -154,16 +154,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState(s => ({ ...s, toasts: s.toasts.filter(t => t.id !== id) }));
   }, []);
 
+  const latestRefresh = useRef(0);
   const refreshData = useCallback(async () => {
     if (!isAuthenticated) return;
+    const request = ++latestRefresh.current;
     setState(s => ({ ...s, loadingData: true }));
     try {
       const [prods, salesList, custs] = await Promise.all([
-        productsApi.getProducts().catch(() => []),
-        salesApi.getSales().catch(() => []),
-        customersApi.getCustomers(false).catch(() => []),
+        productsApi.getProducts(),
+        salesApi.getSales(),
+        customersApi.getCustomers(false),
       ]);
 
+      if (request !== latestRefresh.current) return;
       const mappedProducts: Product[] = prods.map(p => ({
         id: p.id,
         name: p.name,
@@ -218,10 +221,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loadingData: false,
       }));
     } catch (err) {
+      if (request !== latestRefresh.current) return;
+      showToast('error', 'Shop data could not refresh. Reload before entering more transactions.');
       console.error('Failed to load shop data from backend:', err);
       setState(s => ({ ...s, loadingData: false }));
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, showToast]);
 
   useEffect(() => {
     refreshData();
@@ -334,6 +339,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('success', `Customer ${name} added`);
     } catch (err: any) {
       showToast('error', err.response?.data?.message || 'Failed to add customer');
+      throw err;
     }
   }, [refreshData, showToast]);
 

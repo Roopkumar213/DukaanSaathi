@@ -159,6 +159,7 @@ export default function Inventory() {
 export function ProductDetail() {
   const { products, selectedProductId, navigate, addStockHistory, showToast } = useApp();
   const product = products.find(p => p.id === selectedProductId) ?? products[0];
+  const [savingStock, setSavingStock] = useState(false);
   const [addingStock, setAddingStock] = useState(false);
   const [addQty, setAddQty] = useState('');
 
@@ -166,13 +167,20 @@ export function ProductDetail() {
   const isLow = product.quantity <= product.minStock && product.quantity > 0;
   const isOut = product.quantity === 0;
 
-  function handleAddStock() {
-    const qty = parseFloat(addQty);
-    if (!qty || qty <= 0) return;
-    addStockHistory(product.id, { type: 'in', quantity: qty, reason: 'Stock replenishment', date: new Date() });
-    showToast('success', `Added ${qty} ${product.unit} of ${product.name}`);
-    setAddQty('');
-    setAddingStock(false);
+  async function handleAddStock() {
+    if (savingStock || !product) return;
+    const qty = Number(addQty);
+    if (!Number.isFinite(qty) || qty <= 0) return showToast('error', 'Enter a positive quantity');
+    setSavingStock(true);
+    try {
+      await addStockHistory(product.id, { type: 'in', quantity: qty, reason: 'Stock replenishment', date: new Date() });
+      setAddQty('');
+      setAddingStock(false);
+    } catch {
+      // Error shown by the store. Leave the quantity in place.
+    } finally {
+      setSavingStock(false);
+    }
   }
 
   return (
@@ -242,7 +250,7 @@ export function ProductDetail() {
 
       {/* Add stock modal */}
       {addingStock && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setAddingStock(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => !savingStock && setAddingStock(false)}>
           <div className="absolute inset-0 bg-black/30" />
           <div className="relative bg-white rounded-[10px] w-full max-w-sm p-5 shadow-md border border-[#E2E8F0] animate-slide-up" onClick={e => e.stopPropagation()}>
             <h3 className="font-semibold text-[#0F172A] mb-4">Add stock — {product.name}</h3>
@@ -261,8 +269,8 @@ export function ProductDetail() {
                 <span className="font-semibold text-[#0F172A]">{product.quantity + (parseFloat(addQty) || 0)} {product.unit}</span>
               </div>
               <div className="flex gap-2">
-                <Button variant="secondary" className="flex-1" onClick={() => setAddingStock(false)}>Cancel</Button>
-                <Button className="flex-1" onClick={handleAddStock}>Add stock</Button>
+                <Button variant="secondary" className="flex-1" onClick={() => !savingStock && setAddingStock(false)}>Cancel</Button>
+                <Button className="flex-1" loading={savingStock} onClick={handleAddStock}>Add stock</Button>
               </div>
             </div>
           </div>
@@ -478,10 +486,23 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
   // Commit extracted items to store & backend
   async function handleCommit() {
-    const validItems = items.filter(i => i.product.trim().length > 0 && i.quantity > 0);
-    if (validItems.length === 0) {
-      showToast('error', 'Please ensure at least one valid product name and quantity is filled');
-      return;
+    if (isCommitting) return;
+    if (!items.length) return showToast('error', 'Add at least one row.');
+    const names = new Set<string>();
+    for (const item of items) {
+      const key = item.product.trim().toLowerCase();
+      if (!key || !item.unit.trim() || !Number.isFinite(item.quantity) || item.quantity <= 0) {
+        return showToast('error', 'Every row needs a product, unit and positive quantity.');
+      }
+      if (names.has(key)) return showToast('error', `Combine duplicate rows for ${item.product} first.`);
+      names.add(key);
+      const match = products.find(p => p.name.toLowerCase() === key);
+      if (match && match.unit.toLowerCase() !== item.unit.toLowerCase()) {
+        return showToast('error', `Enter ${match.name} in ${match.unit}.`);
+      }
+      if (!match && (!item.price || item.price <= 0 || !Number.isFinite(item.price))) {
+        return showToast('error', `Enter a selling price for ${item.product}.`);
+      }
     }
 
     setIsCommitting(true);
@@ -489,7 +510,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
     let updatedCount = 0;
 
     try {
-      for (const item of validItems) {
+      for (const item of items) {
         const trimmedName = item.product.trim();
         const existing = products.find(
           p => p.name.toLowerCase() === trimmedName.toLowerCase()
@@ -515,10 +536,9 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             minStock: 5,
           });
           addedCount++;
-        } else {
-          showToast('error', `Enter a selling price for ${trimmedName} before adding it`);
-          continue;
         }
+        // A retry submits only rows the server hasn't acknowledged.
+        handleDeleteItem(item.id);
       }
 
       showToast(
@@ -528,14 +548,14 @@ function UploadStock({ onBack }: { onBack: () => void }) {
       onBack();
     } catch (err: any) {
       console.error('Error committing stock:', err);
-      showToast('error', 'Error occurred while saving items to inventory');
+      showToast('error', `Saved ${addedCount + updatedCount} rows. Check stock before retrying the remaining rows.`);
     } finally {
       setIsCommitting(false);
     }
   }
 
   return (
-    <div className="max-w-[1280px] mx-auto p-4 sm:p-6 flex flex-col gap-6">
+    <div inert={isCommitting} aria-busy={isCommitting} className="max-w-[1280px] mx-auto p-4 sm:p-6 flex flex-col gap-6">
       {/* Top Header & Breadcrumb */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
         <div className="flex items-center gap-3">
