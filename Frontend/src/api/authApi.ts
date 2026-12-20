@@ -24,7 +24,16 @@ export interface AuthResponse {
   shopName: string;
 }
 
-export interface UserDto {
+export interface SettingsPayload {
+  fullName: string;
+  shopName: string;
+  language: string;
+  lowStockNotif: boolean;
+  paymentNotif: boolean;
+  khataNotif: boolean;
+}
+
+export interface UserDto extends Partial<SettingsPayload> {
   id: string;
   email: string;
   fullName: string;
@@ -40,6 +49,10 @@ export const authApi = {
   },
   register: async (data: RegisterPayload): Promise<AuthResponse> => {
     const res = await apiClient.post<AuthResponse>('/auth/register', data);
+    return res.data;
+  },
+  updateSettings: async (data: SettingsPayload): Promise<UserDto> => {
+    const res = await apiClient.put<UserDto>('/auth/me', data);
     return res.data;
   },
   getMe: async (): Promise<UserDto> => {

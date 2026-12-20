@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final AuditLogService auditLogService;
     private final ShopRepository shopRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
@@ -81,13 +82,37 @@ public class AuthService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
     public UserDto getMe(UserPrincipal principal) {
-        return UserDto.builder()
-                .id(principal.getId())
-                .email(principal.getEmail())
-                .fullName(principal.getFullName())
-                .shopId(principal.getShopId())
-                .shopName(principal.getShopName())
-                .build();
+        return profile(ownedShop(principal));
+    }
+
+    @Transactional
+    public UserDto updateSettings(UserPrincipal principal, SettingsRequest request) {
+        Shop shop = ownedShop(principal);
+        User owner = shop.getOwner();
+        owner.setFullName(request.fullName().trim());
+        owner.setLanguage(request.language());
+        owner.setLowStockNotif(request.lowStockNotif());
+        owner.setPaymentNotif(request.paymentNotif());
+        owner.setKhataNotif(request.khataNotif());
+        shop.setName(request.shopName().trim());
+        auditLogService.logTransaction(shop.getId(), owner.getId(), "WEB", null,
+                "UPDATE_PROFILE", null, "Shop profile and preferences saved", null, null, "CONFIRMED");
+        return profile(shop);
+    }
+
+    private Shop ownedShop(UserPrincipal principal) {
+        return shopRepository.findById(principal.getShopId())
+                .filter(shop -> shop.getOwner().getId().equals(principal.getId()))
+                .orElseThrow(() -> new org.springframework.security.access.AccessDeniedException("Shop owner required"));
+    }
+
+    private UserDto profile(Shop shop) {
+        User user = shop.getOwner();
+        return UserDto.builder().id(user.getId()).email(user.getEmail()).phone(user.getPhone())
+                .fullName(user.getFullName()).shopId(shop.getId()).shopName(shop.getName())
+                .language(user.getLanguage()).lowStockNotif(user.isLowStockNotif())
+                .paymentNotif(user.isPaymentNotif()).khataNotif(user.isKhataNotif()).build();
     }
 }

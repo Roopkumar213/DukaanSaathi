@@ -27,6 +27,13 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(req));
     }
 
+    @PutMapping("/me")
+    public ResponseEntity<UserDto> updateSettings(@AuthenticationPrincipal UserPrincipal principal,
+                                                  @Valid @RequestBody SettingsRequest request) {
+        if (principal == null) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(authService.updateSettings(principal, request));
+    }
+
     @GetMapping("/me")
     public ResponseEntity<UserDto> getMe(@AuthenticationPrincipal UserPrincipal principal) {
         if (principal == null) {

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { authApi, AuthResponse, UserDto, LoginPayload, RegisterPayload } from '../api/authApi';
+import i18n from '../i18n/i18n';
+import { SettingsPayload, authApi, AuthResponse, UserDto, LoginPayload, RegisterPayload } from '../api/authApi';
 
 interface AuthContextType {
   token: string | null;
@@ -8,6 +9,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (data: LoginPayload) => Promise<void>;
   register: (data: RegisterPayload) => Promise<void>;
+  saveSettings: (data: SettingsPayload) => Promise<void>;
   logout: () => void;
 }
 
@@ -22,13 +24,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    let active = true;
     async function checkAuth() {
       if (token) {
         try {
           const me = await authApi.getMe();
+          if (!active) return;
+          if (me.language) void i18n.changeLanguage(me.language);
           setUser(me);
           localStorage.setItem('dukaanai_user', JSON.stringify(me));
         } catch (e) {
+          if (!active) return;
           console.error('Session expired or invalid token', e);
           setToken(null);
           setUser(null);
@@ -39,9 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
     }
     checkAuth();
+    return () => { active = false; };
   }, [token]);
 
   const handleAuthSuccess = (res: AuthResponse) => {
+    setIsLoading(true);
     setToken(res.token);
     const userDto: UserDto = {
       id: res.userId,
@@ -65,6 +73,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     handleAuthSuccess(res);
   };
 
+  const saveSettings = async (data: SettingsPayload) => {
+    const updated = await authApi.updateSettings(data);
+    if (token !== localStorage.getItem('dukaanai_token')) return;
+    localStorage.setItem('dukaanai_user', JSON.stringify(updated));
+    setUser(updated);
+    if (updated.language) void i18n.changeLanguage(updated.language);
+  };
+
   const logout = () => {
     setToken(null);
     setUser(null);
@@ -73,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ token, user, isAuthenticated: !!token, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ token, user, isAuthenticated: !!token, isLoading, login, register, saveSettings, logout }}>
       {children}
     </AuthContext.Provider>
   );

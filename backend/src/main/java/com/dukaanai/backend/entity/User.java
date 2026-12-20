@@ -26,6 +26,21 @@ public class User {
 
     private String fullName;
 
+    @Column(length = 8)
+    private String language;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean lowStockNotif = true;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean paymentNotif = true;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean khataNotif = true;
+
     @Builder.Default
     private String role = "ROLE_SHOPKEEPER";
 

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, LangCode } from '../i18n/i18n';
 
 export default function Settings() {
-  const { user, logout } = useAuth();
+  const { user, saveSettings, logout } = useAuth();
   const { navigate, showToast } = useApp();
   const { t, i18n } = useTranslation();
 
@@ -14,25 +14,30 @@ export default function Settings() {
   const [ownerName, setOwnerName] = useState(user?.fullName || '');
   const [email] = useState(user?.email || '');
   const [lang, setLang] = useState<LangCode>((i18n.language?.split('-')[0] as LangCode) || 'en');
-  const [lowStockNotif, setLowStockNotif] = useState(true);
-  const [paymentNotif, setPaymentNotif] = useState(true);
-  const [khataNotif, setKhataNotif] = useState(true);
-  const [saved, setSaved] = useState(false);
+  const [lowStockNotif, setLowStockNotif] = useState(user?.lowStockNotif ?? true);
+  const [paymentNotif, setPaymentNotif] = useState(user?.paymentNotif ?? true);
+  const [khataNotif, setKhataNotif] = useState(user?.khataNotif ?? true);
+  const [saving, setSaving] = useState(false);
 
-  function handleLangChange(code: LangCode) {
-    setLang(code);
-    i18n.changeLanguage(code);
-    // Persisted automatically via i18next-browser-languagedetector localStorage cache
-  }
-
-  function handleSave() {
-    setSaved(true);
-    showToast('success', t('settings.saved'));
-    setTimeout(() => setSaved(false), 2000);
+  async function handleSave() {
+    if (saving) return;
+    if (!shopName.trim() || !ownerName.trim()) return showToast('error', 'Enter shop and owner names.');
+    setSaving(true);
+    try {
+      await saveSettings({ shopName: shopName.trim(), fullName: ownerName.trim(), language: lang,
+        lowStockNotif, paymentNotif, khataNotif });
+      setShopName(shopName.trim());
+      setOwnerName(ownerName.trim());
+      showToast('success', t('settings.saved'));
+    } catch {
+      showToast('error', 'Could not save settings. Check your entries and retry.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <div className="max-w-[720px] mx-auto p-6 flex flex-col gap-6">
+    <div inert={saving} aria-busy={saving} className="max-w-[720px] mx-auto p-6 flex flex-col gap-6">
       <SectionHeader title={t('settings.title')} />
 
       {/* Shop Profile */}
@@ -70,7 +75,7 @@ export default function Settings() {
               {SUPPORTED_LANGUAGES.map(({ code, nativeLabel }) => (
                 <button
                   key={code}
-                  onClick={() => handleLangChange(code as LangCode)}
+                  onClick={() => setLang(code as LangCode)}
                   type="button"
                   className={`py-2 px-3 rounded-[6px] text-xs font-medium border transition-colors cursor-pointer ${
                     lang === code
@@ -184,8 +189,8 @@ export default function Settings() {
         <Button variant="secondary" size="sm" onClick={logout} className="text-[#DC2626] hover:bg-[#FEE2E2] border-[#E2E8F0]">
           {t('settings.signOut')}
         </Button>
-        <Button variant="primary" size="sm" onClick={handleSave}>
-          {saved ? t('settings.saved') : t('settings.savePreferences')}
+        <Button variant="primary" size="sm" loading={saving} onClick={handleSave}>
+          {t('settings.savePreferences')}
         </Button>
       </div>
     </div>
