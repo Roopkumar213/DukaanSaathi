@@ -348,6 +348,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('success', `₹${amount} payment recorded`);
     } catch (err: any) {
       showToast('error', err.response?.data?.message || 'Failed to record payment');
+      throw err;
     }
   }, [refreshData, showToast]);
 
