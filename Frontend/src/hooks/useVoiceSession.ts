@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { API_BASE_URL } from '../api/client';
 import { aiApi } from '../api/aiApi';
 
 export type VoiceState =
@@ -184,9 +185,11 @@ export function useVoiceSession(): VoiceSessionHook {
     setErrorMessage(null);
 
     try {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const host = window.location.hostname || 'localhost';
-      const wsUrl = `${protocol}//${host}:8080/ws/voice-assistant?token=${encodeURIComponent(currentToken)}`;
+      const api = new URL(API_BASE_URL, window.location.origin);
+      const wsUrl = new URL(import.meta.env.VITE_VOICE_WS_URL || '/ws/voice-assistant', api);
+      if (wsUrl.protocol === 'https:') wsUrl.protocol = 'wss:';
+      if (wsUrl.protocol === 'http:') wsUrl.protocol = 'ws:';
+      wsUrl.searchParams.set('token', currentToken);
 
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
