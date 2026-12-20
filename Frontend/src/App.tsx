@@ -41,7 +41,7 @@ function AppContent() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F9F8F5]">
+    <div className="flex h-screen overflow-hidden bg-[#F6F7F9]">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />

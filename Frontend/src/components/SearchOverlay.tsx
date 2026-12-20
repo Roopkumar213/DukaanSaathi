@@ -29,9 +29,9 @@ export default function SearchOverlay() {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4" onClick={() => setSearchOpen(false)}>
       <div className="absolute inset-0 bg-black/30 animate-fade-in" />
-      <div className="relative bg-white rounded-[16px] w-full max-w-[540px] shadow-md border border-[#E3E2EB] animate-slide-up overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#E3E2EB]">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#686C84] flex-shrink-0">
+      <div className="relative bg-white rounded-[16px] w-full max-w-[540px] shadow-md border border-[#E2E5E9] animate-slide-up overflow-hidden" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#E2E5E9]">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#646F7C] flex-shrink-0">
             <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.5"/>
             <path d="M11 11l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
           </svg>
@@ -40,18 +40,18 @@ export default function SearchOverlay() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search products, customers or sales…"
-            className="flex-1 text-sm text-[#1C1D38] bg-transparent outline-none placeholder-[#686C84]"
+            className="flex-1 text-sm text-[#1C222B] bg-transparent outline-none placeholder-[#646F7C]"
           />
-          <button onClick={() => setSearchOpen(false)} className="text-xs text-[#686C84] border border-[#E3E2EB] rounded-[5px] px-1.5 py-0.5 hover:border-[#CFCEE0] transition-colors">Esc</button>
+          <button onClick={() => setSearchOpen(false)} className="text-xs text-[#646F7C] border border-[#E2E5E9] rounded-[5px] px-1.5 py-0.5 hover:border-[#CDD3DB] transition-colors">Esc</button>
         </div>
 
         {!q && (
           <div className="p-4">
-            <p className="text-xs text-[#595D77] font-medium uppercase tracking-wide mb-3">Ask DukaanSaathi</p>
+            <p className="text-xs text-[#586270] font-medium uppercase tracking-wide mb-3">Ask DukaanSaathi</p>
             <div className="flex flex-wrap gap-2">
               {['How much rice is left?', 'Who owes me money?', 'Today\'s sales total?'].map(s => (
                 <button key={s} onClick={() => { setSearchOpen(false); navigate('ai-assistant'); }}
-                  className="px-3 py-1.5 rounded-[6px] text-sm text-[#493BB0] bg-[#EFEDFF] border border-[#CEC8F7] hover:bg-[#E2DFFF] transition-colors cursor-pointer">
+                  className="px-3 py-1.5 rounded-[6px] text-sm text-[#273440] bg-[#EFF3F6] border border-[#D4DCE3] hover:bg-[#E4E9EF] transition-colors cursor-pointer">
                   {s}
                 </button>
               ))}
@@ -60,26 +60,26 @@ export default function SearchOverlay() {
         )}
 
         {q && (
-          <div className="max-h-80 overflow-y-auto divide-y divide-[#F1F0F8]">
+          <div className="max-h-80 overflow-y-auto divide-y divide-[#F2F4F6]">
             {matchedProducts.length > 0 && (
               <div className="p-3">
-                <p className="text-xs text-[#595D77] font-medium px-2 mb-2">Products</p>
+                <p className="text-xs text-[#586270] font-medium px-2 mb-2">Products</p>
                 {matchedProducts.map(p => (
                   <button key={p.id} onClick={() => { setSearchOpen(false); navigate('product-detail', { selectedProductId: p.id }); }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-[6px] hover:bg-[#F9F8F5] transition-colors text-left cursor-pointer">
-                    <span className="text-sm font-medium text-[#1C1D38]">{p.name}</span>
-                    <span className="text-xs text-[#595D77]">{p.quantity} {p.unit}</span>
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-[6px] hover:bg-[#F6F7F9] transition-colors text-left cursor-pointer">
+                    <span className="text-sm font-medium text-[#1C222B]">{p.name}</span>
+                    <span className="text-xs text-[#586270]">{p.quantity} {p.unit}</span>
                   </button>
                 ))}
               </div>
             )}
             {matchedCustomers.length > 0 && (
               <div className="p-3">
-                <p className="text-xs text-[#595D77] font-medium px-2 mb-2">Customers</p>
+                <p className="text-xs text-[#586270] font-medium px-2 mb-2">Customers</p>
                 {matchedCustomers.map(c => (
                   <button key={c.id} onClick={() => { setSearchOpen(false); navigate('customer-detail', { selectedCustomerId: c.id }); }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-[6px] hover:bg-[#F9F8F5] transition-colors text-left cursor-pointer">
-                    <span className="text-sm font-medium text-[#1C1D38]">{c.name}</span>
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-[6px] hover:bg-[#F6F7F9] transition-colors text-left cursor-pointer">
+                    <span className="text-sm font-medium text-[#1C222B]">{c.name}</span>
                     {c.balance > 0 && <span className="text-xs font-semibold text-[#B45309]">₹{c.balance} outstanding</span>}
                   </button>
                 ))}
@@ -87,18 +87,18 @@ export default function SearchOverlay() {
             )}
             {matchedSales.length > 0 && (
               <div className="p-3">
-                <p className="text-xs text-[#595D77] font-medium px-2 mb-2">Sales</p>
+                <p className="text-xs text-[#586270] font-medium px-2 mb-2">Sales</p>
                 {matchedSales.map(s => (
                   <button key={s.id} onClick={() => { setSearchOpen(false); navigate('sale-detail', { selectedSaleId: s.id }); }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-[6px] hover:bg-[#F9F8F5] transition-colors text-left cursor-pointer">
-                    <span className="text-sm font-medium text-[#1C1D38]">{s.id} — {s.customer}</span>
-                    <span className="text-xs font-semibold text-[#1C1D38]">₹{s.total}</span>
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-[6px] hover:bg-[#F6F7F9] transition-colors text-left cursor-pointer">
+                    <span className="text-sm font-medium text-[#1C222B]">{s.id} — {s.customer}</span>
+                    <span className="text-xs font-semibold text-[#1C222B]">₹{s.total}</span>
                   </button>
                 ))}
               </div>
             )}
             {matchedProducts.length === 0 && matchedCustomers.length === 0 && matchedSales.length === 0 && (
-              <div className="p-8 text-center text-sm text-[#686C84]">No results for "{query}"</div>
+              <div className="p-8 text-center text-sm text-[#646F7C]">No results for "{query}"</div>
             )}
           </div>
         )}
