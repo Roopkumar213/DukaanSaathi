@@ -2,16 +2,16 @@
   .shop-preferences > div:has(> h2) { display:grid; grid-template-columns:25% 1fr; align-items:start }
   .shop-preferences > div > h2 { padding:20px 12px 0 0 }
 }
-.ledger-strip { overflow:hidden; border-radius:18px; background:#fff; border:1px solid #dfe3da }
+.ledger-strip { overflow:hidden; border-radius:18px; background:#fff; border:1px solid #E3E2EB }
 .ledger-strip > div.bg-white { border:none; border-radius:0; padding:22px; box-shadow:none }
-.ledger-strip > div:first-child { background:#164f40 }
-.ledger-strip > div:first-child p { color:#e1f0e9 }
+.ledger-strip > div:first-child { background:#29245D }
+.ledger-strip > div:first-child p { color:#ECEAFF }
 .ledger-strip > div:first-child p.font-semibold,
 .ledger-strip > div:first-child p.font-bold { color:#ffe3ae; font-size:30px }
-.ledger-strip > div + div { box-shadow:inset 1px 0 #dfe3da }
+.ledger-strip > div + div { box-shadow:inset 1px 0 #E3E2EB }
 @media(max-width:639px) {
   .ledger-strip > div.bg-white { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:12px 16px }
-  .ledger-strip > div + div { border-top:1px solid #dfe3da }
+  .ledger-strip > div + div { border-top:1px solid #E3E2EB }
 }
 /* Storefront and ledger */
 .shop-entry {
@@ -25,7 +25,7 @@
   align-self:stretch;
   display:grid;
   place-items:center;
-  background:radial-gradient(ellipse at center,#25614c,#103b31 78%);
+  background:radial-gradient(ellipse at center,#494183,#171734 78%);
   margin:18px;
   border-radius:26px;
   position:relative;
@@ -42,7 +42,7 @@
 .shop-entry .text-center:first-child { text-align:left; align-items:flex-start }
 .shop-entry .text-center:first-child > div {
   width:auto;
-  color:#12634f;
+  color:#493BB0;
   background:transparent;
   font-size:19px;
   letter-spacing:-.7px;
@@ -54,8 +54,8 @@
   height:24px;
   margin-right:9px;
   border-radius:5px 5px 10px 10px;
-  background:repeating-linear-gradient(90deg,#c85429 0 6px,#ffbd76 6px 11px);
-  border-bottom:8px solid #12634f;
+  background:repeating-linear-gradient(90deg,#493BB0 0 6px,#E5B966 6px 11px);
+  border-bottom:8px solid #493BB0;
 }
 .shop-entry h1, main h1, .shop-overview h1 {
   font-family:Georgia, 'Times New Roman', serif;
@@ -66,49 +66,49 @@
   overflow-wrap:anywhere;
 }
 .shop-entry h1 { font-size:38px }
-.shop-entry h1 + p { color:#596e65; font-size:14px; margin-top:8px }
+.shop-entry h1 + p { color:#595D77; font-size:14px; margin-top:8px }
 .shop-entry form input { min-height:46px; background:#fff }
 body button[data-action] { min-height:38px; border-radius:10px; font-weight:600 }
-body button[data-action=primary] { box-shadow:0 2px 3px #143b2921; padding-inline:18px }
+body button[data-action=primary] { box-shadow:0 2px 3px #30256521; padding-inline:18px }
 .shop-entry button[data-action=primary] { min-height:48px }
-body :is(button,a,input,select,textarea):focus-visible { outline:3px solid #cd792e; outline-offset:3px }
-#root aside { width:238px; background:linear-gradient(175deg,#103d32,#102e28) !important }
+body :is(button,a,input,select,textarea):focus-visible { outline:3px solid #8462D6; outline-offset:3px }
+#root aside { width:238px; background:linear-gradient(175deg,#22204A,#11142E) !important }
 #root aside p.text-white.text-\[15px\] { font-size:17px; letter-spacing:-.6px }
-#root aside :is(nav button,button.text-left) { color:#cddfd4; min-height:44px }
+#root aside :is(nav button,button.text-left) { color:#DFDDF5; min-height:44px }
 #root aside nav { padding:6px 14px; gap:5px }
-#root aside nav button[aria-current=page] { background:#f9e1ae; color:#193b30; font-weight:700 }
-#root aside :is(p,span,button).text-\[\#596E65\] { color:#b5cbbf }
-#root aside > div:first-child .w-8 { background:#d46537; border-radius:11px }
+#root aside nav button[aria-current=page] { background:#F5D48E; color:#211834; font-weight:700 }
+#root aside :is(p,span,button).text-\[\#595D77\] { color:#C8C5E5 }
+#root aside > div:first-child .w-8 { background:#B27A28; border-radius:11px }
 #root header { min-height:68px; background:#fffefa; padding-inline:clamp(16px,3vw,44px) }
-#root header button:has(.sm\:inline) { min-height:38px; background:#f6f5ef; color:#465e54 }
+#root header button:has(.sm\:inline) { min-height:38px; background:#F9F8F5; color:#494E69 }
 main { font-variant-numeric:tabular-nums; scrollbar-gutter:stable }
 main > .mx-auto { padding:clamp(16px,3vw,40px) }
-main .bg-white.border, .shop-entry input { box-shadow:0 3px 8px #23382a04,0 1px 2px #23382a08 }
+main .bg-white.border, .shop-entry input { box-shadow:0 3px 8px #29245004,0 1px 2px #29245008 }
 main h3 { letter-spacing:-.015em; font-size:15px }
 main table { border-collapse:collapse; width:100% }
-main thead { background:#edf0e9 }
-main th { font-size:11px; letter-spacing:.055em; text-transform:uppercase; color:#465e54 }
+main thead { background:#F1F0F8 }
+main th { font-size:11px; letter-spacing:.055em; text-transform:uppercase; color:#494E69 }
 main td { padding-block:16px }
 main tbody tr:hover { background:#f4f8f2 }
 main .shop-metric { min-width:0; gap:22px; padding:20px; overflow-wrap:anywhere }
 main .shop-metric .animate-count-up { font-size:clamp(23px,2.2vw,32px); letter-spacing:-.045em }
 .shop-overview > .grid > .shop-metric:first-child {
-  background:linear-gradient(120deg,#104a3b,#1c6550);
-  border-color:#104a3b;
+  background:linear-gradient(120deg,#211C50,#51419C);
+  border-color:#211C50;
 }
-.shop-overview .shop-metric:first-child p { color:#e3f3e8 }
+.shop-overview .shop-metric:first-child p { color:#F1EDFF }
 .shop-overview .shop-metric:first-child p.animate-count-up { color:#ffe3ae }
-.shop-overview > .flex.flex-wrap { background:#f1e9d7; border-color:#e8dcc1; padding:14px 18px; border-radius:16px }
-.shop-overview > .flex.flex-wrap button { background:#fffef9; color:#214e40; border-color:#e1dac9 }
+.shop-overview > .flex.flex-wrap { background:#F8EFD9; border-color:#e8dcc1; padding:14px 18px; border-radius:16px }
+.shop-overview > .flex.flex-wrap button { background:#fffef9; color:#393063; border-color:#e1dac9 }
 .shop-overview > .flex.flex-wrap button:hover { background:#fff3cf }
 main > .h-full > .overflow-y-auto > .text-center.bg-white {
-  background:radial-gradient(ellipse at bottom,#c6e6d1,#f4f8ed 80%);
+  background:radial-gradient(ellipse at bottom,#DBD5FF,#F6F4FF 80%);
   border-radius:24px;
   padding-block:36px;
 }
 main > .h-full form input { border-radius:22px }
 body [role=dialog] > .relative { max-height:90dvh; overflow-y:auto; border-radius:20px }
-body .min-h-screen > .max-w-3xl { border-top:6px solid #12634f; line-height:1.7 }
+body .min-h-screen > .max-w-3xl { border-top:6px solid #493BB0; line-height:1.7 }
 @media(max-width:900px) {
   .shop-entry { grid-template-columns:1fr; align-content:center }
   .shop-window { margin:12px 16px 0; height:150px; overflow:hidden }

@@ -3,16 +3,16 @@ import { Link } from 'react-router-dom';
 
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-screen bg-[#F6F5EF] text-[#304C42] py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto bg-white rounded-[16px] border border-[#DFE3DA] p-8 sm:p-10">
-        <div className="mb-6 flex items-center justify-between border-b border-[#EDF0E9] pb-4">
+    <div className="min-h-screen bg-[#F9F8F5] text-[#343650] py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-3xl mx-auto bg-white rounded-[16px] border border-[#E3E2EB] p-8 sm:p-10">
+        <div className="mb-6 flex items-center justify-between border-b border-[#F1F0F8] pb-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#162F29]">Privacy Policy</h1>
-            <p className="text-sm text-[#596E65] mt-1">Last Updated: January 1, 2026</p>
+            <h1 className="text-2xl font-bold text-[#1C1D38]">Privacy Policy</h1>
+            <p className="text-sm text-[#595D77] mt-1">Last Updated: January 1, 2026</p>
           </div>
           <Link
             to="/app"
-            className="text-sm font-medium text-[#12634F] hover:text-[#094936] transition-colors"
+            className="text-sm font-medium text-[#493BB0] hover:text-[#382B91] transition-colors"
           >
             &larr; Back to App
           </Link>

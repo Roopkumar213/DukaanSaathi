@@ -47,15 +47,15 @@ export default function Sales() {
       {/* Summary */}
       <div className="ledger-strip grid grid-cols-1 sm:grid-cols-3">
         <Card padding="sm">
-          <p className="text-xs text-[#596E65] font-medium">{t('sales.salesTotal')}</p>
-          <p className="text-2xl font-semibold text-[#162F29] mt-1">{fmt(total)}</p>
+          <p className="text-xs text-[#595D77] font-medium">{t('sales.salesTotal')}</p>
+          <p className="text-2xl font-semibold text-[#1C1D38] mt-1">{fmt(total)}</p>
         </Card>
         <Card padding="sm">
-          <p className="text-xs text-[#596E65] font-medium">{t('sales.transactionsCount')}</p>
-          <p className="text-2xl font-semibold text-[#162F29] mt-1">{filtered.length}</p>
+          <p className="text-xs text-[#595D77] font-medium">{t('sales.transactionsCount')}</p>
+          <p className="text-2xl font-semibold text-[#1C1D38] mt-1">{filtered.length}</p>
         </Card>
         <Card padding="sm">
-          <p className="text-xs text-[#596E65] font-medium">{t('sales.onCredit')}</p>
+          <p className="text-xs text-[#595D77] font-medium">{t('sales.onCredit')}</p>
           <p className="text-2xl font-semibold text-[#B45309] mt-1">{fmt(credit)}</p>
         </Card>
       </div>
@@ -85,7 +85,7 @@ export default function Sales() {
       ) : (
         <Card padding="none">
           {/* Table header */}
-          <div className="hidden md:grid grid-cols-[100px_1fr_1fr_100px_90px_90px] gap-4 px-5 py-3 border-b border-[#DFE3DA] text-xs font-semibold text-[#596E65] uppercase tracking-wider">
+          <div className="hidden md:grid grid-cols-[100px_1fr_1fr_100px_90px_90px] gap-4 px-5 py-3 border-b border-[#E3E2EB] text-xs font-semibold text-[#595D77] uppercase tracking-wider">
             <span>{t('sales.time')}</span>
             <span>{t('sales.customer')}</span>
             <span>{t('sales.items')}</span>
@@ -93,27 +93,27 @@ export default function Sales() {
             <span className="text-right">{t('sales.received')}</span>
             <span className="text-right">{t('sales.status')}</span>
           </div>
-          <div className="divide-y divide-[#EDF0E9]">
+          <div className="divide-y divide-[#F1F0F8]">
             {filtered.map(sale => (
               <button
                 key={sale.id}
                 onClick={() => navigate('sale-detail', { selectedSaleId: sale.id })}
-                className="w-full hover:bg-[#F6F5EF] transition-colors text-left cursor-pointer"
+                className="w-full hover:bg-[#F9F8F5] transition-colors text-left cursor-pointer"
               >
                 {/* Desktop row */}
                 <div className="hidden md:grid grid-cols-[100px_1fr_1fr_100px_90px_90px] gap-4 px-5 py-3.5 items-center">
-                  <span className="text-sm text-[#596E65]">{fmtDate(sale.date)}</span>
+                  <span className="text-sm text-[#595D77]">{fmtDate(sale.date)}</span>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-full bg-[#12634F] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-[#493BB0] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
                       {sale.customer[0]?.toUpperCase() || 'C'}
                     </div>
-                    <span className="text-sm font-medium text-[#162F29] truncate">{sale.customer}</span>
+                    <span className="text-sm font-medium text-[#1C1D38] truncate">{sale.customer}</span>
                   </div>
-                  <span className="text-sm text-[#596E65] truncate">
+                  <span className="text-sm text-[#595D77] truncate">
                     {sale.items.map(i => `${i.product} × ${i.quantity}${i.unit}`).join(', ')}
                   </span>
-                  <span className="text-sm font-semibold text-[#162F29] text-right">{fmt(sale.total)}</span>
-                  <span className="text-sm text-[#465E54] text-right">{fmt(sale.received)}</span>
+                  <span className="text-sm font-semibold text-[#1C1D38] text-right">{fmt(sale.total)}</span>
+                  <span className="text-sm text-[#494E69] text-right">{fmt(sale.received)}</span>
                   <div className="flex justify-end">
                     <StatusBadge status={sale.status} />
                   </div>
@@ -122,21 +122,21 @@ export default function Sales() {
                 <div className="md:hidden p-4 flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-7 h-7 rounded-full bg-[#12634F] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+                      <div className="w-7 h-7 rounded-full bg-[#493BB0] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
                         {sale.customer[0]?.toUpperCase() || 'C'}
                       </div>
-                      <span className="text-sm font-semibold text-[#162F29] truncate">{sale.customer}</span>
+                      <span className="text-sm font-semibold text-[#1C1D38] truncate">{sale.customer}</span>
                     </div>
-                    <span className="text-sm font-bold text-[#162F29]">{fmt(sale.total)}</span>
+                    <span className="text-sm font-bold text-[#1C1D38]">{fmt(sale.total)}</span>
                   </div>
-                  <p className="text-xs text-[#596E65] truncate">
+                  <p className="text-xs text-[#595D77] truncate">
                     {sale.items.length} {sale.items.length === 1 ? 'item' : 'items'} ({sale.items.map(i => `${i.quantity}${i.unit} ${i.product}`).join(', ')}) · {fmtDate(sale.date)}
                   </p>
-                  <div className="flex items-center justify-between pt-1 border-t border-[#EDF0E9] text-xs">
+                  <div className="flex items-center justify-between pt-1 border-t border-[#F1F0F8] text-xs">
                     <div className="flex items-center gap-3">
-                      <span className="text-[#596E65]">{t('sales.received')}: <strong className="text-[#15803D]">{fmt(sale.received)}</strong></span>
+                      <span className="text-[#595D77]">{t('sales.received')}: <strong className="text-[#15803D]">{fmt(sale.received)}</strong></span>
                       {sale.outstanding > 0 && (
-                        <span className="text-[#596E65]">Due: <strong className="text-[#B45309]">{fmt(sale.outstanding)}</strong></span>
+                        <span className="text-[#595D77]">Due: <strong className="text-[#B45309]">{fmt(sale.outstanding)}</strong></span>
                       )}
                     </div>
                     <StatusBadge status={sale.status} />
@@ -208,19 +208,19 @@ function ManualSale({ onBack }: { onBack: () => void }) {
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <div>
-          <h1 className="text-[22px] font-semibold text-[#162F29]">{t('sales.manualSaleTitle')}</h1>
+          <h1 className="text-[22px] font-semibold text-[#1C1D38]">{t('sales.manualSaleTitle')}</h1>
           <p className="text-sm text-[#6B7280]">{t('sales.manualSaleSubtitle')}</p>
         </div>
       </div>
 
-      <div className="bg-white border border-[#DFE3DA] rounded-[16px] p-5 space-y-4">
+      <div className="bg-white border border-[#E3E2EB] rounded-[16px] p-5 space-y-4">
         {/* Customer */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-[#304C42]">Customer</label>
+          <label className="text-sm font-medium text-[#343650]">Customer</label>
           <select
             value={form.customer}
             onChange={e => setForm(f => ({ ...f, customer: e.target.value }))}
-            className="w-full border border-[#DFE3DA] rounded-[11px] bg-white text-[#162F29] text-sm px-3 py-2.5 focus:outline-none focus:border-[#12634F] focus:ring-2 focus:ring-[#E5F3EA]"
+            className="w-full border border-[#E3E2EB] rounded-[11px] bg-white text-[#1C1D38] text-sm px-3 py-2.5 focus:outline-none focus:border-[#493BB0] focus:ring-2 focus:ring-[#EFEDFF]"
           >
             <option value="">Select customer…</option>
             {customers.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
@@ -231,14 +231,14 @@ function ManualSale({ onBack }: { onBack: () => void }) {
 
         {/* Product */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-[#304C42]">Product</label>
+          <label className="text-sm font-medium text-[#343650]">Product</label>
           <select
             value={form.product}
             onChange={e => {
               const p = products.find(p => p.name === e.target.value);
               setForm(f => ({ ...f, product: e.target.value, price: p ? String(p.price) : f.price }));
             }}
-            className="w-full border border-[#DFE3DA] rounded-[11px] bg-white text-[#162F29] text-sm px-3 py-2.5 focus:outline-none focus:border-[#12634F] focus:ring-2 focus:ring-[#E5F3EA]"
+            className="w-full border border-[#E3E2EB] rounded-[11px] bg-white text-[#1C1D38] text-sm px-3 py-2.5 focus:outline-none focus:border-[#493BB0] focus:ring-2 focus:ring-[#EFEDFF]"
           >
             <option value="">Select product…</option>
             {products.map(p => <option key={p.id} value={p.name}>{p.name} ({p.quantity} {p.unit} available)</option>)}
@@ -248,7 +248,7 @@ function ManualSale({ onBack }: { onBack: () => void }) {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[#304C42]">Quantity</label>
+            <label className="text-sm font-medium text-[#343650]">Quantity</label>
             <input
               type="number"
               min="0"
@@ -256,19 +256,19 @@ function ManualSale({ onBack }: { onBack: () => void }) {
               value={form.quantity}
               onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))}
               placeholder="0"
-              className="border border-[#DFE3DA] rounded-[11px] bg-white text-[#162F29] text-sm px-3 py-2.5 focus:outline-none focus:border-[#12634F] focus:ring-2 focus:ring-[#E5F3EA]"
+              className="border border-[#E3E2EB] rounded-[11px] bg-white text-[#1C1D38] text-sm px-3 py-2.5 focus:outline-none focus:border-[#493BB0] focus:ring-2 focus:ring-[#EFEDFF]"
             />
             {errors.quantity && <p className="text-xs text-[#DC2626]">{errors.quantity}</p>}
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[#304C42]">Price per unit (₹)</label>
+            <label className="text-sm font-medium text-[#343650]">Price per unit (₹)</label>
             <input
               type="number"
               min="0"
               value={form.price}
               onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
               placeholder="0"
-              className="border border-[#DFE3DA] rounded-[11px] bg-white text-[#162F29] text-sm px-3 py-2.5 focus:outline-none focus:border-[#12634F] focus:ring-2 focus:ring-[#E5F3EA]"
+              className="border border-[#E3E2EB] rounded-[11px] bg-white text-[#1C1D38] text-sm px-3 py-2.5 focus:outline-none focus:border-[#493BB0] focus:ring-2 focus:ring-[#EFEDFF]"
             />
             {errors.price && <p className="text-xs text-[#DC2626]">{errors.price}</p>}
           </div>
@@ -276,15 +276,15 @@ function ManualSale({ onBack }: { onBack: () => void }) {
 
         {/* Total display */}
         {total > 0 && (
-          <div className="bg-[#F6F5EF] border border-[#DFE3DA] rounded-[11px] px-4 py-3 flex items-center justify-between">
-            <span className="text-sm text-[#596E65]">Total</span>
-            <span className="text-lg font-semibold text-[#162F29]">{fmt(total)}</span>
+          <div className="bg-[#F9F8F5] border border-[#E3E2EB] rounded-[11px] px-4 py-3 flex items-center justify-between">
+            <span className="text-sm text-[#595D77]">Total</span>
+            <span className="text-lg font-semibold text-[#1C1D38]">{fmt(total)}</span>
           </div>
         )}
 
-        <div className="border-t border-[#EDF0E9] pt-4 space-y-4">
+        <div className="border-t border-[#F1F0F8] pt-4 space-y-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[#304C42]">Amount received (₹)</label>
+            <label className="text-sm font-medium text-[#343650]">Amount received (₹)</label>
             <input
               type="number"
               min="0"
@@ -292,7 +292,7 @@ function ManualSale({ onBack }: { onBack: () => void }) {
               value={form.received}
               onChange={e => setForm(f => ({ ...f, received: e.target.value }))}
               placeholder="0"
-              className="border border-[#DFE3DA] rounded-[11px] bg-white text-[#162F29] text-sm px-3 py-2.5 focus:outline-none focus:border-[#12634F] focus:ring-2 focus:ring-[#E5F3EA]"
+              className="border border-[#E3E2EB] rounded-[11px] bg-white text-[#1C1D38] text-sm px-3 py-2.5 focus:outline-none focus:border-[#493BB0] focus:ring-2 focus:ring-[#EFEDFF]"
             />
           </div>
 
@@ -304,14 +304,14 @@ function ManualSale({ onBack }: { onBack: () => void }) {
           )}
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[#304C42]">Payment mode</label>
+            <label className="text-sm font-medium text-[#343650]">Payment mode</label>
             <div className="flex gap-2">
               {(['cash', 'upi', 'card'] as const).map(m => (
                 <button
                   key={m}
                   onClick={() => setForm(f => ({ ...f, paymentMode: m }))}
                   className={`flex-1 py-2 rounded-[11px] text-sm font-medium border transition-colors capitalize cursor-pointer
-                    ${form.paymentMode === m ? 'bg-[#12634F] text-white border-[#12634F]' : 'bg-white text-[#304C42] border-[#DFE3DA] hover:border-[#ACD3BE]'}`}
+                    ${form.paymentMode === m ? 'bg-[#493BB0] text-white border-[#493BB0]' : 'bg-white text-[#343650] border-[#E3E2EB] hover:border-[#CEC8F7]'}`}
                 >
                   {m.toUpperCase()}
                 </button>
@@ -330,14 +330,14 @@ function ManualSale({ onBack }: { onBack: () => void }) {
       {reviewing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setReviewing(false)}>
           <div className="absolute inset-0 bg-black/30" />
-          <div className="relative bg-white rounded-[16px] w-full max-w-sm p-5 shadow-md border border-[#DFE3DA] animate-slide-up" onClick={e => e.stopPropagation()}>
-            <h3 className="font-semibold text-[#162F29] mb-4">Confirm sale</h3>
+          <div className="relative bg-white rounded-[16px] w-full max-w-sm p-5 shadow-md border border-[#E3E2EB] animate-slide-up" onClick={e => e.stopPropagation()}>
+            <h3 className="font-semibold text-[#1C1D38] mb-4">Confirm sale</h3>
             <div className="space-y-2 mb-5">
-              <div className="flex justify-between text-sm"><span className="text-[#596E65]">Customer</span><span className="font-medium text-[#162F29]">{form.customer}</span></div>
-              <div className="flex justify-between text-sm"><span className="text-[#596E65]">Product</span><span className="font-medium text-[#162F29]">{form.product} × {form.quantity}</span></div>
-              <div className="flex justify-between text-sm"><span className="text-[#596E65]">Total</span><span className="font-semibold text-[#162F29]">{fmt(total)}</span></div>
-              <div className="flex justify-between text-sm"><span className="text-[#596E65]">Received</span><span className="font-medium text-[#15803D]">{fmt(parseFloat(form.received || '0'))}</span></div>
-              {outstanding > 0 && <div className="flex justify-between text-sm"><span className="text-[#596E65]">Outstanding</span><span className="font-medium text-[#B45309]">{fmt(outstanding)}</span></div>}
+              <div className="flex justify-between text-sm"><span className="text-[#595D77]">Customer</span><span className="font-medium text-[#1C1D38]">{form.customer}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-[#595D77]">Product</span><span className="font-medium text-[#1C1D38]">{form.product} × {form.quantity}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-[#595D77]">Total</span><span className="font-semibold text-[#1C1D38]">{fmt(total)}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-[#595D77]">Received</span><span className="font-medium text-[#15803D]">{fmt(parseFloat(form.received || '0'))}</span></div>
+              {outstanding > 0 && <div className="flex justify-between text-sm"><span className="text-[#595D77]">Outstanding</span><span className="font-medium text-[#B45309]">{fmt(outstanding)}</span></div>}
             </div>
             <div className="flex gap-2">
               <Button variant="secondary" className="flex-1" onClick={() => setReviewing(false)}>Edit</Button>

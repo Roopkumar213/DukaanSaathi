@@ -38,9 +38,9 @@ export default function Header() {
   const pageTitle = titleKey ? t(titleKey, { defaultValue: page }) : page;
 
   return (
-    <header className="h-14 flex items-center justify-between px-4 md:px-6 border-b border-[#DFE3DA] bg-white sticky top-0 z-20">
+    <header className="h-14 flex items-center justify-between px-4 md:px-6 border-b border-[#E3E2EB] bg-white sticky top-0 z-20">
       {/* Left: page title (hidden on mobile to make room for hamburger) */}
-      <h2 className="text-[15px] font-semibold text-[#162F29] hidden md:block">{pageTitle}</h2>
+      <h2 className="text-[15px] font-semibold text-[#1C1D38] hidden md:block">{pageTitle}</h2>
 
       {/* Mobile spacer for hamburger button */}
       <div className="w-12 md:hidden" aria-hidden="true" />
@@ -51,11 +51,11 @@ export default function Header() {
         <button
           onClick={() => setSearchOpen(true)}
           aria-label={t('common.search')}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-[7px] border border-[#DFE3DA] text-[#687C73] text-sm hover:border-[#C9D3CA] hover:text-[#465E54] transition-colors"
+          className="flex items-center gap-2 px-3 py-1.5 rounded-[7px] border border-[#E3E2EB] text-[#686C84] text-sm hover:border-[#CFCEE0] hover:text-[#494E69] transition-colors"
         >
           <SearchIcon />
-          <span className="hidden sm:inline text-[#687C73]">{t('common.search')}</span>
-          <span className="hidden md:inline text-xs bg-[#EDF0E9] px-1.5 py-0.5 rounded text-[#687C73]">⌘K</span>
+          <span className="hidden sm:inline text-[#686C84]">{t('common.search')}</span>
+          <span className="hidden md:inline text-xs bg-[#F1F0F8] px-1.5 py-0.5 rounded text-[#686C84]">⌘K</span>
         </button>
 
         {/* Language selector */}
@@ -71,7 +71,7 @@ export default function Header() {
           onClick={() => navigate('settings')}
           title={user?.fullName || user?.shopName || t('common.shopOwner')}
           aria-label={t('nav.settings')}
-          className="w-8 h-8 rounded-full bg-[#162F29] flex items-center justify-center text-white text-xs font-semibold cursor-pointer hover:bg-[#1E293B] transition-colors flex-shrink-0"
+          className="w-8 h-8 rounded-full bg-[#1C1D38] flex items-center justify-center text-white text-xs font-semibold cursor-pointer hover:bg-[#1E293B] transition-colors flex-shrink-0"
         >
           {initials}
         </button>
@@ -84,7 +84,7 @@ function NotifButton({ count }: { count: number }) {
   const { t } = useTranslation();
   return (
     <button
-      className="relative w-9 h-9 flex items-center justify-center rounded-[11px] text-[#596E65] hover:bg-[#EDF0E9] transition-colors"
+      className="relative w-9 h-9 flex items-center justify-center rounded-[11px] text-[#595D77] hover:bg-[#F1F0F8] transition-colors"
       aria-label={count > 0 ? `${count} notifications` : t('common.notifications')}
     >
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none">

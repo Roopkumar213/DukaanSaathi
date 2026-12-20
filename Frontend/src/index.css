@@ -6,14 +6,14 @@
   --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
 
   /* Background & Surface */
-  --color-bg: #F6F5EF;
+  --color-bg: #F9F8F5;
   --color-card: #FFFFFF;
 
   /* Primary brand: deep navy blue — trustworthy, business-like */
-  --color-primary: #12634F;
-  --color-primary-hover: #094936;
-  --color-primary-light: #E5F3EA;
-  --color-primary-muted: #ACD3BE;
+  --color-primary: #493BB0;
+  --color-primary-hover: #382B91;
+  --color-primary-light: #EFEDFF;
+  --color-primary-muted: #CEC8F7;
 
   /* Semantic colours */
   --color-success: #15803D;
@@ -24,19 +24,19 @@
   --color-error-light: #FEE2E2;
 
   /* Typography */
-  --color-text: #162F29;
-  --color-text-secondary: #465E54;
-  --color-text-muted: #596E65;
+  --color-text: #1C1D38;
+  --color-text-secondary: #494E69;
+  --color-text-muted: #595D77;
 
   /* Borders */
-  --color-border: #DFE3DA;
-  --color-border-strong: #C9D3CA;
+  --color-border: #E3E2EB;
+  --color-border-strong: #CFCEE0;
 
   /* Sidebar: dark charcoal, not purple */
-  --color-sidebar: #162F29;
+  --color-sidebar: #1C1D38;
   --color-sidebar-hover: #1E293B;
-  --color-sidebar-active: #1E3A5F;
-  --color-sidebar-text: #687C73;
+  --color-sidebar-active: #393466;
+  --color-sidebar-text: #686C84;
   --color-sidebar-text-active: #FFFFFF;
 
   /* Radii */
@@ -53,8 +53,8 @@
 html, body, #root {
   height: 100%;
   font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
-  background: #F6F5EF;
-  color: #162F29;
+  background: #F9F8F5;
+  color: #1C1D38;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -150,7 +150,7 @@ input:focus,
 select:focus,
 textarea:focus,
 button:focus-visible {
-  outline: 2px solid #12634F;
+  outline: 2px solid #493BB0;
   outline-offset: 2px;
 }
 
