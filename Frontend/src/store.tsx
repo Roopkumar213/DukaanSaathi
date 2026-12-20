@@ -45,15 +45,6 @@ export interface Customer {
   name: string;
   phone?: string;
   balance: number;
-  transactions: KhataTransaction[];
-}
-
-export interface KhataTransaction {
-  id: string;
-  type: 'credit' | 'debit' | 'sale';
-  amount: number;
-  note: string;
-  date: Date;
 }
 
 export interface Sale {
@@ -198,7 +189,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         name: c.name,
         phone: c.phone,
         balance: Number(c.balance),
-        transactions: [],
       }));
 
       const activities: ActivityEntry[] = mappedSales.slice(0, 8).map(s => ({

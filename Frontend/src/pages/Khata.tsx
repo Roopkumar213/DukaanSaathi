@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { Button, Card, SectionHeader, Badge, EmptyState, Input, Modal, ConfirmModal } from '../components/ui';
+import { CustomerLedger } from '../components/CustomerLedger';
 import { useTranslation } from 'react-i18next';
 
 export default function Khata() {
@@ -197,28 +198,7 @@ export function CustomerDetail() {
           </div>
         </Card>
 
-        {/* Transaction history */}
-        <Card padding="none">
-          <div className="px-5 pt-4 pb-3 border-b border-[#E2E8F0]">
-            <h3 className="text-sm font-semibold text-[#0F172A]">Transaction history</h3>
-          </div>
-          <div className="divide-y divide-[#F1F5F9]">
-            {[...customer.transactions].reverse().map(t => (
-              <div key={t.id} className="flex items-center justify-between px-5 py-3">
-                <div>
-                  <p className="text-sm font-medium text-[#0F172A]">{t.note}</p>
-                  <p className="text-xs text-[#64748B]">{fmtDate(t.date)}</p>
-                </div>
-                <span className={`text-sm font-semibold ${t.type === 'debit' ? 'text-[#15803D]' : 'text-[#DC2626]'}`}>
-                  {t.type === 'debit' ? '−' : '+'}{fmt(t.amount)}
-                </span>
-              </div>
-            ))}
-            {customer.transactions.length === 0 && (
-              <p className="px-5 py-6 text-sm text-[#64748B] text-center">No transactions yet</p>
-            )}
-          </div>
-        </Card>
+        <CustomerLedger key={customer.id} customer={customer} />
       </div>
 
       {/* Record payment modal */}
