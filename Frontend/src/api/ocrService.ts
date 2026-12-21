@@ -1,4 +1,4 @@
-import Tesseract from 'tesseract.js';
+
 
 export interface ExtractedStockItem {
   id: string;
@@ -97,7 +97,7 @@ export async function processStockImage(
       onProgress({ progress: 5, status: 'Initializing OCR engine...' });
     }
 
-    const result = await Tesseract.recognize(imageSource, 'eng', {
+    const {default:Tesseract}=await import('tesseract.js'); const result = await Tesseract.recognize(imageSource, 'eng', {
       logger: m => {
         if (m.status === 'recognizing text') {
           const pct = Math.min(95, Math.round((m.progress || 0) * 90) + 5);
@@ -149,7 +149,7 @@ export function parseKiranaReceiptText(rawText: string): ExtractedStockItem[] {
     const leadingQtyRegex = /^(\d+(?:\.\d+)?)\s*([a-zA-Z]+)?\s*(?:x|-)?\s*([a-zA-Z\s&.'\-]+)(?:\s*(?:@|rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?))?$/i;
 
     let matchedName = '';
-    let matchedQty = 1;
+    let matchedQty = 0;
     let matchedUnit = 'pcs';
     let matchedPrice: number | undefined;
     let needsReview = false;
@@ -160,7 +160,7 @@ export function parseKiranaReceiptText(rawText: string): ExtractedStockItem[] {
 
     if (stdMatch) {
       matchedName = cleanItemName(stdMatch[1]);
-      matchedQty = parseFloat(stdMatch[2]) || 1;
+      matchedQty = parseFloat(stdMatch[2]) || 0;
       const rawUnit = (stdMatch[3] || '').toLowerCase();
       matchedUnit = UNIT_MAP[rawUnit] || (rawUnit.length > 0 ? rawUnit : 'pcs');
       if (stdMatch[4]) {
@@ -171,7 +171,7 @@ export function parseKiranaReceiptText(rawText: string): ExtractedStockItem[] {
         confidence = 65;
       }
     } else if (leadMatch) {
-      matchedQty = parseFloat(leadMatch[1]) || 1;
+      matchedQty = parseFloat(leadMatch[1]) || 0;
       const rawUnit = (leadMatch[2] || '').toLowerCase();
       matchedUnit = UNIT_MAP[rawUnit] || (rawUnit.length > 0 ? rawUnit : 'pcs');
       matchedName = cleanItemName(leadMatch[3]);
@@ -187,14 +187,14 @@ export function parseKiranaReceiptText(rawText: string): ExtractedStockItem[] {
       // e.g. "Toor Dal 10" or "Sunflower Oil"
       const numMatch = line.match(/(\d+(?:\.\d+)?)/);
       if (numMatch) {
-        matchedQty = parseFloat(numMatch[1]) || 1;
+        matchedQty = parseFloat(numMatch[1]) || 0;
         matchedName = cleanItemName(line.replace(numMatch[0], ''));
         matchedUnit = 'pcs';
         needsReview = true;
         confidence = 50;
       } else {
         matchedName = cleanItemName(line);
-        matchedQty = 1;
+        matchedQty = 0;
         matchedUnit = 'pcs';
         needsReview = true;
         confidence = 40;

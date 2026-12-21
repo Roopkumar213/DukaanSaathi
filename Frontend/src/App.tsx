@@ -1,30 +1,53 @@
 import { Storefront } from './components/Storefront';
-import { useState } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import Landing from './pages/Landing';
+import { MobileNav } from './components/Navigation';
+import { PanelLeft } from 'lucide-react';
+import { LanguageSelector } from './components/ui';
+import { Theme } from './components/Brand';
+const Reports = lazy(() => import('./pages/Reports'));
+
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider, useApp } from './store';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import ToastContainer from './components/Toast';
 import SearchOverlay from './components/SearchOverlay';
-import Dashboard from './pages/Dashboard';
-import Sales from './pages/Sales';
-import SaleDetail from './pages/SaleDetail';
-import Inventory, { ProductDetail, AddProduct } from './pages/Inventory';
-import Khata, { CustomerDetail } from './pages/Khata';
-import Payments from './pages/Payments';
-import AIAssistant from './pages/AIAssistant';
-import Activity from './pages/Activity';
-import Settings from './pages/Settings';
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Sales = lazy(() => import('./pages/Sales'));
+const SaleDetail = lazy(() => import('./pages/SaleDetail'));
+const Inventory = lazy(() => import('./pages/Inventory'));
+const ProductDetail = lazy(() =>
+  import('./pages/Inventory').then((m) => ({ default: m.ProductDetail })),
+);
+const AddProduct = lazy(() => import('./pages/Inventory').then((m) => ({ default: m.AddProduct })));
+const Khata = lazy(() => import('./pages/Khata'));
+const CustomerDetail = lazy(() => import('./pages/Khata').then((m) => ({ default: m.CustomerDetail })));
+const Payments = lazy(() => import('./pages/Payments'));
+const AIAssistant = lazy(() => import('./pages/AIAssistant'));
+const Activity = lazy(() => import('./pages/Activity'));
+const Settings = lazy(() => import('./pages/Settings'));
 import Login from './pages/Login';
-import Register from './pages/Register';
-import TermsOfService from './pages/TermsOfService';
-import PrivacyPolicy from './pages/PrivacyPolicy';
+const Register = lazy(() => import('./pages/Register'));
+const TermsOfService = lazy(() => import('./pages/TermsOfService'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 function AppContent() {
-  const { page } = useApp();
+  const { page, dataError, refreshData, loadingData } = useApp();
+  const [hidden, toggle] = useState(false);
 
+  useEffect(() => {
+    const media = matchMedia('(max-width:767px)');
+    const restore = () => {
+      if (media.matches) toggle(false);
+    };
+    media.addEventListener('change', restore);
+    return () => media.removeEventListener('change', restore);
+  }, []);
   const pages: Record<string, React.ReactNode> = {
+    reports: <Reports />,
     overview: <Dashboard />,
     sales: <Sales />,
     'sale-detail': <SaleDetail />,
@@ -42,13 +65,32 @@ function AppContent() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F8F9FA]">
-      <Sidebar />
+    <div className="flex h-dvh overflow-hidden bg-[#F8F9FA]">
+      {!hidden && <Sidebar />}
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
+        <div className="topbar">
+          <button
+            className="hidden md:block px-4"
+            aria-expanded={!hidden}
+            aria-label="Toggle sidebar"
+            onClick={() => toggle(!hidden)}
+          >
+            <PanelLeft size={19} />
+          </button>
+          <Header />
+        </div>
+        {dataError && (
+          <div role="alert" className="p-3 bg-red-100 text-red-900">
+            Shop data unavailable or outdated. <button onClick={refreshData}>Retry</button>
+          </div>
+        )}
         <main key={page} className="workspace flex-1 overflow-y-auto">
-          {pages[page] ?? <Dashboard />}
+          {loadingData && <progress className="block w-full h-1" aria-label="Refreshing shop" />}
+          <Suspense fallback={<progress aria-label="Loading" />}>
+            {pages[page] ?? <Dashboard />}
+          </Suspense>
         </main>
+        <MobileNav />
       </div>
       <SearchOverlay />
       <ToastContainer />
@@ -58,7 +100,14 @@ function AppContent() {
 
 function MainRouter() {
   const { isAuthenticated, isLoading } = useAuth();
-  const [authView, setAuthView] = useState<'login' | 'register'>('login');
+  const { pathname } = useLocation();
+  const go = useNavigate();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  useEffect(() => {
+    if (isAuthenticated && pathname !== '/') go('/', { replace: true });
+  }, [isAuthenticated, pathname, go]);
 
   if (isLoading) {
     return (
@@ -72,11 +121,23 @@ function MainRouter() {
   }
 
   if (!isAuthenticated) {
-    return <Storefront>
-      {authView === 'register'
-        ? <Register onSwitchToLogin={() => setAuthView('login')} />
-        : <Login onSwitchToRegister={() => setAuthView('register')} />}
-    </Storefront>;
+    if (!['/login', '/register'].includes(pathname)) return <Landing />;
+    return (
+      <Storefront>
+        <div className="auth-tools">
+          <button onClick={() => go('/')}>← Home</button>
+          <LanguageSelector compact />
+          <Theme />
+        </div>
+        <div className="access-wrap">
+          {pathname === '/register' ? (
+            <Register onSwitchToLogin={() => go('/login')} />
+          ) : (
+            <Login onSwitchToRegister={() => go('/register')} />
+          )}
+        </div>
+      </Storefront>
+    );
   }
 
   return (
@@ -90,11 +151,13 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route path="/terms-of-service" element={<TermsOfService />} />
-          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-          <Route path="*" element={<MainRouter />} />
-        </Routes>
+        <Suspense fallback={<progress aria-label="Loading" className="w-full" />}>
+          <Routes>
+            <Route path="/terms-of-service" element={<TermsOfService />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+            <Route path="*" element={<MainRouter />} />
+          </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

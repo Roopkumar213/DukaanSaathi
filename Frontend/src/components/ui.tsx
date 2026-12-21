@@ -1,4 +1,4 @@
-import { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef, useState } from 'react';
+import { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef, useState,useEffect,useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, LangCode } from '../i18n/i18n';
 
@@ -171,6 +171,9 @@ export function Card({ children, className = '', onClick, padding = 'md' }: Card
     <div
       className={`bg-white border border-[#E2E8F0] rounded-[12px] ${paddings[padding]} ${onClick ? 'cursor-pointer hover:border-[#ACE4D6] hover:shadow-sm transition-all duration-150' : ''} ${className}`}
       onClick={onClick}
+      role={onClick?'button':undefined}
+      tabIndex={onClick?0:undefined}
+      onKeyDown={e=>{if(onClick&&(e.key==='Enter'||e.key===' ')){e.preventDefault();onClick()}}}
     >
       {children}
     </div>
@@ -218,11 +221,16 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, children, width = 'md' }: ModalProps) {
+  const ref=useRef<HTMLDialogElement>(null)
+  useEffect(()=>{
+   const node=ref.current
+   if(open)node?.showModal()
+   return ()=>node?.close()
+  },[open])
   if (!open) return null;
   const widths = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-black/25 animate-fade-in" />
+    <dialog ref={ref} aria-label={title||"Dialog"} className={`w-[94%] rounded-xl ${widths[width]}`} onCancel={onClose} onClick={onClose}>
       <div
         className={`relative bg-white rounded-[14px] w-full ${widths[width]} shadow-lg animate-slide-up`}
         onClick={e => e.stopPropagation()}
@@ -243,7 +251,7 @@ export function Modal({ open, onClose, title, children, width = 'md' }: ModalPro
         )}
         <div className="p-5">{children}</div>
       </div>
-    </div>
+    </dialog>
   );
 }
 

@@ -1,3 +1,4 @@
+import Reports from "./Reports"
 import React, { useState } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { Button, Card, KPICard, Badge, StatusBadge, Modal, EditableField, Spinner, Avatar } from '../components/ui';
@@ -13,7 +14,7 @@ function getGreeting(t: (key: string) => string): string {
 }
 
 export default function Dashboard() {
-  const { sales, products, customers, navigate, addSale, showToast } = useApp();
+  const { sales, products, customers, navigate, addSale, showToast,dataError,loadingData } = useApp();
   const { user } = useAuth();
   const { t } = useTranslation();
   const [voiceModal, setVoiceModal] = useState(false);
@@ -51,13 +52,19 @@ export default function Dashboard() {
     try {
       const parsed = await aiApi.parseSale(voiceInput.trim());
       setParsedData(parsed);
-      const firstItem = parsed.items?.[0] || { name: 'Item', quantity: 1, unit: 'pcs', estimatedPrice: 0 };
-      setCustomerName(parsed.customerName || 'Walk-in Customer');
-      setProductName(firstItem.name || 'Item');
-      setQuantity(String(firstItem.quantity || 1));
-      setUnit(firstItem.unit || 'kg');
-      setTotalAmount(String(parsed.totalAmount || 0));
-      setReceivedAmount(String(parsed.amountPaid ?? parsed.totalAmount ?? 0));
+      const firstItem=parsed.items?.[0]
+      const match=products.find(p=>p.name.toLowerCase()===firstItem?.name?.trim().toLowerCase())
+      if(!firstItem||parsed.items.length!==1||!match||!(firstItem.quantity>0)||firstItem.unit!==match.unit){
+        showToast('error','Check product, quantity and unit. Use manual billing for multiple items.')
+        setVoiceState('idle')
+        return
+      }
+      setCustomerName(parsed.customerName || '')
+      setProductName(match.name)
+      setQuantity(String(firstItem.quantity))
+      setUnit(match.unit)
+      setTotalAmount((firstItem.quantity*match.price).toFixed(2))
+      setReceivedAmount(String(parsed.amountPaid ?? ''))
       setVoiceState('review');
     } catch (err: any) {
       showToast('error', err?.response?.data?.message || 'Failed to understand sale text.');
@@ -68,16 +75,21 @@ export default function Dashboard() {
   async function handleConfirmSale() {
     setConfirming(true);
     try {
-      const qtyNum = parseFloat(quantity) || 1;
+      const qtyNum = Number(quantity)
+      const match=products.find(p=>p.name.toLowerCase()===productName.trim().toLowerCase())
+      if(!match||!customerName.trim()||!(qtyNum>0)||match.unit!==unit||qtyNum>match.quantity||!receivedAmount.trim()||!(Number(receivedAmount)>=0)||Number(receivedAmount)>Number(totalAmount)||Number(totalAmount)!==Number((qtyNum*match.price).toFixed(2))){
+        showToast('error','Check customer, quantity, unit, stock, catalogue total and amount received.')
+        return
+      }
       const totalNum = parseFloat(totalAmount) || 0;
       const recNum = parseFloat(receivedAmount) || 0;
       const outstandingNum = Math.max(0, totalNum - recNum);
-      const unitPrice = qtyNum > 0 ? totalNum / qtyNum : totalNum;
+      const unitPrice = match.price;
 
       const sale = await addSale({
         customer: customerName.trim() || 'Walk-in Customer',
         items: [{
-          product: productName.trim() || 'Item',
+          product:match.name,productId:match.id,
           quantity: qtyNum,
           unit: unit || 'kg',
           price: unitPrice,
@@ -116,6 +128,7 @@ export default function Dashboard() {
           <h1 className="text-2xl font-semibold text-[#0F172A] tracking-tight">
             {getGreeting(t)}{user?.shopName ? `, ${user.shopName}` : ''}
           </h1>
+          <small>{today.toLocaleDateString(undefined,{dateStyle:"full"})} · {products.length} products</small>
           <p className="text-sm text-[#64748B] mt-0.5">{t('dashboard.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -183,24 +196,32 @@ export default function Dashboard() {
         />
       </div>
 
+      {!loadingData&&!dataError&&!products.length&&<section className="panel flex items-center gap-4 flex-wrap">
+<img width="90" height="90" alt="" src="/basket.webp"/>
+<div className="flex-1"><h2>Set up your catalogue</h2><p className="text-sm">Choose your language in Settings, then add your first product or scan a stock list.</p></div>
+<Button onClick={()=>navigate('add-product')}>Add product</Button><Button variant="secondary" onClick={()=>navigate('inventory',{action:'scan'})}>Scan stock list</Button>
+</section>}
       {/* Quick Actions Strip */}
+
       <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs uppercase font-semibold text-[#64748B] tracking-wider">{t('dashboard.quickActions')}</span>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="secondary" onClick={() => navigate('sales')}>
+          <Button size="sm" variant="secondary" onClick={() => navigate('sales',{action:'bill'})}>
             {t('dashboard.recordSale')}
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => navigate('inventory')}>
+          <Button size="sm" variant="secondary" onClick={() => navigate('add-product')}>
             {t('dashboard.addProduct')}
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => navigate('payments')}>
+          <Button size="sm" variant="secondary" onClick={() => navigate('payments',{action:'payment'})}>
             {t('dashboard.recordPayment')}
           </Button>
+          <Button size="sm" variant="secondary" onClick={()=>navigate('khata',{action:'customer'})}>Add customer</Button>
+          <Button size="sm" variant="secondary" onClick={()=>navigate('inventory',{action:'scan'})}>Scan stock list</Button>
           <Button size="sm" variant="secondary" onClick={() => navigate('ai-assistant')}>
             {t('dashboard.askAI')}
           </Button>
         </div>
-      </div>
+      </div><Reports compact/>
 
       {/* Main Grid: Recent Sales & Low Stock */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
