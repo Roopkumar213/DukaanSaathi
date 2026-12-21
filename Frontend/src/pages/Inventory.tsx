@@ -373,7 +373,10 @@ function UploadStock({ onBack }: { onBack: () => void }) {
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   // Process selected file or camera image
+  const [demo, setDemo] = useState(false);
+
   async function handleFile(file: File) {
+    setDemo(false);
     if (!file.type.startsWith('image/')) {
       showToast('error', 'Please select a valid image file (PNG, JPG, WebP)');
       return;
@@ -399,8 +402,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
           {
             id: 'item_manual_1',
             product: '',
-            quantity: 1,
-            unit: 'kg',
+            quantity: 0,
+            unit: '',
             price: undefined,
             confidence: 50,
             needsReview: true,
@@ -420,6 +423,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
   // Load sample stock slip for 1-click test
   async function handleSampleSlip() {
+    setDemo(true);
     const sampleDataUrl = createSampleStockSlipDataUrl();
     setImagePreview(sampleDataUrl);
     setImageMeta({
@@ -459,8 +463,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
       {
         id: 'item_' + Math.random().toString(36).substring(2, 9),
         product: '',
-        quantity: 1,
-        unit: 'kg',
+        quantity: 0,
+        unit: '',
         price: undefined,
         confidence: 100,
         needsReview: false,
@@ -478,6 +482,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
   // Commit extracted items to store & backend
   async function handleCommit() {
+    if (demo) return;
     const validItems = items.filter(i => i.product.trim().length > 0 && i.quantity > 0);
     if (validItems.length === 0) {
       showToast('error', 'Please ensure at least one valid product name and quantity is filled');
@@ -823,7 +828,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                     Extracted Line Items ({items.length})
                   </h3>
                   <p className="text-xs text-[#64748B] mt-0.5">
-                    Review and adjust product details before committing to inventory.
+                    Check units and enter selling prices for new items. Receipt totals are never used as selling prices.
                   </p>
                 </div>
                 <button
@@ -885,7 +890,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             type="number"
                             step="any"
                             min="0"
-                            value={item.quantity}
+                            value={item.quantity || ''}
                             onChange={e =>
                               handleUpdateItem(item.id, {
                                 quantity: parseFloat(e.target.value) || 0,
@@ -903,6 +908,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             onChange={e => handleUpdateItem(item.id, { unit: e.target.value })}
                             className="w-full px-2 py-1 text-xs font-medium text-[#0F172A] border border-[#CBD5E1] rounded-[6px] focus:border-[#1E40AF] outline-none bg-white"
                           >
+                            <option value="">Select unit</option>
+                            <option value="tins">tins</option>
                             <option value="kg">kg</option>
                             <option value="g">g</option>
                             <option value="L">L</option>
@@ -922,7 +929,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             type="number"
                             min="0"
                             placeholder="Price"
-                            value={item.price || ''}
+                            disabled={!!matched}
+                            value={matched?.price ?? (item.price || '')}
                             onChange={e =>
                               handleUpdateItem(item.id, {
                                 price: parseFloat(e.target.value) || 0,
@@ -983,11 +991,12 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                     Clear / Rescan
                   </Button>
                   <Button
+                    disabled={demo}
                     onClick={handleCommit}
                     loading={isCommitting}
                     className="flex-1 sm:flex-none bg-[#1E40AF] hover:bg-[#1D4ED8]"
                   >
-                    Commit to Inventory
+                    {demo ? 'Demo only' : 'Commit to Inventory'}
                   </Button>
                 </div>
               </div>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { Button, Card, KPICard, Badge, StatusBadge, Modal, EditableField, Spinner, Avatar } from '../components/ui';
-import { aiApi, NaturalSaleParseResponse } from '../api/aiApi';
+import { aiApi } from '../api/aiApi';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 
@@ -19,7 +19,7 @@ export default function Dashboard() {
   const [voiceModal, setVoiceModal] = useState(false);
   const [voiceState, setVoiceState] = useState<'idle' | 'processing' | 'review' | 'success'>('idle');
   const [voiceInput, setVoiceInput] = useState('');
-  const [parsedData, setParsedData] = useState<NaturalSaleParseResponse | null>(null);
+  const [paymentMode, setPaymentMode] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [productName, setProductName] = useState('');
   const [quantity, setQuantity] = useState('1');
@@ -50,14 +50,18 @@ export default function Dashboard() {
     setVoiceState('processing');
     try {
       const parsed = await aiApi.parseSale(voiceInput.trim());
-      setParsedData(parsed);
-      const firstItem = parsed.items?.[0] || { name: 'Item', quantity: 1, unit: 'pcs', estimatedPrice: 0 };
-      setCustomerName(parsed.customerName || 'Walk-in Customer');
-      setProductName(firstItem.name || 'Item');
-      setQuantity(String(firstItem.quantity || 1));
-      setUnit(firstItem.unit || 'kg');
-      setTotalAmount(String(parsed.totalAmount || 0));
-      setReceivedAmount(String(parsed.amountPaid ?? parsed.totalAmount ?? 0));
+      if (parsed.items?.length > 1) {
+        setVoiceState('idle');
+        return showToast('error', 'Quick sale supports one product at a time. Enter each separately.');
+      }
+      const item = parsed.items?.[0];
+      setCustomerName(parsed.customerName ?? '');
+      setProductName(item?.name ?? '');
+      setQuantity(String(item?.quantity ?? ''));
+      setUnit(item?.unit ?? '');
+      setTotalAmount(String(parsed.totalAmount ?? ''));
+      setReceivedAmount(String(parsed.amountPaid ?? ''));
+      setPaymentMode(parsed.paymentMode === 'UPI' ? 'upi' : parsed.paymentMode === 'CASH' ? 'cash' : '');
       setVoiceState('review');
     } catch (err: any) {
       showToast('error', err?.response?.data?.message || 'Failed to understand sale text.');
@@ -66,20 +70,29 @@ export default function Dashboard() {
   }
 
   async function handleConfirmSale() {
+    if (confirming) return;
+    const qtyNum = Number(quantity);
+    const totalNum = Number(totalAmount);
+    const recNum = Number(receivedAmount);
+    const match = products.find(p => p.name.toLowerCase() === productName.trim().toLowerCase());
+    if (!customerName.trim() || !match || match.unit.toLowerCase() !== unit.trim().toLowerCase()) {
+      return showToast('error', 'Enter a customer, catalogue product and matching stock unit.');
+    }
+    if (![qtyNum, totalNum, recNum].every(Number.isFinite) || qtyNum <= 0 || totalNum <= 0 ||
+        !receivedAmount.trim() || recNum < 0 || recNum > totalNum || (!paymentMode && recNum > 0)) {
+      return showToast('error', 'Check quantity, total, amount received and payment mode. Enter 0 for full credit.');
+    }
+    const outstandingNum = totalNum - recNum;
+    const unitPrice = totalNum / qtyNum;
     setConfirming(true);
     try {
-      const qtyNum = parseFloat(quantity) || 1;
-      const totalNum = parseFloat(totalAmount) || 0;
-      const recNum = parseFloat(receivedAmount) || 0;
-      const outstandingNum = Math.max(0, totalNum - recNum);
-      const unitPrice = qtyNum > 0 ? totalNum / qtyNum : totalNum;
 
       const sale = await addSale({
-        customer: customerName.trim() || 'Walk-in Customer',
+        customer: customerName.trim(),
         items: [{
-          product: productName.trim() || 'Item',
+          product: match.name,
           quantity: qtyNum,
-          unit: unit || 'kg',
+          unit: match.unit,
           price: unitPrice,
           total: totalNum,
         }],
@@ -87,7 +100,7 @@ export default function Dashboard() {
         received: recNum,
         outstanding: outstandingNum,
         status: outstandingNum > 0 ? (recNum > 0 ? 'partial' : 'credit') : 'paid',
-        paymentMode: parsedData?.paymentMode?.toLowerCase() === 'upi' ? 'upi' : 'cash',
+        paymentMode: paymentMode === 'upi' ? 'upi' : 'cash',
       });
 
       setNewSaleId(sale?.id || null);
@@ -100,10 +113,11 @@ export default function Dashboard() {
   }
 
   function resetVoice() {
+    if (confirming) return;
     setVoiceModal(false);
     setVoiceState('idle');
     setVoiceInput('');
-    setParsedData(null);
+    setPaymentMode('');
   }
 
   const recentSales = sales.slice(0, 5);
@@ -383,6 +397,13 @@ export default function Dashboard() {
               </div>
 
               <div className="space-y-3 border border-[#E2E8F0] rounded-[8px] p-3 bg-white">
+                <label className="block text-sm">Payment mode
+                  <select className="ml-2 rounded border p-2" value={paymentMode} onChange={event => setPaymentMode(event.target.value)}>
+                    <option value="">Select if paid</option>
+                    <option value="cash">Cash</option>
+                    <option value="upi">UPI</option>
+                  </select>
+                </label>
                 <EditableField label={t('aiSale.customer')} value={customerName} onChange={setCustomerName} />
                 <EditableField label={t('aiSale.product')} value={productName} onChange={setProductName} />
                 <div className="grid grid-cols-2 gap-2">
