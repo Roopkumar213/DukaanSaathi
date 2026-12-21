@@ -26,11 +26,11 @@ export default function Sidebar() {
   const shopDisplay = user?.shopName || '';
 
   const SidebarContent = () => (
-    <aside className="w-[220px] flex-shrink-0 flex flex-col h-full" style={{ background: '#0F172A' }}>
+    <aside className="w-[220px] flex-shrink-0 flex flex-col h-full" style={{ background: 'linear-gradient(170deg,#083e3d,#072628)' }}>
       {/* Logo */}
       <div className="px-5 pt-6 pb-5">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-[7px] bg-[#1E40AF] flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-[7px] bg-[#00786C] flex items-center justify-center flex-shrink-0">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <rect x="2" y="2" width="5" height="5" rx="1" fill="white" opacity="0.9"/>
               <rect x="9" y="2" width="5" height="5" rx="1" fill="white" opacity="0.6"/>
@@ -40,7 +40,7 @@ export default function Sidebar() {
           </div>
           <div>
             <p className="text-white font-semibold text-[15px] leading-tight">{t('common.appName')}</p>
-            <p className="text-[#64748B] text-[10px] leading-tight mt-0.5">{t('common.tagline')}</p>
+            <p className="text-[#9DBBB9] text-[10px] leading-tight mt-0.5">{t('common.tagline')}</p>
           </div>
         </div>
       </div>
@@ -51,7 +51,7 @@ export default function Sidebar() {
           <p className="text-white text-xs font-medium truncate">{shopDisplay}</p>
           <div className="flex items-center gap-1.5 mt-1">
             <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] flex-shrink-0" aria-hidden="true" />
-            <span className="text-[#64748B] text-[11px]">{t('common.online')}</span>
+            <span className="text-[#9DBBB9] text-[11px]">{t('common.online')}</span>
           </div>
         </div>
       )}
@@ -88,7 +88,7 @@ export default function Sidebar() {
         </button>
         <div className="mt-2 px-3 py-2 flex items-center justify-between gap-2 rounded-[9px]" style={{ background: 'rgba(255,255,255,0.05)' }}>
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-full bg-[#1E40AF] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[#00786C] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
               {initials}
             </div>
             <div className="min-w-0">
@@ -99,7 +99,7 @@ export default function Sidebar() {
             onClick={logout}
             title={t('nav.signOut')}
             aria-label={t('nav.signOut')}
-            className="text-[#64748B] hover:text-white p-1 rounded hover:bg-white/10 transition-colors cursor-pointer"
+            className="text-[#9DBBB9] hover:text-white p-1 rounded hover:bg-white/10 transition-colors cursor-pointer"
           >
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
               <path d="M6 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3M10 11l3-3-3-3M13 8H5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>

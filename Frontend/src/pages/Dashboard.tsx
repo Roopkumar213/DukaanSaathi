@@ -111,7 +111,7 @@ export default function Dashboard() {
   return (
     <div className="max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
       {/* Header: time-of-day greeting */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="overview-banner flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-[#0F172A] tracking-tight">
             {getGreeting(t)}{user?.shopName ? `, ${user.shopName}` : ''}
@@ -211,7 +211,7 @@ export default function Dashboard() {
               <h3 className="text-sm font-semibold text-[#0F172A]">{t('dashboard.recentSales')}</h3>
               <button
                 onClick={() => navigate('sales')}
-                className="text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+                className="text-xs font-semibold text-[#00786C] hover:text-[#005F56] transition-colors cursor-pointer"
               >
                 {t('dashboard.viewAllSales')}
               </button>
@@ -267,7 +267,7 @@ export default function Dashboard() {
               <h3 className="text-sm font-semibold text-[#0F172A]">{t('dashboard.inventoryAlerts')}</h3>
               <button
                 onClick={() => navigate('inventory')}
-                className="text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+                className="text-xs font-semibold text-[#00786C] hover:text-[#005F56] transition-colors cursor-pointer"
               >
                 {t('dashboard.manageStock')}
               </button>
@@ -313,7 +313,7 @@ export default function Dashboard() {
             <h3 className="text-sm font-semibold text-[#0F172A]">{t('dashboard.recentKhata')}</h3>
             <button
               onClick={() => navigate('khata')}
-              className="text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[#00786C] hover:text-[#005F56] transition-colors cursor-pointer"
             >
               {t('dashboard.viewAllKhata')}
             </button>
@@ -356,7 +356,7 @@ export default function Dashboard() {
                 value={voiceInput}
                 onChange={(e) => setVoiceInput(e.target.value)}
                 placeholder={t('aiSale.placeholder')}
-                className="w-full text-sm border border-[#E2E8F0] rounded-[8px] p-3 text-[#0F172A] focus:outline-none focus:border-[#1E40AF] resize-none"
+                className="w-full text-sm border border-[#E2E8F0] rounded-[8px] p-3 text-[#0F172A] focus:outline-none focus:border-[#00786C] resize-none"
               />
               <div className="flex items-center justify-end gap-2 pt-2">
                 <Button variant="secondary" size="sm" onClick={resetVoice}>
@@ -378,7 +378,7 @@ export default function Dashboard() {
 
           {voiceState === 'review' && (
             <div className="space-y-4">
-              <div className="p-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-[8px] text-xs text-[#1E40AF]">
+              <div className="p-3 bg-[#E7FAF4] border border-[#ACE4D6] rounded-[8px] text-xs text-[#00786C]">
                 {t('aiSale.reviewNote')}
               </div>
 

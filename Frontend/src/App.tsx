@@ -1,3 +1,4 @@
+import { Storefront } from './components/Storefront';
 import { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider, useApp } from './store';
@@ -45,7 +46,7 @@ function AppContent() {
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
-        <main className="flex-1 overflow-y-auto">
+        <main key={page} className="workspace flex-1 overflow-y-auto">
           {pages[page] ?? <Dashboard />}
         </main>
       </div>
@@ -71,10 +72,11 @@ function MainRouter() {
   }
 
   if (!isAuthenticated) {
-    if (authView === 'register') {
-      return <Register onSwitchToLogin={() => setAuthView('login')} />;
-    }
-    return <Login onSwitchToRegister={() => setAuthView('register')} />;
+    return <Storefront>
+      {authView === 'register'
+        ? <Register onSwitchToLogin={() => setAuthView('login')} />
+        : <Login onSwitchToRegister={() => setAuthView('register')} />}
+    </Storefront>;
   }
 
   return (
