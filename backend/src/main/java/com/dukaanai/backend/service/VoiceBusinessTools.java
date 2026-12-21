@@ -25,6 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -43,8 +45,13 @@ public class VoiceBusinessTools {
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
 
+    private static final long DRAFT_TTL_MILLIS = 15 * 60 * 1000L;
+
     // Cache of pending sales awaiting merchant confirmation
     private final Map<String, PendingSaleDraft> pendingSales = new java.util.concurrent.ConcurrentHashMap<>();
+
+    // Bounded history of finalized/cancelled draft IDs (value = "<shopId>:<STATUS>") to reject duplicates safely
+    private final Map<String, String> completedDraftStates = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Getter
     @Setter
@@ -389,13 +396,45 @@ public class VoiceBusinessTools {
     // ─────────────────────────────────────────────────────────────────────────────
     @Transactional
     public ToolExecutionResult finalizeSale(String shopId, String userId, String draftId) {
-        PendingSaleDraft draft = pendingSales.remove(draftId);
+        if (draftId == null || draftId.trim().isEmpty()) {
+            return ToolExecutionResult.builder()
+                    .success(false)
+                    .toolName("finalize_sale")
+                    .errorCode("INVALID_DRAFT_ID")
+                    .message("A valid sale draftId is required to finalize a sale.")
+                    .build();
+        }
+
+        String normalizedDraftId = draftId.trim();
+        PendingSaleDraft draft = pendingSales.get(normalizedDraftId);
         if (draft == null) {
+            return buildMissingDraftError(shopId, normalizedDraftId);
+        }
+
+        // Preserve strict shop-level data isolation before consuming the draft
+        if (!Objects.equals(draft.getShopId(), shopId)) {
+            log.warn("Cross-shop draft access blocked: requestShop={}, draftShop={}, draftId={}",
+                    shopId, draft.getShopId(), normalizedDraftId);
             return ToolExecutionResult.builder()
                     .success(false)
                     .toolName("finalize_sale")
                     .errorCode("DRAFT_NOT_FOUND")
                     .message("Pending sale expired or not found. Please speak the sale items again.")
+                    .build();
+        }
+
+        // Atomic consume so concurrent confirm clicks / voice confirms execute at most once
+        if (!pendingSales.remove(normalizedDraftId, draft)) {
+            return buildMissingDraftError(shopId, normalizedDraftId);
+        }
+
+        if (System.currentTimeMillis() - draft.getCreatedAtMillis() > DRAFT_TTL_MILLIS) {
+            auditLogService.updateConfirmation(draft.getAuditLogId(), "EXPIRED", null);
+            return ToolExecutionResult.builder()
+                    .success(false)
+                    .toolName("finalize_sale")
+                    .errorCode("DRAFT_EXPIRED")
+                    .message("Pending sale draft has expired. Please calculate the sale again.")
                     .build();
         }
 
@@ -422,6 +461,9 @@ public class VoiceBusinessTools {
             // Execute atomic sale inside existing authoritative SaleService
             SaleResponse savedSale = saleService.createSale(shopId, saleRequest);
 
+            // Mark draft finalized so duplicate calls are safely rejected
+            recordCompletedDraftState(normalizedDraftId, shopId, "FINALIZED");
+
             // Update audit log
             auditLogService.updateConfirmation(draft.getAuditLogId(), "CONFIRMED", savedSale.getId());
 
@@ -433,6 +475,9 @@ public class VoiceBusinessTools {
             data.put("customerName", savedSale.getCustomerName());
             data.put("amountPaid", savedSale.getReceivedAmount());
             data.put("amountCredit", savedSale.getOutstandingAmount());
+            data.put("paymentMode", savedSale.getPaymentMode());
+            data.put("paymentStatus", savedSale.getStatus());
+            data.put("transactionStatus", "CONFIRMED");
 
             return ToolExecutionResult.builder()
                     .success(true)
@@ -451,6 +496,65 @@ public class VoiceBusinessTools {
                     .message("Failed to finalize sale: " + e.getMessage())
                     .build();
         }
+    }
+
+    public ToolExecutionResult cancelSaleDraft(String shopId, String draftId) {
+        if (draftId == null || draftId.trim().isEmpty()) {
+            return ToolExecutionResult.builder()
+                    .success(true)
+                    .toolName("cancel_sale")
+                    .message("Sale draft cancelled.")
+                    .build();
+        }
+
+        String normalizedDraftId = draftId.trim();
+        PendingSaleDraft draft = pendingSales.get(normalizedDraftId);
+        if (draft != null && Objects.equals(draft.getShopId(), shopId) && pendingSales.remove(normalizedDraftId, draft)) {
+            recordCompletedDraftState(normalizedDraftId, shopId, "CANCELLED");
+            auditLogService.updateConfirmation(draft.getAuditLogId(), "CANCELLED", null);
+        }
+
+        return ToolExecutionResult.builder()
+                .success(true)
+                .toolName("cancel_sale")
+                .message("Sale draft cancelled.")
+                .build();
+    }
+
+    private ToolExecutionResult buildMissingDraftError(String shopId, String draftId) {
+        String state = completedDraftStates.get(draftId);
+        if (state != null && state.startsWith(shopId + ":")) {
+            String status = state.substring(shopId.length() + 1);
+            if ("FINALIZED".equals(status)) {
+                return ToolExecutionResult.builder()
+                        .success(false)
+                        .toolName("finalize_sale")
+                        .errorCode("ALREADY_FINALIZED")
+                        .message("This sale has already been finalized.")
+                        .build();
+            }
+            if ("CANCELLED".equals(status)) {
+                return ToolExecutionResult.builder()
+                        .success(false)
+                        .toolName("finalize_sale")
+                        .errorCode("DRAFT_CANCELLED")
+                        .message("This sale draft was cancelled. Please create a new sale if needed.")
+                        .build();
+            }
+        }
+        return ToolExecutionResult.builder()
+                .success(false)
+                .toolName("finalize_sale")
+                .errorCode("DRAFT_NOT_FOUND")
+                .message("Pending sale expired or not found. Please speak the sale items again.")
+                .build();
+    }
+
+    private void recordCompletedDraftState(String draftId, String shopId, String status) {
+        if (completedDraftStates.size() > 5000) {
+            completedDraftStates.clear();
+        }
+        completedDraftStates.put(draftId, shopId + ":" + status);
     }
 
     // ─────────────────────────────────────────────────────────────────────────────
@@ -476,6 +580,88 @@ public class VoiceBusinessTools {
                 .toolName("query_sales")
                 .data(summary)
                 .message(msg)
+                .build();
+    }
+
+    public ToolExecutionResult querySalesSummary(String shopId, String period) {
+        String normalizedPeriod = (period == null || period.trim().isEmpty())
+                ? "today"
+                : period.trim().toLowerCase(Locale.ROOT);
+
+        SaleSummaryDto summary;
+        String periodLabel;
+        switch (normalizedPeriod) {
+            case "today":
+                summary = saleService.getSummary(shopId);
+                periodLabel = "today";
+                break;
+            case "week":
+                summary = computeSummarySince(shopId, LocalDateTime.now().minusDays(7));
+                periodLabel = "this week";
+                break;
+            case "month":
+                summary = computeSummarySince(shopId, LocalDate.now().withDayOfMonth(1).atStartOfDay());
+                periodLabel = "this month";
+                break;
+            case "all":
+                summary = computeSummarySince(shopId, null);
+                periodLabel = "overall";
+                break;
+            default:
+                return ToolExecutionResult.builder()
+                        .success(false)
+                        .toolName("query_sales")
+                        .errorCode("INVALID_PERIOD")
+                        .message("Unsupported sales summary period '" + period + "'. Use 'today', 'week', 'month', or 'all'.")
+                        .build();
+        }
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("period", normalizedPeriod);
+        data.put("totalSales", summary.getTotalSales());
+        data.put("receivedSales", summary.getReceivedSales());
+        data.put("creditSales", summary.getCreditSales());
+        data.put("transactionCount", summary.getTransactionCount());
+
+        String msg;
+        if (summary.getTransactionCount() == 0) {
+            msg = "You have no sales recorded for " + periodLabel + ".";
+        } else {
+            msg = "For " + periodLabel + ", you recorded " + summary.getTransactionCount() + " sale(s) totaling ₹" +
+                    summary.getTotalSales() + " (₹" + summary.getReceivedSales() + " received, ₹" +
+                    summary.getCreditSales() + " on credit).";
+        }
+
+        return ToolExecutionResult.builder()
+                .success(true)
+                .toolName("query_sales")
+                .data(data)
+                .message(msg)
+                .build();
+    }
+
+    private SaleSummaryDto computeSummarySince(String shopId, LocalDateTime since) {
+        List<SaleResponse> sales = saleService.getSales(shopId, null, null);
+        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal received = BigDecimal.ZERO;
+        BigDecimal credit = BigDecimal.ZERO;
+        long count = 0;
+
+        for (SaleResponse s : sales) {
+            if (since != null && s.getCreatedAt() != null && s.getCreatedAt().isBefore(since)) {
+                continue;
+            }
+            count++;
+            if (s.getTotalAmount() != null) total = total.add(s.getTotalAmount());
+            if (s.getReceivedAmount() != null) received = received.add(s.getReceivedAmount());
+            if (s.getOutstandingAmount() != null) credit = credit.add(s.getOutstandingAmount());
+        }
+
+        return SaleSummaryDto.builder()
+                .totalSales(total)
+                .receivedSales(received)
+                .creditSales(credit)
+                .transactionCount(count)
                 .build();
     }
 }

@@ -35,6 +35,7 @@ yarn-error.log*
 # IDE & OS
 .idea/
 .vscode/
+.netlify/
 *.iml
 *.sublime-*
 .DS_Store

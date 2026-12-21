@@ -44,7 +44,7 @@ const LANGUAGE_PROMPTS: Record<string, SuggestedPrompt[]> = {
 
 export default function AIAssistant() {
   const { t, i18n } = useTranslation();
-  const { navigate } = useApp();
+  const { navigate, refreshData } = useApp();
   const currentLang = i18n.language ? i18n.language.substring(0, 2) : 'en';
 
   const {
@@ -67,6 +67,12 @@ export default function AIAssistant() {
   const [textInput, setTextInput] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState(currentLang);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (saleSuccessMessage) {
+      refreshData();
+    }
+  }, [saleSuccessMessage, refreshData]);
 
   const prompts = LANGUAGE_PROMPTS[selectedLanguage] || LANGUAGE_PROMPTS.en;
 

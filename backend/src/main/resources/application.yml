@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   application:
@@ -13,10 +13,10 @@ spring:
 
 dukaanai:
   jwt:
-    secret: "dukaanai-super-secret-kirana-key-for-jwt-signing-minimum-256-bits-long!"
-    expiration-ms: 86400000 # 24 hours
+    secret: ${JWT_SECRET:dukaanai-super-secret-kirana-key-for-jwt-signing-minimum-256-bits-long!}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000} # 24 hours
   storage:
-    upload-dir: "uploads"
+    upload-dir: ${UPLOAD_DIR:uploads}
   ai:
     provider: ${AI_PROVIDER:mock} # 'mock' or 'gemini'
     gemini:

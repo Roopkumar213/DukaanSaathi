@@ -184,9 +184,29 @@ export function useVoiceSession(): VoiceSessionHook {
     setErrorMessage(null);
 
     try {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const host = window.location.hostname || 'localhost';
-      const wsUrl = `${protocol}//${host}:8080/ws/voice-assistant?token=${encodeURIComponent(currentToken)}`;
+      const configuredWsUrl = import.meta.env.VITE_WS_URL as string | undefined;
+      const configuredApiUrl = import.meta.env.VITE_API_URL as string | undefined;
+
+      let wsBaseUrl: string;
+      if (configuredWsUrl) {
+        const normalized = configuredWsUrl.replace(/\/+$/, '');
+        wsBaseUrl = normalized.endsWith('/ws/voice-assistant')
+          ? normalized
+          : `${normalized}/ws/voice-assistant`;
+      } else if (configuredApiUrl) {
+        const backendOrigin = configuredApiUrl
+          .replace(/\/api\/?$/, '')
+          .replace(/\/+$/, '')
+          .replace(/^https:\/\//i, 'wss://')
+          .replace(/^http:\/\//i, 'ws://');
+        wsBaseUrl = `${backendOrigin}/ws/voice-assistant`;
+      } else {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const host = window.location.hostname || 'localhost';
+        wsBaseUrl = `${protocol}//${host}:8080/ws/voice-assistant`;
+      }
+
+      const wsUrl = `${wsBaseUrl}?token=${encodeURIComponent(currentToken)}`;
 
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
