@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useRef, useCallback, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from 'react';
 import { productsApi } from './api/productsApi';
 import { salesApi } from './api/salesApi';
 import { customersApi } from './api/customersApi';
@@ -242,10 +242,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }));
     } catch (err) {
       if (request !== revision.current) return;
+      showToast('error', 'Shop data could not refresh. Reload before entering more transactions.');
       console.error('Failed to load shop data from backend:', err);
       setState((s) => ({ ...s, dataError: true, loadingData: false }));
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, showToast]);
 
   useEffect(() => {
     refreshData();
@@ -365,19 +366,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [refreshData, showToast],
   );
 
-  const addCustomer = useCallback(
-    async (name: string, phone?: string) => {
-      try {
-        await customersApi.createCustomer({ name, phone });
-        await refreshData();
-        showToast('success', `Customer ${name} added`);
-      } catch (err: any) {
-        showToast('error', err.response?.data?.message || 'Failed to add customer');
-        throw err;
-      }
-    },
-    [refreshData, showToast],
-  );
+  const addCustomer = useCallback(async (name: string, phone?: string) => {
+    try {
+      await customersApi.createCustomer({ name, phone });
+      await refreshData();
+      showToast('success', `Customer ${name} added`);
+    } catch (err: any) {
+      showToast('error', err.response?.data?.message || 'Failed to add customer');
+      throw err;
+    }
+  }, [refreshData, showToast]);
 
   const recordPayment = useCallback(
     async (customerId: string, amount: number, mode: string) => {

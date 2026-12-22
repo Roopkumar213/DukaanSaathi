@@ -11,18 +11,25 @@ export default function Khata() {
   const [search, setSearch] = useState('');
   const {action}=useApp(); const [showAdd, setShowAdd] = useState(action==='customer');
   const [newName, setNewName] = useState('');
-  const { addCustomer, showToast } = useApp();
+  const { addCustomer } = useApp();
+  const [adding, setAdding] = useState(false);
 
   const filtered = customers.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
   const totalOutstanding = customers.reduce((a, c) => a + c.balance, 0);
   const withBalance = customers.filter(c => c.balance > 0);
 
   async function handleAddCustomer() {
-    if (!newName.trim()) return;
-    try{await addCustomer(newName.trim())}catch{return}
-
-    setNewName('');
-    setShowAdd(false);
+    if (!newName.trim() || adding) return;
+    setAdding(true);
+    try {
+      await addCustomer(newName.trim());
+      setNewName('');
+      setShowAdd(false);
+    } catch {
+      // The store reports the error. Keep the draft for correction.
+    } finally {
+      setAdding(false);
+    }
   }
 
   return (
@@ -131,12 +138,12 @@ export default function Khata() {
         </Card>
       )}
 
-      <Modal open={showAdd} onClose={() => setShowAdd(false)} title={t('khata.addCustomer')}>
+      <Modal open={showAdd} onClose={() => !adding && setShowAdd(false)} title={t('khata.addCustomer')}>
         <div className="space-y-4">
           <Input label={t('khata.customerName')} value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. Ramesh" autoFocus />
           <div className="flex gap-2">
-            <Button variant="secondary" className="flex-1" onClick={() => setShowAdd(false)}>{t('common.cancel')}</Button>
-            <Button className="flex-1" onClick={handleAddCustomer}>{t('khata.addCustomer')}</Button>
+            <Button variant="secondary" className="flex-1" onClick={() => !adding && setShowAdd(false)}>{t('common.cancel')}</Button>
+            <Button className="flex-1" loading={adding} onClick={handleAddCustomer}>{t('khata.addCustomer')}</Button>
           </div>
         </div>
       </Modal>
