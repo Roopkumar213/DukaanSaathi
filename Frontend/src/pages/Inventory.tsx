@@ -288,11 +288,12 @@ export function AddProduct() {
     return Object.keys(e).length === 0;
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!validate()) return;
+    if (saving) return;
     setSaving(true);
-    setTimeout(() => {
-      addProduct({
+    try {
+      await addProduct({
         name: form.name,
         category: form.category,
         quantity: parseFloat(form.quantity),
@@ -300,9 +301,12 @@ export function AddProduct() {
         price: parseFloat(form.price),
         minStock: parseFloat(form.minStock || '5'),
       });
-      showToast('success', `${form.name} added to inventory`);
       navigate('inventory');
-    }, 500);
+    } catch {
+      // The store reports the error. Keep the form open for correction or retry.
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -369,7 +373,10 @@ function UploadStock({ onBack }: { onBack: () => void }) {
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   // Process selected file or camera image
+  const [demo, setDemo] = useState(false);
+
   async function handleFile(file: File) {
+    setDemo(false);
     if (!file.type.startsWith('image/')) {
       showToast('error', 'Please select a valid image file (PNG, JPG, WebP)');
       return;
@@ -395,9 +402,9 @@ function UploadStock({ onBack }: { onBack: () => void }) {
           {
             id: 'item_manual_1',
             product: '',
-            quantity: 1,
-            unit: 'kg',
-            price: 50,
+            quantity: 0,
+            unit: '',
+            price: undefined,
             confidence: 50,
             needsReview: true,
           },
@@ -416,6 +423,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
   // Load sample stock slip for 1-click test
   async function handleSampleSlip() {
+    setDemo(true);
     const sampleDataUrl = createSampleStockSlipDataUrl();
     setImagePreview(sampleDataUrl);
     setImageMeta({
@@ -455,9 +463,9 @@ function UploadStock({ onBack }: { onBack: () => void }) {
       {
         id: 'item_' + Math.random().toString(36).substring(2, 9),
         product: '',
-        quantity: 1,
-        unit: 'kg',
-        price: 50,
+        quantity: 0,
+        unit: '',
+        price: undefined,
         confidence: 100,
         needsReview: false,
       },
@@ -474,6 +482,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
   // Commit extracted items to store & backend
   async function handleCommit() {
+    if (demo) return;
     const validItems = items.filter(i => i.product.trim().length > 0 && i.quantity > 0);
     if (validItems.length === 0) {
       showToast('error', 'Please ensure at least one valid product name and quantity is filled');
@@ -500,17 +509,20 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             reason: 'Stock Inward (Photo OCR)',
           });
           updatedCount++;
-        } else {
+        } else if (item.price !== undefined && item.price > 0) {
           // Register new product into catalog
           await addProduct({
             name: trimmedName,
             category: item.category || 'Grains & Staples',
             quantity: item.quantity,
             unit: item.unit,
-            price: item.price || 60,
+            price: item.price,
             minStock: 5,
           });
           addedCount++;
+        } else {
+          showToast('error', `Enter a selling price for ${trimmedName} before adding it`);
+          continue;
         }
       }
 
@@ -816,7 +828,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                     Extracted Line Items ({items.length})
                   </h3>
                   <p className="text-xs text-[#586270] mt-0.5">
-                    Review and adjust product details before committing to inventory.
+                    Check units and enter selling prices for new items. Receipt totals are never used as selling prices.
                   </p>
                 </div>
                 <button
@@ -878,7 +890,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             type="number"
                             step="any"
                             min="0"
-                            value={item.quantity}
+                            value={item.quantity || ''}
                             onChange={e =>
                               handleUpdateItem(item.id, {
                                 quantity: parseFloat(e.target.value) || 0,
@@ -896,6 +908,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             onChange={e => handleUpdateItem(item.id, { unit: e.target.value })}
                             className="w-full px-2 py-1 text-xs font-medium text-[#1C222B] border border-[#CDD3DB] rounded-[6px] focus:border-[#273440] outline-none bg-white"
                           >
+                            <option value="">Select unit</option>
+                            <option value="tins">tins</option>
                             <option value="kg">kg</option>
                             <option value="g">g</option>
                             <option value="L">L</option>
@@ -915,7 +929,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             type="number"
                             min="0"
                             placeholder="Price"
-                            value={item.price || ''}
+                            disabled={!!matched}
+                            value={matched?.price ?? (item.price || '')}
                             onChange={e =>
                               handleUpdateItem(item.id, {
                                 price: parseFloat(e.target.value) || 0,
@@ -976,11 +991,12 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                     Clear / Rescan
                   </Button>
                   <Button
+                    disabled={demo}
                     onClick={handleCommit}
                     loading={isCommitting}
                     className="flex-1 sm:flex-none bg-[#273440] hover:bg-[#151C23]"
                   >
-                    Commit to Inventory
+                    {demo ? 'Demo only' : 'Commit to Inventory'}
                   </Button>
                 </div>
               </div>

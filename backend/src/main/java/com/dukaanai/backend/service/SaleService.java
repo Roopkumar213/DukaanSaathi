@@ -75,7 +75,7 @@ public class SaleService {
             }
 
             BigDecimal unitPrice;
-            String unit = itemReq.getUnit() != null ? itemReq.getUnit() : "kg";
+            String unit = itemReq.getUnit();
 
             if (product != null) {
                 // Verify non-negative stock
@@ -107,7 +107,10 @@ public class SaleService {
 
             } else {
                 // Ad-hoc item not yet cataloged
-                unitPrice = itemReq.getUnitPrice() != null ? itemReq.getUnitPrice() : BigDecimal.ZERO;
+                unitPrice = itemReq.getUnitPrice();
+            }
+            if (unitPrice == null || unitPrice.signum() <= 0 || unit == null || unit.isBlank()) {
+                throw new IllegalArgumentException("Specify a unit and positive price for " + pName);
             }
 
             BigDecimal lineTotal = unitPrice.multiply(qty);
@@ -125,7 +128,10 @@ public class SaleService {
         }
 
         // 3. Authoritative Received & Outstanding Calculation
-        BigDecimal received = req.getReceivedAmount() != null ? req.getReceivedAmount() : BigDecimal.ZERO;
+        BigDecimal received = req.getReceivedAmount();
+        if (received == null || received.compareTo(calculatedTotal) > 0) {
+            throw new IllegalArgumentException("Specify an amount received up to the bill total");
+        }
         if (received.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Received amount cannot be negative");
         }

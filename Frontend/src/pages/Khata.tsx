@@ -154,16 +154,19 @@ export function CustomerDetail() {
 
   if (!customer) return null;
 
-  function handleRecord() {
+  async function handleRecord() {
+    if (saving) return;
     setSaving(true);
-    setTimeout(() => {
-      recordPayment(customer.id, parseFloat(payAmount), payMode);
-      showToast('success', `₹${payAmount} payment recorded`);
+    try {
+      await recordPayment(customer.id, parseFloat(payAmount), payMode);
       setShowPayment(false);
       setConfirming(false);
       setPayAmount('');
+    } catch {
+      // The store reports the error. Keep the form open for correction or retry.
+    } finally {
       setSaving(false);
-    }, 600);
+    }
   }
 
   return (

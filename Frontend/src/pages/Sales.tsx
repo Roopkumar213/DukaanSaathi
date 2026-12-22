@@ -176,29 +176,37 @@ function ManualSale({ onBack }: { onBack: () => void }) {
     if (!form.product.trim()) e.product = 'Product is required';
     if (!form.quantity || parseFloat(form.quantity) <= 0) e.quantity = 'Enter valid quantity';
     if (!form.price || parseFloat(form.price) <= 0) e.price = 'Enter valid price';
+    if (!form.received.trim() || !Number.isFinite(Number(form.received)) || Number(form.received) < 0 || Number(form.received) > total) {
+      e.received = 'Enter the amount received, or 0 for full credit.';
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   }
 
-  function handleSave() {
+  async function handleSave() {
+    if (saving) return;
     setSaving(true);
-    setTimeout(() => {
+    try {
       const qty = parseFloat(form.quantity);
       const price = parseFloat(form.price);
-      const received = parseFloat(form.received || '0');
-      addSale({
+      const received = Number(form.received);
+      const product = products.find(p => p.name === form.product);
+      if (!product) return showToast('error', 'Select a product from inventory.');
+      await addSale({
         customer: form.customer,
-        items: [{ product: form.product, quantity: qty, unit: 'kg', price, total: qty * price }],
+        items: [{ product: form.product, quantity: qty, unit: product.unit, price, total: qty * price }],
         total: qty * price,
         received,
         outstanding: Math.max(0, qty * price - received),
         status: received >= qty * price ? 'paid' : received > 0 ? 'partial' : 'credit',
         paymentMode: form.paymentMode,
       });
-      showToast('success', 'Sale recorded');
       navigate('sales');
+    } catch {
+      // The store reports the error. Keep the form open for correction or retry.
+    } finally {
       setSaving(false);
-    }, 600);
+    }
   }
 
   return (
@@ -296,6 +304,7 @@ function ManualSale({ onBack }: { onBack: () => void }) {
             />
           </div>
 
+          {errors.received && <p role="alert" className="text-xs text-red-600">{errors.received}</p>}
           {outstanding > 0 && total > 0 && (
             <div className="bg-[#FEF3C7] border border-[#FDE68A] rounded-[11px] px-4 py-2.5 flex items-center justify-between">
               <span className="text-sm text-[#92400E]">Outstanding</span>
