@@ -13,6 +13,7 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
   const [shopName, setShopName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [visible,setVisible]=useState(false);
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,13 +97,14 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
 
           <Input
             label="Password *"
-            type="password"
+            type={visible?"text":"password"} autoComplete="new-password"
             placeholder="Minimum 6 characters"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
 
+          <button type="button" aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible?"Hide password":"Show password"}</button>
           <div className="flex flex-col gap-2 pt-1">
             <Button type="submit" size="md" variant="primary" loading={loading} className="w-full">
               Create Store &amp; Start

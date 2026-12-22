@@ -1,0 +1,28 @@
+.studio{--paper:#f6f1e8;--text:#101916;--accent:#00785d;background:var(--paper);color:var(--text);text-align:center;font-family:'Plus Jakarta Sans Variable',sans-serif}
+[data-theme=dark] .studio{--paper:#111715;--text:#f2f7f4;--accent:#91f1ce}
+.studio header,.studio nav{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,36px);flex-wrap:wrap;font-size:14px;font-weight:650}
+.studio header{position:sticky;top:0;background:var(--paper);z-index:5;padding:14px 5%;border-bottom:1px solid #8883}
+.studio header .aurora-brand{margin-right:auto}
+.studio a,.studio button,.studio select{display:inline-flex;align-items:center;min-height:44px;cursor:pointer}
+.studio .buy,.studio select{background:#073d32;color:white;padding:0 20px;border-radius:7px;margin-right:12px}
+.studio h1,.studio h2{font-weight:650;letter-spacing:-.055em;line-height:1.08;text-wrap:balance}
+.studio h1{font-size:clamp(42px,6vw,110px);padding-top:5vh}
+.studio em{font-family:Georgia,serif;color:var(--accent);font-weight:400}
+.studio p{margin:18px auto;max-width:48ch;line-height:1.6}
+.studio section,.studio footer{padding:70px 5%;scroll-margin-top:90px}
+.studio .showroom{padding-block:0}
+.studio figure{position:relative;width:min(100%,85vh,900px);margin:auto;aspect-ratio:4/3;filter:drop-shadow(0 22px 15px #42280930)}
+.studio figure>*{position:absolute;inset:0;width:100%;height:100%}
+.studio canvas{opacity:0}
+.studio figure:has(canvas[style*="opacity: 1"]) img{visibility:hidden}
+.studio #demo,.studio footer{background:#073d32;color:white}
+.studio nav{margin:24px auto 48px}
+.studio button[aria-pressed=true]{border-bottom:2px solid #a4f4d5;color:#a4f4d5}
+.studio h2{font-size:clamp(32px,4vw,64px);margin:24px auto}
+.studio footer .buy{background:#a4f4d5;color:#073d32}
+.studio footer a{margin:8px}
+.daily{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.till{display:grid;grid-template-columns:2fr repeat(3,1fr);border-block:1px solid #87998d55;font-variant-numeric:tabular-nums}
+.till>div{background:transparent!important;border:none!important;box-shadow:none!important;padding:16px 8px!important}
+.till>div:first-child{color:#00785d}
+@media(max-width:760px){.studio header a[href^="#"],.studio header .buy{display:none}.studio header{padding:8px}.till{grid-template-columns:repeat(2,minmax(0,1fr))}.studio h1 em{display:block}}

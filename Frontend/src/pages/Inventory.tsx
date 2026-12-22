@@ -1,3 +1,4 @@
+import {StockScanner} from '../components/StockScanner';
 import { useState, useRef } from 'react';
 import { useApp, fmt } from '../store';
 import { Button, Card, Badge, SectionHeader, EmptyState, Input, Select } from '../components/ui';
@@ -13,6 +14,8 @@ type StockFilter = 'all' | 'low' | 'out';
 export default function Inventory() {
   const { products, navigate } = useApp();
   const [search, setSearch] = useState('');
+  const [scanning,setScanning]=useState(false);
+  const [cards,setCards]=useState(false);
   const [filter, setFilter] = useState<StockFilter>('all');
   const [showUpload, setShowUpload] = useState(false);
 
@@ -86,6 +89,7 @@ export default function Inventory() {
         </div>
       </div>
 
+      {scanning&&<StockScanner close={()=>setScanning(false)}/>}<div className="inventory-tools"><Button variant="secondary" onClick={()=>setScanning(true)}>Scan label</Button><button className="view-mode" aria-pressed={cards} onClick={()=>setCards(!cards)}>{cards?"Show table":"Show product cards"}</button></div>
       {/* Product list */}
       {filtered.length === 0 ? (
         <EmptyState
@@ -94,7 +98,7 @@ export default function Inventory() {
           description="Add your first product to start tracking stock."
           action={<Button onClick={() => navigate('add-product')}>Add product</Button>}
         />
-      ) : (
+      ) : cards ? <div className="product-grid">{filtered.map(p=><button key={p.id} onClick={()=>navigate('product-detail',{selectedProductId:p.id})}><strong>{p.name}</strong><span>{fmt(p.price)} / {p.unit}</span><b>{p.quantity} {p.unit}</b><small>{p.quantity<=p.minStock?'Reorder needed':'In stock'}</small></button>)}</div> : (
         <Card padding="none">
           <div className="hidden md:grid grid-cols-[1fr_100px_100px_100px_120px_80px] gap-4 px-5 py-3 border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B] uppercase tracking-wider">
             <span>Product</span>
@@ -166,11 +170,10 @@ export function ProductDetail() {
   const isLow = product.quantity <= product.minStock && product.quantity > 0;
   const isOut = product.quantity === 0;
 
-  function handleAddStock() {
+  async function handleAddStock() {
     const qty = parseFloat(addQty);
     if (!qty || qty <= 0) return;
-    addStockHistory(product.id, { type: 'in', quantity: qty, reason: 'Stock replenishment', date: new Date() });
-    showToast('success', `Added ${qty} ${product.unit} of ${product.name}`);
+    try {await addStockHistory(product.id, { type: 'in', quantity: qty, reason: 'Stock replenishment', date: new Date() })} catch {return}
     setAddQty('');
     setAddingStock(false);
   }
@@ -288,11 +291,11 @@ export function AddProduct() {
     return Object.keys(e).length === 0;
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!validate()) return;
     setSaving(true);
-    setTimeout(() => {
-      addProduct({
+    try {
+      await addProduct({
         name: form.name,
         category: form.category,
         quantity: parseFloat(form.quantity),
@@ -300,9 +303,8 @@ export function AddProduct() {
         price: parseFloat(form.price),
         minStock: parseFloat(form.minStock || '5'),
       });
-      showToast('success', `${form.name} added to inventory`);
       navigate('inventory');
-    }, 500);
+    } catch { /* The store reports the API error. */ } finally {setSaving(false)}
   }
 
   return (
@@ -397,7 +399,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             product: '',
             quantity: 1,
             unit: 'kg',
-            price: 50,
+            price: undefined,
             confidence: 50,
             needsReview: true,
           },
@@ -457,7 +459,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
         product: '',
         quantity: 1,
         unit: 'kg',
-        price: 50,
+        price: undefined,
         confidence: 100,
         needsReview: false,
       },
@@ -480,6 +482,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
       return;
     }
 
+    const missingPrice=validItems.find(item=>!products.some(p=>p.name.toLowerCase()===item.product.trim().toLowerCase()) && !(Number(item.price)>0));
+    if(missingPrice){showToast('error','Enter a selling price for '+missingPrice.product);return}
     setIsCommitting(true);
     let addedCount = 0;
     let updatedCount = 0;
@@ -507,11 +511,12 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             category: item.category || 'Grains & Staples',
             quantity: item.quantity,
             unit: item.unit,
-            price: item.price || 60,
+            price: Number(item.price),
             minStock: 5,
           });
           addedCount++;
         }
+        setItems(rows=>rows.filter(row=>row.id!==item.id));
       }
 
       showToast(

@@ -1,3 +1,5 @@
+import RevenueTrend from '../components/RevenueTrend';
+import {DailyCollections} from '../components/CollectionChart';
 import React, { useState } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { Button, Card, KPICard, Badge, StatusBadge, Modal, EditableField, Spinner, Avatar } from '../components/ui';
@@ -111,12 +113,12 @@ export default function Dashboard() {
   return (
     <div className="max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
       {/* Header: time-of-day greeting */}
-      <div className="overview-banner flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="daily">
         <div>
           <h1 className="text-2xl font-semibold text-[#0F172A] tracking-tight">
-            {getGreeting(t)}{user?.shopName ? `, ${user.shopName}` : ''}
+            {user?.shopName || getGreeting(t)}
           </h1>
-          <p className="text-sm text-[#64748B] mt-0.5">{t('dashboard.subtitle')}</p>
+          <p>{today.toLocaleDateString('en-IN',{dateStyle:'full'})}</p>
         </div>
         <div className="flex items-center gap-2.5">
           <Button size="md" variant="secondary" onClick={() => navigate('inventory')}>
@@ -128,8 +130,15 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {!sales.length && <section className="setup-shop">
+        <h2>{t('setup.ready','Your shop is ready.')}</h2>
+        <button onClick={()=>navigate('add-product')}>{t('dashboard.addStock')}</button>
+        <button onClick={()=>navigate('sales')}>{t('nav.sales')}</button>
+        <button onClick={()=>navigate('khata')}>{t('nav.khata')}</button>
+        <button onClick={()=>navigate('ai-assistant')}>{t('nav.aiAssistant')}</button>
+      </section>}
       {/* KPI Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="till">
         <KPICard
           label={t('dashboard.todaySales')}
           value={fmt(todayTotalSales)}
@@ -183,6 +192,7 @@ export default function Dashboard() {
         />
       </div>
 
+      <DailyCollections/><RevenueTrend sales={sales}/>
       {/* Quick Actions Strip */}
       <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs uppercase font-semibold text-[#64748B] tracking-wider">{t('dashboard.quickActions')}</span>

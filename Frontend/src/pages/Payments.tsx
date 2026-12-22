@@ -1,3 +1,4 @@
+import {CollectionChart} from '../components/CollectionChart';
 import React, { useState, useEffect } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { paymentsApi, PaymentDto } from '../api/paymentsApi';
@@ -95,6 +96,7 @@ export default function Payments() {
         }
       />
 
+      {!loading && !error && <CollectionChart payments={payments}/>}
       {/* Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card padding="md">

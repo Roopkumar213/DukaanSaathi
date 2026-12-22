@@ -35,6 +35,8 @@ export interface PendingSaleDraftData {
 }
 
 export interface VoiceSessionHook {
+  energy: {current:number};
+  playbackLevel:()=>number;
   state: VoiceState;
   transcript: string;
   spokenReply: string;
@@ -71,6 +73,15 @@ export function useVoiceSession(): VoiceSessionHook {
   isMutedRef.current = isMuted;
 
   const wsRef = useRef<WebSocket | null>(null);
+  const energy = useRef(0);
+  const analyser=useRef<AnalyserNode|null>(null);
+  const samples=useRef(new Uint8Array(256));
+  const playbackLevel=useCallback(()=>{
+    if(!analyser.current)return 0;
+    analyser.current.getByteTimeDomainData(samples.current);
+    const power=samples.current.reduce((sum,v)=>sum+((v-128)/128)**2,0);
+    return Math.sqrt(power/samples.current.length)
+  },[]);
   const audioContextRef = useRef<AudioContext | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
@@ -108,6 +119,7 @@ export function useVoiceSession(): VoiceSessionHook {
         source?.disconnect();
       } catch (_) {}
     }
+    analyser.current?.disconnect();analyser.current=null;
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
       audioContextRef.current.close().catch(() => {});
       audioContextRef.current = null;
@@ -145,11 +157,15 @@ export function useVoiceSession(): VoiceSessionHook {
 
       const ctx = audioContextRef.current;
       const buffer = ctx.createBuffer(1, float32Array.length, 24000);
+
       buffer.copyToChannel(float32Array, 0);
 
       const source = ctx.createBufferSource();
       source.buffer = buffer;
-      source.connect(ctx.destination);
+      if(!analyser.current||analyser.current.context!==ctx){
+        analyser.current?.disconnect();analyser.current=ctx.createAnalyser();analyser.current.fftSize=256;analyser.current.connect(ctx.destination);
+      }
+      source.connect(analyser.current);
       source.onended = () => {
         audioQueueRef.current = audioQueueRef.current.filter((s) => s !== source);
         setState((curr) => (curr === 'SPEAKING' && audioQueueRef.current.length === 0 ? 'READY' : curr));
@@ -351,6 +367,7 @@ export function useVoiceSession(): VoiceSessionHook {
       processor.onaudioprocess = (e) => {
         if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
         const inputData = e.inputBuffer.getChannelData(0);
+        energy.current = Math.sqrt(inputData.reduce((sum,v)=>sum+v*v,0)/Math.max(1,inputData.length));
         const pcm16 = new Int16Array(inputData.length);
         for (let i = 0; i < inputData.length; i++) {
           const s = Math.max(-1, Math.min(1, inputData[i]));
@@ -419,37 +436,10 @@ export function useVoiceSession(): VoiceSessionHook {
       try {
         const res = await aiApi.query(text, language);
         if (res.queryType === 'CREATE_SALE' && res.data) {
-          const saleData = res.data as {
-            customerName?: string;
-            items?: Array<{ name: string; quantity: number; unit: string; estimatedPrice: number }>;
-            totalAmount?: number;
-            amountPaid?: number;
-            amountCredit?: number;
-            paymentMode?: string;
-          };
-
-          const draftItems: PendingSaleItem[] = (saleData.items || []).map((itm) => ({
-            productId: itm.name,
-            productName: itm.name,
-            quantity: itm.quantity,
-            unit: itm.unit,
-            unitPrice: itm.estimatedPrice,
-            subtotal: itm.estimatedPrice * itm.quantity,
-            availableStock: 25,
-          }));
-
-          setPendingSale({
-            draftId: 'http-draft-' + Date.now(),
-            customerName: saleData.customerName || 'Walk-in Customer',
-            items: draftItems,
-            totalAmount: saleData.totalAmount || 0,
-            amountPaid: saleData.amountPaid || 0,
-            amountCredit: saleData.amountCredit || 0,
-            paymentMode: saleData.paymentMode || 'CASH',
-            verificationStatus: 'CLAIMED_BY_MERCHANT',
-          });
-          setSpokenReply(res.reply);
-          setState('CONFIRMATION_REQUIRED');
+          setPendingSale(null);
+          setSaleSuccessMessage(null);
+          setErrorMessage('A live connection is required to review this sale. Reconnect and repeat the command, or use manual billing.');
+          setState('ERROR');
         } else {
           setSpokenReply(res.reply);
           setState('READY');
@@ -475,11 +465,9 @@ export function useVoiceSession(): VoiceSessionHook {
         return;
       }
 
-      // Fallback local confirmation
-      setPendingSale(null);
-      setSaleSuccessMessage('Sale recorded and updated in shop ledger.');
-      setSpokenReply('Sale confirmed and recorded successfully.');
-      setState('READY');
+      setSaleSuccessMessage(null);
+      setErrorMessage('The connection closed before confirmation. Reconnect and review your sales before retrying.');
+      setState('ERROR');
     },
     []
   );
@@ -508,6 +496,7 @@ export function useVoiceSession(): VoiceSessionHook {
   }, [token, connect, disconnect]);
 
   return {
+    energy,playbackLevel,
     state,
     transcript,
     spokenReply,

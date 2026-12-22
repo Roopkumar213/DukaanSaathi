@@ -1,3 +1,4 @@
+import {ChevronLeft,ChevronRight,ChartNoAxesCombined} from 'lucide-react';
 import { useState } from 'react';
 import { useApp, Page } from '../store';
 import { useAuth } from '../context/AuthContext';
@@ -11,12 +12,14 @@ const NAV_ITEMS: { id: Page; key: string; icon: React.ReactNode }[] = [
   { id: 'payments',      key: 'nav.payments',     icon: <WalletIcon /> },
   { id: 'ai-assistant',  key: 'nav.aiAssistant',  icon: <ChatIcon /> },
   { id: 'activity',      key: 'nav.activity',     icon: <ClockIcon /> },
+  { id: 'reports', key: 'Reports', icon: <ChartNoAxesCombined size={16}/> },
 ];
 
 export default function Sidebar() {
   const { page, navigate } = useApp();
   const { user, logout } = useAuth();
   const { t } = useTranslation();
+  const [collapsed,setCollapsed]=useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const initials = user?.fullName
@@ -60,7 +63,7 @@ export default function Sidebar() {
       <nav className="flex-1 px-2 flex flex-col gap-0.5 overflow-y-auto" aria-label="Main navigation">
         {NAV_ITEMS.map(item => (
           <button
-            key={item.id}
+            key={item.id} title={t(item.key)} aria-label={t(item.key)}
             onClick={() => { navigate(item.id); setMobileOpen(false); }}
             aria-current={page === item.id ? 'page' : undefined}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-medium transition-all duration-150 cursor-pointer text-left
@@ -113,7 +116,7 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop sidebar */}
-      <div className="hidden md:flex h-screen sticky top-0">
+      <div className={"desktop-sidebar hidden md:flex h-screen sticky top-0 "+(collapsed?"collapsed":"")}><button className="collapse-control" aria-expanded={!collapsed} aria-label={collapsed?"Expand sidebar":"Collapse sidebar"} onClick={()=>setCollapsed(!collapsed)}>{collapsed?<ChevronRight size={16}/>:<ChevronLeft size={16}/>}</button>
         <SidebarContent />
       </div>
 

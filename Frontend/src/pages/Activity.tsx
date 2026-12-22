@@ -67,7 +67,7 @@ export default function Activity() {
                         </div>
                         <span className="text-xs text-[#94A3B8] flex-shrink-0">{entry.date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
                       </div>
-                      <p className="text-sm text-[#475569] mt-1">{entry.description}</p>
+                      <details><summary>Event details</summary><p>{entry.description}</p></details>
                     </div>
                   </div>
                 </div>

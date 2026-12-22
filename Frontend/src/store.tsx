@@ -5,6 +5,7 @@ import { customersApi } from './api/customersApi';
 import { useAuth } from './context/AuthContext';
 
 export type Page =
+  | 'reports'
   | 'overview'
   | 'sales'
   | 'sale-detail'
@@ -289,6 +290,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('success', `${product.name} added to inventory`);
     } catch (err: any) {
       showToast('error', err.response?.data?.message || 'Failed to add product');
+      throw err;
     }
   }, [refreshData, showToast]);
 
@@ -322,6 +324,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('success', `Stock updated: ${event.type === 'in' ? '+' : '-'}${event.quantity}`);
     } catch (err: any) {
       showToast('error', err.response?.data?.message || 'Failed to adjust stock');
+      throw err;
     }
   }, [refreshData, showToast]);
 
@@ -332,6 +335,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('success', `Customer ${name} added`);
     } catch (err: any) {
       showToast('error', err.response?.data?.message || 'Failed to add customer');
+      throw err;
     }
   }, [refreshData, showToast]);
 
@@ -346,6 +350,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('success', `₹${amount} payment recorded`);
     } catch (err: any) {
       showToast('error', err.response?.data?.message || 'Failed to record payment');
+      throw err;
     }
   }, [refreshData, showToast]);
 
