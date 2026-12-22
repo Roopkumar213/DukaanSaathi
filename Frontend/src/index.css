@@ -163,3 +163,102 @@ button:focus-visible {
 .mobile-nav-overlay {
   transition: opacity 0.2s ease;
 }
+
+/* Storefront */
+.portal {
+  display:grid; grid-template-columns: 52% 48%; min-height:100svh;
+  color:#102e30; background:white;
+}
+.showcase {
+  position:relative; isolation:isolate; overflow:hidden;
+  display:grid; place-items:center; grid-template-rows:1fr auto;
+  padding:100px 0 6vh;
+  background:radial-gradient(ellipse at 45% 40%,#f7fff5,transparent 57%),
+             linear-gradient(145deg,#dcfbf1,#a8e8d9);
+}
+.wordmark {position:absolute; top:5vh; left:7%; display:flex; align-items:center; font-weight:800; font-size:24px; letter-spacing:-1px}
+.wordmark b {color:#008273}
+.wordmark span {background:linear-gradient(135deg,#0ab097,#00685c);color:white;padding:9px;border-radius:14px;margin-right:11px;box-shadow:0 5px 12px #00786330}
+.model {width:min(80%,64vh,680px); position:relative; perspective:800px}
+.model:before,.model:after {content:'';position:absolute;border:1px solid #ffffffaa;border-radius:50%;inset:-4% 4%;z-index:-1;background:#ffffff29}
+.model:after {inset:-14% -5%;background:none;border-style:dashed}
+.model img {width:100%}
+.coin,.voice {position:absolute;display:grid;place-items:center;aspect-ratio:1;width:14%;animation:drift 5s ease-in-out infinite alternate}
+.voice {top:28%;right:-5%;border-radius:31%;color:white;background:linear-gradient(145deg,#41d5b4,#00887c 65%);box-shadow:inset 3px 4px 5px #ffffff73,3px 5px #02665c,5px 15px 18px #00786c42;rotate:14deg;animation-delay:-3s}
+.coin {top:19%;left:-4%;transform-style:preserve-3d;rotate:-20deg;container-type:inline-size}
+.coin i {position:absolute;inset:0;border-radius:50%;background:#dc7d10;display:grid;place-items:center;font: bold 65cqw/1 system-ui;color:#fff4ab}
+.coin i:last-child {background:linear-gradient(135deg,#ffe884,#f79600);border:6cqw solid #ffda60;box-shadow:inset 2px 3px 5px #cf7005,0 0 3px #ffa423;text-shadow:2px 2px #cf741a}
+.glint {position:absolute;top:2%;right:14%;font-size:clamp(20px,3vw,45px);color:#ffa323;animation:shine 3s ease-in-out infinite alternate}
+.glint:last-child {left:0;top:57%;color:#00a48f;animation-delay:-2s}
+.pitch {text-align:center;margin-top:32px;padding:0 12px}
+.pitch>div:first-child,.workspace {animation:arrive .46s ease-out}
+.pitch h2 {font-size:clamp(28px,2.8vw,46px);font-weight:800;letter-spacing:-.05em}
+.pitch p {margin:6px 0 16px;color:#325e5b;font-size:16px}
+.pitch button {padding:10px 4px;cursor:pointer}
+.pitch button:after {content:'';display:block;width:8px;height:8px;background:#76bcb1;border-radius:20px;transition:.35s}
+.pitch button[aria-pressed=true]:after {width:30px;background:#00776a}
+.portal main {display:grid;place-items:center;padding:44px 8%}
+.access {width:min(100%,412px);display:flex;flex-direction:column;gap:26px}
+.access h1 {font-weight:800;font-size:clamp(32px,3vw,44px);letter-spacing:-.05em;line-height:1.25}
+.access header p {margin-top:10px;color:#617577;font-size:15px}
+.access form {gap:20px}
+.access label {font-weight:600;color:#183739;margin-bottom:3px}
+.access input {height:52px;border-radius:13px;border-color:#d8e2e1}
+.access input:focus {border-color:#008575;box-shadow:0 0 0 4px #00857515}
+.credential {position:relative;color:#718686}
+.credential input {padding-inline:46px}
+.credential>svg {position:absolute;bottom:16px;left:16px;pointer-events:none}
+.credential button {position:absolute;bottom:4px;right:4px;padding:12px;cursor:pointer}
+.access form>div:last-child {gap:14px;margin-top:4px}
+.access form>div:last-child button {border-radius:13px;height:51px;font-size:15px;font-weight:700;transition:transform .25s,box-shadow .25s}
+.access button[type=submit] {background:linear-gradient(110deg,#008778,#00695f);box-shadow:0 6px 15px #00786c26}
+.access form>div:last-child button:hover {transform:translateY(-2px);box-shadow:0 8px 18px #00786c30}
+.access>div:nth-last-child(2) {font-size:14px;border:0;padding:0}
+.access>div:last-child {color:#627777;font-size:12px;margin-top:18px}
+.register {gap:18px}
+.register form {gap:12px}
+.workspace {background:#f2f8f7}
+.overview-banner {background: url(/kirana.webp) right 4% center / auto 90% no-repeat,linear-gradient(110deg,#e0faf1,#a9e7d8);padding:28px 19% 28px 24px;border-radius:20px;min-height:145px}
+.workspace :is(.bg-white.border, .bg-white.shadow-sm) {border-radius:15px;box-shadow:0 5px 18px #00382d08;transition:box-shadow .3s}
+.workspace .bg-white.border:hover {box-shadow:0 9px 24px #00382d10}
+aside nav button[aria-current=page] {background:#008475;color:white;box-shadow:0 6px 16px #001e2133}
+aside nav button:hover {translate:3px}
+@keyframes arrive {from {opacity:0;transform:translateY(16px)}}
+@keyframes drift {from {transform:translateY(-8%) rotateY(-28deg)} to {transform:translateY(14%) rotateY(32deg)}}
+@keyframes shine {from {scale:.7;opacity:.6} to {scale:1.15;rotate:25deg}}
+@media(max-width:1100px) {
+  .overview-banner {background:#cff4e9;padding:20px}
+}
+@media(max-width:760px) {
+  .portal {display:block}
+  .showcase {padding:16px 0 24px;grid-template-rows:auto auto;border-radius:0 0 30px 30px}
+  .wordmark {position:static;font-size:20px;margin-bottom:12px}
+  .wordmark span {padding:6px}
+  .model {width:min(48vw,22vh)}
+  .pitch {display:none}
+  .portal main {padding:26px 6%}
+  .access,.access form {gap:16px}
+  .access input {font-size:16px}
+  .access>div:last-child {margin-top:6px}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+.turntable {position:relative;display:block;width:100%;cursor:pointer;filter:drop-shadow(0 24px 14px #09695445)}
+.turntable img {transition:opacity 0s .64s}
+.turntable::after {
+  content:'';position:absolute;inset:0;background:left center / 1600% 100% no-repeat;
+  opacity:0;transition:background-position .64s steps(15),opacity 0s .64s;
+}
+.turntable[data-ready=true]::after{background-image:url(/turn.webp)}
+.turntable[aria-pressed=true] img {opacity:0;transition-delay:0s}
+.turntable[aria-pressed=true]::after {background-position:right center;opacity:1;transition-delay:0s}
+.model :is(.voice,.coin,.glint) {pointer-events:none}
+.turn-icon {position:absolute;right:4%;bottom:2%;z-index:1;padding:7px;background:white;color:#00695f;border-radius:50%;transition:transform .35s}
+.turntable:hover .turn-icon {transform:rotate(-20deg) scale(1.1)}
+@media(max-width:640px) {
+  .overview-banner {background:#cff4e9 url(/kirana.webp) right 10px top 18px / 26% auto no-repeat}
+  .overview-banner>div:first-child {padding-right:29%;overflow-wrap:anywhere}
+  .turn-icon {right:-12%;bottom:0}
+}

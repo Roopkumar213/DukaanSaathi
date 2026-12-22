@@ -1,35 +1,38 @@
+import { useState } from 'react';
+import { Modal } from './ui';
+import { Theme } from './Brand';
 import { useApp } from '../store';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from './ui';
 
 export default function Header() {
-  const { page, notifications, setSearchOpen, navigate } = useApp();
+  const { page, products, setSearchOpen, navigate } = useApp();
   const { user } = useAuth();
   const { t } = useTranslation();
 
   const pageTitleKeys: Record<string, string> = {
-    overview:          'nav.overview',
-    sales:             'nav.sales',
-    'sale-detail':     'nav.saleDetail',
-    inventory:         'nav.inventory',
-    'product-detail':  'nav.productDetail',
-    'add-product':     'nav.addProduct',
-    'upload-stock':    'nav.uploadStock',
-    khata:             'nav.khata',
+    overview: 'nav.overview',
+    sales: 'nav.sales',
+    'sale-detail': 'nav.saleDetail',
+    inventory: 'nav.inventory',
+    'product-detail': 'nav.productDetail',
+    'add-product': 'nav.addProduct',
+    'upload-stock': 'nav.uploadStock',
+    khata: 'nav.khata',
     'customer-detail': 'nav.customerDetail',
-    payments:          'nav.payments',
-    'ai-assistant':    'nav.aiAssistant',
-    activity:          'nav.activity',
-    settings:          'nav.settings',
-    'terms-of-service':'nav.termsOfService',
-    'privacy-policy':  'nav.privacyPolicy',
+    payments: 'nav.payments',
+    'ai-assistant': 'nav.aiAssistant',
+    activity: 'nav.activity',
+    settings: 'nav.settings',
+    'terms-of-service': 'nav.termsOfService',
+    'privacy-policy': 'nav.privacyPolicy',
   };
 
   const initials = (user?.fullName || user?.shopName || 'DK')
     .split(' ')
     .filter(Boolean)
-    .map(w => w[0])
+    .map((w) => w[0])
     .slice(0, 2)
     .join('')
     .toUpperCase();
@@ -64,7 +67,8 @@ export default function Header() {
         </div>
 
         {/* Notifications */}
-        <NotifButton count={notifications} />
+        <Theme />
+        <NotifButton count={products.filter((p) => p.quantity <= p.minStock).length} />
 
         {/* Avatar → settings */}
         <button
@@ -81,30 +85,61 @@ export default function Header() {
 }
 
 function NotifButton({ count }: { count: number }) {
+  const { navigate, products } = useApp();
+  const [open, show] = useState(false);
   const { t } = useTranslation();
   return (
-    <button
-      className="relative w-9 h-9 flex items-center justify-center rounded-[11px] text-[#586270] hover:bg-[#F2F4F6] transition-colors"
-      aria-label={count > 0 ? `${count} notifications` : t('common.notifications')}
-    >
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-        <path d="M9 2a5 5 0 0 1 5 5v3l1.5 2.5H2.5L4 10V7a5 5 0 0 1 5-5z" stroke="currentColor" strokeWidth="1.4"/>
-        <path d="M7 14.5a2 2 0 0 0 4 0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-      </svg>
-      {count > 0 && (
-        <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-[#DC2626] text-white text-[9px] font-bold rounded-full flex items-center justify-center">
-          {count}
-        </span>
-      )}
-    </button>
+    <>
+      <Modal title="Stock alerts" open={open} onClose={() => show(false)}>
+        {!count && <p>No low stock items.</p>}
+        {products
+          .filter((p) => p.quantity <= p.minStock)
+          .map((p) => (
+            <button
+              className="block w-full py-4 text-left"
+              key={p.id}
+              onClick={() => {
+                show(false);
+                navigate('product-detail', { selectedProductId: p.id });
+              }}
+            >
+              {p.name} · {p.quantity} {p.unit} remaining
+            </button>
+          ))}
+      </Modal>
+      <button
+        className="relative w-9 h-9 flex items-center justify-center rounded-[11px] text-[#586270] hover:bg-[#F2F4F6] transition-colors"
+        onClick={() => show(true)}
+        aria-label={count > 0 ? `${count} low stock alerts` : t('common.notifications')}
+      >
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <path
+            d="M9 2a5 5 0 0 1 5 5v3l1.5 2.5H2.5L4 10V7a5 5 0 0 1 5-5z"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M7 14.5a2 2 0 0 0 4 0"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+        {count > 0 && (
+          <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-[#DC2626] text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+            {count}
+          </span>
+        )}
+      </button>
+    </>
   );
 }
 
 function SearchIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-      <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4"/>
-      <path d="M9.5 9.5l2.5 2.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+      <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M9.5 9.5l2.5 2.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }

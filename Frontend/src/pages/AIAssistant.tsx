@@ -1,3 +1,4 @@
+import {SUPPORTED_LANGUAGES} from '../i18n/i18n'
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../store';
@@ -44,11 +45,11 @@ const LANGUAGE_PROMPTS: Record<string, SuggestedPrompt[]> = {
 
 export default function AIAssistant() {
   const { t, i18n } = useTranslation();
-  const { navigate } = useApp();
+  const { navigate,refreshData } = useApp();
   const currentLang = i18n.language ? i18n.language.substring(0, 2) : 'en';
 
   const {
-    state,
+    analyser,disconnect,state,
     transcript,
     spokenReply,
     pendingSale,
@@ -68,6 +69,27 @@ export default function AIAssistant() {
   const [selectedLanguage, setSelectedLanguage] = useState(currentLang);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const wave=useRef<HTMLCanvasElement>(null)
+  useEffect(()=>{if(saleSuccessMessage)void refreshData()},[saleSuccessMessage,refreshData])
+  useEffect(()=>{
+    const el=wave.current,ctx=el?.getContext('2d')
+    if(!ctx||!el)return
+    ctx.clearRect(0,0,240,36)
+    if(!['LISTENING','SPEAKING'].includes(state)||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    let frame=0
+    const data=new Uint8Array(64)
+    function draw(){
+      if(!ctx||!analyser.current)return
+      analyser.current.getByteFrequencyData(data)
+      ctx.clearRect(0,0,240,36)
+      ctx.fillStyle='#07966b'
+      for(let i=0;i<40;i++){const h=data[i]/8;ctx.fillRect(i*6,18-h/2,4,h)}
+      frame=requestAnimationFrame(draw)
+    }
+    const observer=new IntersectionObserver(([entry])=>{cancelAnimationFrame(frame);if(entry.isIntersecting)draw()})
+    observer.observe(el)
+    return ()=>{observer.disconnect();cancelAnimationFrame(frame)}
+  },[state,analyser])
   const prompts = LANGUAGE_PROMPTS[selectedLanguage] || LANGUAGE_PROMPTS.en;
 
   const handleMicClick = () => {
@@ -78,7 +100,7 @@ export default function AIAssistant() {
     if (state === 'LISTENING') {
       stopListening();
     } else {
-      startListening();
+      startListening(selectedLanguage);
     }
   };
 
@@ -146,6 +168,7 @@ export default function AIAssistant() {
             </span>
           </div>
 
+          {state!=='DISCONNECTED'&&<button onClick={disconnect} className="text-sm">End session</button>}
           {state === 'DISCONNECTED' && (
             <button
               onClick={connect}
@@ -160,15 +183,9 @@ export default function AIAssistant() {
       {/* Main Assistant Body */}
       <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-4xl w-full mx-auto flex flex-col gap-6">
         {/* Language Selection Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-white p-2 rounded-lg border border-[#E2E5E9]">
-          <span className="text-xs font-medium text-[#586270] px-2">Spoken Language:</span>
-          {[
-            { code: 'te', label: 'తెలుగు' },
-            { code: 'hi', label: 'हिन्दी' },
-            { code: 'en', label: 'English' },
-            { code: 'ta', label: 'தமிழ்' },
-            { code: 'kn', label: 'ಕನ್ನಡ' },
-          ].map((lang) => (
+        <div className="flex flex-wrap items-center gap-1.5 bg-white p-2 rounded-lg border border-[#E2E8F0]">
+          <span className="text-xs font-medium text-[#64748B] px-2">Spoken Language:</span>
+          {SUPPORTED_LANGUAGES.map((lang) => (
             <button
               key={lang.code}
               onClick={() => setSelectedLanguage(lang.code)}
@@ -178,7 +195,7 @@ export default function AIAssistant() {
                   : 'bg-transparent text-[#495463] hover:bg-[#F2F4F6]'
               }`}
             >
-              {lang.label}
+              {lang.nativeLabel}
             </button>
           ))}
         </div>
@@ -199,7 +216,7 @@ export default function AIAssistant() {
           {/* Clean Mic Button (Restrained Kirana Aesthetic, No Purple AI Orbs) */}
           <div className="relative flex items-center justify-center mb-4">
             <button
-              onClick={handleMicClick}
+              onClick={handleMicClick} disabled={!!pendingSale || state === 'PROCESSING' || state === 'CONNECTING'}
               aria-label={state === 'LISTENING' ? 'Stop listening' : 'Start speaking'}
               className={`w-20 h-20 rounded-full flex items-center justify-center transition-all ${
                 state === 'LISTENING'
@@ -226,7 +243,7 @@ export default function AIAssistant() {
                 </svg>
               )}
             </button>
-          </div>
+          </div><canvas ref={wave} width="240" height="36" aria-hidden/>
 
           <p className="text-xs font-semibold text-[#343D47]">
             {state === 'LISTENING' && 'Tap to stop & process'}
@@ -294,8 +311,8 @@ export default function AIAssistant() {
                 </thead>
                 <tbody className="divide-y divide-[#E2E5E9]">
                   {pendingSale.items.map((item, idx) => (
-                    <tr key={idx} className="hover:bg-[#F6F7F9]">
-                      <td className="px-3 py-2 font-medium text-[#1C222B]">{item.productName}</td>
+                    <tr key={idx} className="hover:bg-[#F8FAFC]">
+                      <td className="px-3 py-2 font-medium text-[#0F172A]">{item.productName}<br/>Stock · {item.availableStock??"Unavailable"} {item.unit}</td>
                       <td className="px-3 py-2 text-right">{item.quantity} {item.unit}</td>
                       <td className="px-3 py-2 text-right font-mono">₹{item.unitPrice.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right font-bold font-mono">₹{item.subtotal.toFixed(2)}</td>
@@ -331,8 +348,8 @@ export default function AIAssistant() {
                 Edit in Sales
               </button>
               <button
-                onClick={() => confirmSale(pendingSale.draftId)}
-                className="text-xs font-bold px-5 py-2 rounded-lg bg-[#1C222B] text-white hover:bg-[#1E293B] shadow"
+                disabled={state==="PROCESSING"} onClick={() => confirmSale(pendingSale.draftId)}
+                className="text-xs font-bold px-5 py-2 rounded-lg bg-[#0F172A] text-white hover:bg-[#1E293B] shadow"
               >
                 Confirm Sale (Avunu / Yes)
               </button>

@@ -1,6 +1,8 @@
+import { CredentialsField } from '../components/Storefront';
+import { ArrowRight, Play } from 'lucide-react';
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Button, Input } from '../components/ui';
+import { Button } from '../components/ui';
 import { Link } from 'react-router-dom';
 
 interface LoginProps {
@@ -51,45 +53,24 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
         </div>
 
         {error && (
-          <div className="p-3 bg-[#FEE2E2] border border-[#FCA5A5] rounded-[11px] text-xs text-[#DC2626]">
+          <div role="alert" className="p-3 bg-[#FEE2E2] border border-[#FCA5A5] rounded-[11px] text-xs text-[#DC2626]">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <Input
-            label="Email Address"
-            type="email"
-            placeholder="merchant@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-
-          <Input
-            label="Password"
-            type="password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-
+          <CredentialsField value={email} update={setEmail}/>
+          <CredentialsField password value={password} update={setPassword}/>
           <div className="flex flex-col gap-2 pt-1">
             <Button type="submit" size="md" variant="primary" loading={loading} className="w-full">
-              Sign In
+              Sign in <ArrowRight size={18}/>
             </Button>
             <button
               type="button"
               onClick={handleFillDemo}
               className="w-full py-2.5 px-4 text-xs font-semibold text-[#273440] bg-[#EFF3F6] border border-[#D4DCE3] rounded-[11px] hover:bg-[#E4E9EF] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <polyline points="16 11 18 13 22 9" />
-              </svg>
-              Fill Demo Details (Testing)
+              <Play size={16}/> Fill demo credentials
             </button>
           </div>
         </form>
@@ -111,7 +92,7 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
           <span>&bull;</span>
           <Link to="/privacy-policy" className="hover:text-[#1C222B] underline">Privacy Policy</Link>
         </div>
-      </div>
     </div>
+            </div>
   );
 }

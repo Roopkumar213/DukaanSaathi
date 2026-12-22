@@ -1,3 +1,5 @@
+import {customersApi,type CustomerDetailDto} from '../api/customersApi'
+import {useEffect} from 'react'
 import { useState } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { Button, Card, SectionHeader, Badge, EmptyState, Input, Modal, ConfirmModal } from '../components/ui';
@@ -7,20 +9,27 @@ export default function Khata() {
   const { customers, navigate } = useApp();
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
-  const [showAdd, setShowAdd] = useState(false);
+  const {action}=useApp(); const [showAdd, setShowAdd] = useState(action==='customer');
   const [newName, setNewName] = useState('');
-  const { addCustomer, showToast } = useApp();
+  const { addCustomer } = useApp();
+  const [adding, setAdding] = useState(false);
 
   const filtered = customers.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
   const totalOutstanding = customers.reduce((a, c) => a + c.balance, 0);
   const withBalance = customers.filter(c => c.balance > 0);
 
-  function handleAddCustomer() {
-    if (!newName.trim()) return;
-    addCustomer(newName.trim());
-    showToast('success', `${newName} added`);
-    setNewName('');
-    setShowAdd(false);
+  async function handleAddCustomer() {
+    if (!newName.trim() || adding) return;
+    setAdding(true);
+    try {
+      await addCustomer(newName.trim());
+      setNewName('');
+      setShowAdd(false);
+    } catch {
+      // The store reports the error. Keep the draft for correction.
+    } finally {
+      setAdding(false);
+    }
   }
 
   return (
@@ -129,12 +138,12 @@ export default function Khata() {
         </Card>
       )}
 
-      <Modal open={showAdd} onClose={() => setShowAdd(false)} title={t('khata.addCustomer')}>
+      <Modal open={showAdd} onClose={() => !adding && setShowAdd(false)} title={t('khata.addCustomer')}>
         <div className="space-y-4">
           <Input label={t('khata.customerName')} value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. Ramesh" autoFocus />
           <div className="flex gap-2">
-            <Button variant="secondary" className="flex-1" onClick={() => setShowAdd(false)}>{t('common.cancel')}</Button>
-            <Button className="flex-1" onClick={handleAddCustomer}>{t('khata.addCustomer')}</Button>
+            <Button variant="secondary" className="flex-1" onClick={() => !adding && setShowAdd(false)}>{t('common.cancel')}</Button>
+            <Button className="flex-1" loading={adding} onClick={handleAddCustomer}>{t('khata.addCustomer')}</Button>
           </div>
         </div>
       </Modal>
@@ -145,17 +154,26 @@ export default function Khata() {
 // ── Customer Detail ───────────────────────────────────────────────────────────
 export function CustomerDetail() {
   const { customers, selectedCustomerId, navigate, recordPayment, showToast } = useApp();
-  const customer = customers.find(c => c.id === selectedCustomerId) ?? customers[0];
+  const customer = customers.find(c => c.id === selectedCustomerId);
   const [showPayment, setShowPayment] = useState(false);
   const [payAmount, setPayAmount] = useState('');
   const [payMode, setPayMode] = useState<'cash' | 'upi' | 'card'>('cash');
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  if (!customer) return null;
+  const [detail,load]=useState<CustomerDetailDto>()
+ const [failed,fail]=useState(false)
+ useEffect(()=>{
+ let active=true
+ if(!customer)return
+ load(undefined);fail(false)
+ customersApi.getCustomerDetail(customer.id).then(d=>{if(active)load(d)}).catch(()=>{if(active)fail(true)})
+ return ()=>{active=false}
+ },[customer])
+ if (!customer) return <p>Customer unavailable</p>;
 
   async function handleRecord() {
-    if (saving) return;
+    if (!customer || saving) return;
     setSaving(true);
     try {
       await recordPayment(customer.id, parseFloat(payAmount), payMode);
@@ -202,20 +220,20 @@ export function CustomerDetail() {
           <div className="px-5 pt-4 pb-3 border-b border-[#E2E5E9]">
             <h3 className="text-sm font-semibold text-[#1C222B]">Transaction history</h3>
           </div>
-          <div className="divide-y divide-[#F2F4F6]">
-            {[...customer.transactions].reverse().map(t => (
+          <div className="divide-y divide-[#F1F5F9]">
+            {detail?.transactions.map(t => (
               <div key={t.id} className="flex items-center justify-between px-5 py-3">
                 <div>
-                  <p className="text-sm font-medium text-[#1C222B]">{t.note}</p>
-                  <p className="text-xs text-[#586270]">{fmtDate(t.date)}</p>
+                  <p className="text-sm font-medium text-[#0F172A]">{t.type==='DEBIT'?'Repayment':'Credit'} · {t.note}</p>
+                  <p className="text-xs text-[#64748B]">{fmtDate(new Date(t.createdAt))}</p>
                 </div>
-                <span className={`text-sm font-semibold ${t.type === 'debit' ? 'text-[#15803D]' : 'text-[#DC2626]'}`}>
-                  {t.type === 'debit' ? '−' : '+'}{fmt(t.amount)}
+                <span className={`text-sm font-semibold ${t.type === 'DEBIT' ? 'text-[#15803D]' : 'text-[#DC2626]'}`}>
+                  {t.type === 'DEBIT' ? '−' : '+'}{fmt(t.amount)}
                 </span>
               </div>
             ))}
-            {customer.transactions.length === 0 && (
-              <p className="px-5 py-6 text-sm text-[#586270] text-center">No transactions yet</p>
+            {failed?<p role="alert">History unavailable</p>:!detail?<progress aria-label="Loading history"/>:<p className="p-4">Credit limit · {fmt(detail.creditLimit)}</p>}{detail?.transactions.length === 0 && (
+              <p className="px-5 py-6 text-sm text-[#64748B] text-center">No transactions yet</p>
             )}
           </div>
         </Card>

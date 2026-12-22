@@ -1,3 +1,4 @@
+import {Store,ChartColumn} from 'lucide-react'
 import { useState } from 'react';
 import { useApp, Page } from '../store';
 import { useAuth } from '../context/AuthContext';
@@ -10,11 +11,11 @@ const NAV_ITEMS: { id: Page; key: string; icon: React.ReactNode }[] = [
   { id: 'khata',         key: 'nav.khata',        icon: <BookIcon /> },
   { id: 'payments',      key: 'nav.payments',     icon: <WalletIcon /> },
   { id: 'ai-assistant',  key: 'nav.aiAssistant',  icon: <ChatIcon /> },
-  { id: 'activity',      key: 'nav.activity',     icon: <ClockIcon /> },
+  {id:'reports',key:'Reports',icon:<ChartColumn size={16}/>}, { id: 'activity',      key: 'nav.activity',     icon: <ClockIcon /> },
 ];
 
 export default function Sidebar() {
-  const { page, navigate } = useApp();
+  const { page, navigate,dataError,loadingData } = useApp();
   const { user, logout } = useAuth();
   const { t } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -51,7 +52,7 @@ export default function Sidebar() {
           <p className="text-white text-xs font-medium truncate">{shopDisplay}</p>
           <div className="flex items-center gap-1.5 mt-1">
             <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] flex-shrink-0" aria-hidden="true" />
-            <span className="text-[#586270] text-[11px]">{t('common.online')}</span>
+            <span className="text-[#9DBBB9] text-[11px]">{dataError?'Refresh failed':loadingData?'Updating…':t('common.online')}</span>
           </div>
         </div>
       )}
@@ -113,7 +114,7 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop sidebar */}
-      <div className="hidden md:flex h-screen sticky top-0">
+      <div className="hidden md:flex h-dvh sticky top-0">
         <SidebarContent />
       </div>
 
