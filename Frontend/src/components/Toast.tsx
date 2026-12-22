@@ -7,10 +7,10 @@ export default function ToastContainer() {
       {toasts.map(t => (
         <div
           key={t.id}
-          className="animate-toast-in flex items-center gap-3 px-4 py-3 rounded-[12px] shadow-lg border text-sm font-medium max-w-xs"
+          className="animate-toast-in flex items-center gap-3 px-4 py-3 rounded-[18px] shadow-lg border text-sm font-medium max-w-xs"
           style={{
-            background: t.type === 'success' ? '#DCFCE7' : t.type === 'error' ? '#FEE2E2' : '#EEF2FF',
-            borderColor: t.type === 'success' ? '#86EFAC' : t.type === 'error' ? '#FCA5A5' : '#C7D2FE',
+            background: t.type === 'success' ? '#DCFCE7' : t.type === 'error' ? '#FEE2E2' : '#FFF0DC',
+            borderColor: t.type === 'success' ? '#86EFAC' : t.type === 'error' ? '#FCA5A5' : '#F1D2AC',
             color: t.type === 'success' ? '#15803D' : t.type === 'error' ? '#B91C1C' : '#3730A3',
           }}
         >

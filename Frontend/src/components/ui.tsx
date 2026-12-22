@@ -11,17 +11,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ variant = 'primary', size = 'md', loading, children, className = '', disabled, ...props }: ButtonProps) {
-  const base = 'inline-flex items-center justify-center gap-2 font-medium rounded-[8px] transition-all duration-150 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]';
+  const base = 'inline-flex items-center justify-center gap-2 font-medium rounded-[11px] transition-all duration-150 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]';
   const sizes = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2 text-sm', lg: 'px-5 py-2.5 text-[15px]' };
   const variants = {
-    primary:   'bg-[#00786C] text-white hover:bg-[#005F56] active:bg-[#064C46]',
+    primary:   'bg-[#273440] text-white hover:bg-[#151C23] active:bg-[#101519]',
     secondary: 'bg-white text-[#374151] border border-[#E5E7EB] hover:bg-[#F9FAFB] active:bg-[#F3F4F6]',
     ghost:     'text-[#374151] hover:bg-[#F3F4F6] active:bg-[#E5E7EB]',
     danger:    'bg-[#DC2626] text-white hover:bg-[#B91C1C] active:bg-[#991B1B]',
     success:   'bg-[#16A34A] text-white hover:bg-[#15803D] active:bg-[#166534]',
   };
   return (
-    <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
+    <button data-action={variant} className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
       {loading && <Spinner size={14} color="currentColor" />}
       {children}
     </button>
@@ -29,7 +29,7 @@ export function Button({ variant = 'primary', size = 'md', loading, children, cl
 }
 
 // ── Spinner ─────────────────────────────────────────────────────────────────
-export function Spinner({ size = 18, color = '#00786C' }: { size?: number; color?: string }) {
+export function Spinner({ size = 18, color = '#273440' }: { size?: number; color?: string }) {
   return (
     <svg
       width={size}
@@ -58,7 +58,7 @@ export function Badge({ variant = 'default', children, className = '' }: BadgePr
     success: 'bg-[#DCFCE7] text-[#15803D]',
     warning: 'bg-[#FEF3C7] text-[#B45309]',
     error:   'bg-[#FEE2E2] text-[#B91C1C]',
-    info:    'bg-[#E7FAF4] text-[#00786C]',
+    info:    'bg-[#EFF3F6] text-[#273440]',
     outline: 'border border-[#E5E7EB] text-[#6B7280]',
   };
   return (
@@ -88,9 +88,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             id={inputId}
-            className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 placeholder-[#94A3B8] transition-colors
-              focus:outline-none focus:border-[#00786C] focus:ring-2 focus:ring-[#E7FAF4]
-              disabled:bg-[#F8F9FA] disabled:text-[#94A3B8] disabled:cursor-not-allowed
+            className={`w-full border border-[#E2E5E9] rounded-[11px] bg-white text-[#1C222B] text-sm px-3 py-2.5 placeholder-[#646F7C] transition-colors
+              focus:outline-none focus:border-[#273440] focus:ring-2 focus:ring-[#EFF3F6]
+              disabled:bg-[#F6F7F9] disabled:text-[#646F7C] disabled:cursor-not-allowed
               ${error ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#FEE2E2]' : ''}
               ${prefix ? 'pl-8' : ''}
               ${suffix ? 'pr-8' : ''}
@@ -100,7 +100,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           {suffix && <span className="absolute right-3 text-[#6B7280] text-sm pointer-events-none">{suffix}</span>}
         </div>
         {error && <p className="text-xs text-[#DC2626]" role="alert">{error}</p>}
-        {hint && !error && <p className="text-xs text-[#94A3B8]">{hint}</p>}
+        {hint && !error && <p className="text-xs text-[#646F7C]">{hint}</p>}
       </div>
     );
   }
@@ -120,8 +120,8 @@ export function Select({ label, error, className = '', children, id, ...props }:
       {label && <label htmlFor={selectId} className="text-sm font-medium text-[#374151]">{label}</label>}
       <select
         id={selectId}
-        className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 appearance-none cursor-pointer
-          focus:outline-none focus:border-[#00786C] focus:ring-2 focus:ring-[#E7FAF4]
+        className={`w-full border border-[#E2E5E9] rounded-[11px] bg-white text-[#1C222B] text-sm px-3 py-2.5 appearance-none cursor-pointer
+          focus:outline-none focus:border-[#273440] focus:ring-2 focus:ring-[#EFF3F6]
           ${error ? 'border-[#DC2626]' : ''}
           ${className}`}
         {...props}
@@ -146,8 +146,8 @@ export function Textarea({ label, error, className = '', id, ...props }: Textare
       {label && <label htmlFor={textareaId} className="text-sm font-medium text-[#374151]">{label}</label>}
       <textarea
         id={textareaId}
-        className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 placeholder-[#94A3B8] resize-none
-          focus:outline-none focus:border-[#00786C] focus:ring-2 focus:ring-[#E7FAF4]
+        className={`w-full border border-[#E2E5E9] rounded-[11px] bg-white text-[#1C222B] text-sm px-3 py-2.5 placeholder-[#646F7C] resize-none
+          focus:outline-none focus:border-[#273440] focus:ring-2 focus:ring-[#EFF3F6]
           ${error ? 'border-[#DC2626]' : ''}
           ${className}`}
         {...props}
@@ -169,7 +169,7 @@ export function Card({ children, className = '', onClick, padding = 'md' }: Card
   const paddings = { none: '', sm: 'p-4', md: 'p-5', lg: 'p-6' };
   return (
     <div
-      className={`bg-white border border-[#E2E8F0] rounded-[12px] ${paddings[padding]} ${onClick ? 'cursor-pointer hover:border-[#ACE4D6] hover:shadow-sm transition-all duration-150' : ''} ${className}`}
+      className={`bg-white border border-[#E2E5E9] rounded-[18px] ${paddings[padding]} ${onClick ? 'cursor-pointer hover:border-[#D4DCE3] hover:shadow-sm transition-all duration-150' : ''} ${className}`}
       onClick={onClick}
       role={onClick?'button':undefined}
       tabIndex={onClick?0:undefined}
@@ -192,20 +192,20 @@ interface KPICardProps {
 
 export function KPICard({ label, value, sub, icon, accent = 'default', onClick }: KPICardProps) {
   const accents = {
-    default: { icon: 'bg-[#E7FAF4] text-[#00786C]', value: 'text-[#0F172A]' },
+    default: { icon: 'bg-[#EFF3F6] text-[#273440]', value: 'text-[#1C222B]' },
     success: { icon: 'bg-[#DCFCE7] text-[#16A34A]', value: 'text-[#15803D]' },
     warning: { icon: 'bg-[#FEF3C7] text-[#D97706]', value: 'text-[#B45309]' },
     error:   { icon: 'bg-[#FEE2E2] text-[#DC2626]', value: 'text-[#B91C1C]' },
   };
   return (
-    <Card onClick={onClick} className="flex flex-col gap-4">
+    <Card onClick={onClick} className="shop-metric flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-[#64748B] font-medium">{label}</p>
-        {icon && <div className={`w-9 h-9 rounded-[8px] flex items-center justify-center flex-shrink-0 ${accents[accent].icon}`}>{icon}</div>}
+        <p className="text-sm text-[#586270] font-medium">{label}</p>
+        {icon && <div className={`w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0 ${accents[accent].icon}`}>{icon}</div>}
       </div>
       <div>
         <p className={`text-[26px] font-semibold leading-none tracking-tight animate-count-up ${accents[accent].value}`}>{value}</p>
-        {sub && <p className="text-sm text-[#64748B] mt-1.5">{sub}</p>}
+        {sub && <p className="text-sm text-[#586270] mt-1.5">{sub}</p>}
       </div>
     </Card>
   );
@@ -236,12 +236,12 @@ export function Modal({ open, onClose, title, children, width = 'md' }: ModalPro
         onClick={e => e.stopPropagation()}
       >
         {title && (
-          <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E8F0]">
-            <h2 className="text-base font-semibold text-[#0F172A]">{title}</h2>
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E5E9]">
+            <h2 className="text-base font-semibold text-[#1C222B]">{title}</h2>
             <button
               onClick={onClose}
               aria-label="Close"
-              className="w-7 h-7 rounded-full flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#586270] hover:bg-[#F2F4F6] transition-colors cursor-pointer"
             >
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
@@ -264,7 +264,7 @@ interface TabsProps {
 
 export function Tabs({ tabs, active, onChange }: TabsProps) {
   return (
-    <div className="flex gap-1 bg-[#F1F5F9] rounded-[8px] p-1" role="tablist">
+    <div className="flex gap-1 bg-[#F2F4F6] rounded-[11px] p-1" role="tablist">
       {tabs.map(t => (
         <button
           key={t.id}
@@ -272,11 +272,11 @@ export function Tabs({ tabs, active, onChange }: TabsProps) {
           aria-selected={active === t.id}
           onClick={() => onChange(t.id)}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-sm font-medium transition-all duration-150 cursor-pointer
-            ${active === t.id ? 'bg-white text-[#0F172A] shadow-sm' : 'text-[#64748B] hover:text-[#374151]'}`}
+            ${active === t.id ? 'bg-white text-[#1C222B] shadow-sm' : 'text-[#586270] hover:text-[#374151]'}`}
         >
           {t.label}
           {t.count != null && (
-            <span className={`text-xs px-1.5 py-0.5 rounded-full ${active === t.id ? 'bg-[#E7FAF4] text-[#00786C]' : 'bg-[#E2E8F0] text-[#94A3B8]'}`}>
+            <span className={`text-xs px-1.5 py-0.5 rounded-full ${active === t.id ? 'bg-[#EFF3F6] text-[#273440]' : 'bg-[#E2E5E9] text-[#646F7C]'}`}>
               {t.count}
             </span>
           )}
@@ -299,7 +299,7 @@ export function LoadingDots() {
 
 // ── Divider ──────────────────────────────────────────────────────────────────
 export function Divider({ className = '' }: { className?: string }) {
-  return <hr className={`border-[#E2E8F0] ${className}`} />;
+  return <hr className={`border-[#E2E5E9] ${className}`} />;
 }
 
 // ── Empty State ──────────────────────────────────────────────────────────────
@@ -313,10 +313,10 @@ interface EmptyStateProps {
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
-      <div className="w-11 h-11 rounded-[10px] bg-[#F1F5F9] flex items-center justify-center text-[#94A3B8]">{icon}</div>
+      <div className="w-11 h-11 rounded-[16px] bg-[#F2F4F6] flex items-center justify-center text-[#646F7C]">{icon}</div>
       <div>
         <p className="font-semibold text-[#374151]">{title}</p>
-        {description && <p className="text-sm text-[#94A3B8] mt-1 max-w-xs">{description}</p>}
+        {description && <p className="text-sm text-[#646F7C] mt-1 max-w-xs">{description}</p>}
       </div>
       {action && <div>{action}</div>}
     </div>
@@ -327,7 +327,7 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
 export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
   const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
   // Use blue-slate tones rather than random vivid colors
-  const colors = ['bg-[#00786C]', 'bg-[#005F56]', 'bg-[#15803D]', 'bg-[#B45309]', 'bg-[#B91C1C]', 'bg-[#0369A1]'];
+  const colors = ['bg-[#273440]', 'bg-[#151C23]', 'bg-[#15803D]', 'bg-[#B45309]', 'bg-[#B91C1C]', 'bg-[#0369A1]'];
   const color = colors[name.charCodeAt(0) % colors.length];
   const sizes = { sm: 'w-7 h-7 text-xs', md: 'w-9 h-9 text-sm', lg: 'w-11 h-11 text-base' };
   return (
@@ -342,8 +342,8 @@ export function SectionHeader({ title, subtitle, action }: { title: string; subt
   return (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <h1 className="text-[24px] font-semibold text-[#0F172A] leading-tight tracking-tight">{title}</h1>
-        {subtitle && <p className="text-[#64748B] mt-1 text-sm">{subtitle}</p>}
+        <h1 className="text-[24px] font-semibold text-[#1C222B] leading-tight tracking-tight">{title}</h1>
+        {subtitle && <p className="text-[#586270] mt-1 text-sm">{subtitle}</p>}
       </div>
       {action && <div className="flex-shrink-0">{action}</div>}
     </div>
@@ -380,8 +380,8 @@ export function ConfirmModal({ open, onClose, onConfirm, title, description, con
     <Modal open={open} onClose={onClose} width="sm">
       <div className="flex flex-col gap-4">
         <div>
-          <h3 className="font-semibold text-[#0F172A]">{title}</h3>
-          {description && <p className="text-sm text-[#64748B] mt-1">{description}</p>}
+          <h3 className="font-semibold text-[#1C222B]">{title}</h3>
+          {description && <p className="text-sm text-[#586270] mt-1">{description}</p>}
         </div>
         <div className="flex gap-2 justify-end">
           <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
@@ -403,8 +403,8 @@ interface EditableFieldProps {
 export function EditableField({ label, value, onChange, type = 'text' }: EditableFieldProps) {
   const [editing, setEditing] = useState(false);
   return (
-    <div className="flex items-center justify-between py-3 border-b border-[#F1F5F9] last:border-0">
-      <span className="text-sm text-[#64748B] w-32 flex-shrink-0">{label}</span>
+    <div className="flex items-center justify-between py-3 border-b border-[#F2F4F6] last:border-0">
+      <span className="text-sm text-[#586270] w-32 flex-shrink-0">{label}</span>
       {editing ? (
         <input
           type={type}
@@ -412,15 +412,15 @@ export function EditableField({ label, value, onChange, type = 'text' }: Editabl
           autoFocus
           onChange={e => onChange(e.target.value)}
           onBlur={() => setEditing(false)}
-          className="flex-1 text-sm text-right text-[#0F172A] bg-transparent border-b border-[#00786C] outline-none py-0.5"
+          className="flex-1 text-sm text-right text-[#1C222B] bg-transparent border-b border-[#273440] outline-none py-0.5"
         />
       ) : (
         <div className="flex items-center gap-2 flex-1 justify-end">
-          <span className="text-sm font-medium text-[#0F172A] text-right">{value}</span>
+          <span className="text-sm font-medium text-[#1C222B] text-right">{value}</span>
           <button
             onClick={() => setEditing(true)}
             aria-label={`Edit ${label}`}
-            className="text-[#94A3B8] hover:text-[#00786C] transition-colors cursor-pointer"
+            className="text-[#646F7C] hover:text-[#273440] transition-colors cursor-pointer"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path d="M8.5 1.5l2 2L4 10H2V8l6.5-6.5z" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -450,14 +450,14 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
         onClick={() => setOpen(o => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex items-center gap-1.5 border border-[#E2E8F0] rounded-[7px] text-sm text-[#374151] bg-white hover:bg-[#F8F9FA] transition-colors cursor-pointer ${compact ? 'px-2.5 py-1.5' : 'px-3 py-1.5'}`}
+        className={`flex items-center gap-1.5 border border-[#E2E5E9] rounded-[7px] text-sm text-[#374151] bg-white hover:bg-[#F6F7F9] transition-colors cursor-pointer ${compact ? 'px-2.5 py-1.5' : 'px-3 py-1.5'}`}
       >
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="text-[#64748B] flex-shrink-0">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="text-[#586270] flex-shrink-0">
           <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.3"/>
           <path d="M8 1.5C8 1.5 6 4 6 8s2 6.5 2 6.5M8 1.5C8 1.5 10 4 10 8s-2 6.5-2 6.5M1.5 8h13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
         </svg>
         <span className="font-medium max-w-[70px] truncate">{current.nativeLabel}</span>
-        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" className="text-[#94A3B8]">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" className="text-[#646F7C]">
           <path d="M2 3.5l3 3 3-3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
@@ -467,7 +467,7 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
           <div
             role="listbox"
-            className="absolute right-0 top-full mt-1.5 z-40 w-52 bg-white border border-[#E2E8F0] rounded-[10px] shadow-md animate-slide-up overflow-hidden"
+            className="absolute right-0 top-full mt-1.5 z-40 w-52 bg-white border border-[#E2E5E9] rounded-[16px] shadow-md animate-slide-up overflow-hidden"
           >
             {SUPPORTED_LANGUAGES.map(lang => (
               <button
@@ -477,12 +477,12 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
                 onClick={() => handleSelect(lang.code as LangCode)}
                 className={`w-full flex items-center justify-between px-3 py-2.5 text-sm cursor-pointer transition-colors text-left
                   ${lang.code === current.code
-                    ? 'bg-[#E7FAF4] text-[#00786C] font-medium'
-                    : 'text-[#374151] hover:bg-[#F8F9FA]'
+                    ? 'bg-[#EFF3F6] text-[#273440] font-medium'
+                    : 'text-[#374151] hover:bg-[#F6F7F9]'
                   }`}
               >
                 <span>{lang.nativeLabel}</span>
-                {lang.code !== 'en' && <span className="text-xs text-[#94A3B8]">{lang.label}</span>}
+                {lang.code !== 'en' && <span className="text-xs text-[#646F7C]">{lang.label}</span>}
               </button>
             ))}
           </div>

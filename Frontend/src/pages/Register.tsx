@@ -50,11 +50,20 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
   };
 
   return (
-    <div className="access register">
-      <header><h1>Register your shop</h1><p>Create your DukaanSaathi account.</p></header>
+    <div className="shop-entry">
+      <div className="shop-window" aria-hidden="true"><img src="/kirana.svg" alt="" /></div>
+      <div className="w-full max-w-[440px] bg-white rounded-[16px] border border-[#E2E5E9] p-8 flex flex-col gap-5">
+        {/* Brand header */}
+        <div className="flex flex-col items-center text-center">
+          <div className="w-10 h-10 rounded-[11px] bg-[#273440] flex items-center justify-center text-white font-bold text-sm mb-2.5">
+            DukaanSaathi
+          </div>
+          <h1>Set up your shop</h1>
+          <p>Create your account to start billing and tracking stock.</p>
+        </div>
 
         {error && (
-          <div role="alert" className="p-3 bg-[#FEE2E2] border border-[#FCA5A5] rounded-[8px] text-xs text-[#DC2626]">
+          <div role="alert" className="p-3 bg-[#FEE2E2] border border-[#FCA5A5] rounded-[11px] text-xs text-[#DC2626]">
             {error}
           </div>
         )}
@@ -110,7 +119,7 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
             <button
               type="button"
               onClick={handleFillDemo}
-              className="w-full py-2.5 px-4 text-xs font-semibold text-[#00786C] bg-[#E7FAF4] border border-[#ACE4D6] rounded-[8px] hover:bg-[#DBEAFE] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 px-4 text-xs font-semibold text-[#273440] bg-[#EFF3F6] border border-[#D4DCE3] rounded-[11px] hover:bg-[#E4E9EF] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -123,22 +132,23 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
         </form>
 
         {/* Footer */}
-        <div className="text-center text-xs text-[#64748B] border-t border-[#F1F5F9] pt-3">
+        <div className="text-center text-xs text-[#586270] border-t border-[#F2F4F6] pt-3">
           Already registered?{' '}
           <button
             type="button"
             onClick={onSwitchToLogin}
-            className="text-[#00786C] font-semibold hover:text-[#005F56] hover:underline cursor-pointer"
+            className="text-[#273440] font-semibold hover:text-[#151C23] hover:underline cursor-pointer"
           >
             Sign in to existing store
           </button>
         </div>
 
-        <div className="flex items-center justify-center gap-3 text-[11px] text-[#94A3B8]">
-          <Link to="/terms-of-service" className="hover:text-[#0F172A] underline">Terms of Service</Link>
+        <div className="flex items-center justify-center gap-3 text-[11px] text-[#646F7C]">
+          <Link to="/terms-of-service" className="hover:text-[#1C222B] underline">Terms of Service</Link>
           <span>&bull;</span>
-          <Link to="/privacy-policy" className="hover:text-[#0F172A] underline">Privacy Policy</Link>
+          <Link to="/privacy-policy" className="hover:text-[#1C222B] underline">Privacy Policy</Link>
         </div>
     </div>
+            </div>
   );
 }

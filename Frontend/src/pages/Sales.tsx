@@ -46,17 +46,17 @@ export default function Sales() {
       />
 
       {/* Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="ledger-strip grid grid-cols-1 sm:grid-cols-3">
         <Card padding="sm">
-          <p className="text-xs text-[#64748B] font-medium">{t('sales.salesTotal')}</p>
-          <p className="text-2xl font-semibold text-[#0F172A] mt-1">{fmt(total)}</p>
+          <p className="text-xs text-[#586270] font-medium">{t('sales.salesTotal')}</p>
+          <p className="text-2xl font-semibold text-[#1C222B] mt-1">{fmt(total)}</p>
         </Card>
         <Card padding="sm">
-          <p className="text-xs text-[#64748B] font-medium">{t('sales.transactionsCount')}</p>
-          <p className="text-2xl font-semibold text-[#0F172A] mt-1">{filtered.length}</p>
+          <p className="text-xs text-[#586270] font-medium">{t('sales.transactionsCount')}</p>
+          <p className="text-2xl font-semibold text-[#1C222B] mt-1">{filtered.length}</p>
         </Card>
         <Card padding="sm">
-          <p className="text-xs text-[#64748B] font-medium">{t('sales.onCredit')}</p>
+          <p className="text-xs text-[#586270] font-medium">{t('sales.onCredit')}</p>
           <p className="text-2xl font-semibold text-[#B45309] mt-1">{fmt(credit)}</p>
         </Card>
       </div>
@@ -86,7 +86,7 @@ export default function Sales() {
       ) : (
         <Card padding="none">
           {/* Table header */}
-          <div className="hidden md:grid grid-cols-[100px_1fr_1fr_100px_90px_90px] gap-4 px-5 py-3 border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B] uppercase tracking-wider">
+          <div className="hidden md:grid grid-cols-[100px_1fr_1fr_100px_90px_90px] gap-4 px-5 py-3 border-b border-[#E2E5E9] text-xs font-semibold text-[#586270] uppercase tracking-wider">
             <span>{t('sales.time')}</span>
             <span>{t('sales.customer')}</span>
             <span>{t('sales.items')}</span>
@@ -94,27 +94,27 @@ export default function Sales() {
             <span className="text-right">{t('sales.received')}</span>
             <span className="text-right">{t('sales.status')}</span>
           </div>
-          <div className="divide-y divide-[#F1F5F9]">
+          <div className="divide-y divide-[#F2F4F6]">
             {filtered.map(sale => (
               <button
                 key={sale.id}
                 onClick={() => navigate('sale-detail', { selectedSaleId: sale.id })}
-                className="w-full hover:bg-[#F8F9FA] transition-colors text-left cursor-pointer"
+                className="w-full hover:bg-[#F6F7F9] transition-colors text-left cursor-pointer"
               >
                 {/* Desktop row */}
                 <div className="hidden md:grid grid-cols-[100px_1fr_1fr_100px_90px_90px] gap-4 px-5 py-3.5 items-center">
-                  <span className="text-sm text-[#64748B]">{fmtDate(sale.date)}</span>
+                  <span className="text-sm text-[#586270]">{fmtDate(sale.date)}</span>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-full bg-[#1E40AF] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-[#273440] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
                       {sale.customer[0]?.toUpperCase() || 'C'}
                     </div>
-                    <span className="text-sm font-medium text-[#0F172A] truncate">{sale.customer}</span>
+                    <span className="text-sm font-medium text-[#1C222B] truncate">{sale.customer}</span>
                   </div>
-                  <span className="text-sm text-[#64748B] truncate">
+                  <span className="text-sm text-[#586270] truncate">
                     {sale.items.map(i => `${i.product} × ${i.quantity}${i.unit}`).join(', ')}
                   </span>
-                  <span className="text-sm font-semibold text-[#0F172A] text-right">{fmt(sale.total)}</span>
-                  <span className="text-sm text-[#475569] text-right">{fmt(sale.received)}</span>
+                  <span className="text-sm font-semibold text-[#1C222B] text-right">{fmt(sale.total)}</span>
+                  <span className="text-sm text-[#495463] text-right">{fmt(sale.received)}</span>
                   <div className="flex justify-end">
                     <StatusBadge status={sale.status} />
                   </div>
@@ -123,21 +123,21 @@ export default function Sales() {
                 <div className="md:hidden p-4 flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-7 h-7 rounded-full bg-[#1E40AF] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
+                      <div className="w-7 h-7 rounded-full bg-[#273440] flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
                         {sale.customer[0]?.toUpperCase() || 'C'}
                       </div>
-                      <span className="text-sm font-semibold text-[#0F172A] truncate">{sale.customer}</span>
+                      <span className="text-sm font-semibold text-[#1C222B] truncate">{sale.customer}</span>
                     </div>
-                    <span className="text-sm font-bold text-[#0F172A]">{fmt(sale.total)}</span>
+                    <span className="text-sm font-bold text-[#1C222B]">{fmt(sale.total)}</span>
                   </div>
-                  <p className="text-xs text-[#64748B] truncate">
+                  <p className="text-xs text-[#586270] truncate">
                     {sale.items.length} {sale.items.length === 1 ? 'item' : 'items'} ({sale.items.map(i => `${i.quantity}${i.unit} ${i.product}`).join(', ')}) · {fmtDate(sale.date)}
                   </p>
-                  <div className="flex items-center justify-between pt-1 border-t border-[#F1F5F9] text-xs">
+                  <div className="flex items-center justify-between pt-1 border-t border-[#F2F4F6] text-xs">
                     <div className="flex items-center gap-3">
-                      <span className="text-[#64748B]">{t('sales.received')}: <strong className="text-[#15803D]">{fmt(sale.received)}</strong></span>
+                      <span className="text-[#586270]">{t('sales.received')}: <strong className="text-[#15803D]">{fmt(sale.received)}</strong></span>
                       {sale.outstanding > 0 && (
-                        <span className="text-[#64748B]">Due: <strong className="text-[#B45309]">{fmt(sale.outstanding)}</strong></span>
+                        <span className="text-[#586270]">Due: <strong className="text-[#B45309]">{fmt(sale.outstanding)}</strong></span>
                       )}
                     </div>
                     <StatusBadge status={sale.status} />

@@ -41,9 +41,9 @@ export default function Header() {
   const pageTitle = titleKey ? t(titleKey, { defaultValue: page }) : page;
 
   return (
-    <header className="h-14 flex items-center justify-between px-4 md:px-6 border-b border-[#E2E8F0] bg-white sticky top-0 z-20">
+    <header className="h-14 flex items-center justify-between px-4 md:px-6 border-b border-[#E2E5E9] bg-white sticky top-0 z-20">
       {/* Left: page title (hidden on mobile to make room for hamburger) */}
-      <h2 className="text-[15px] font-semibold text-[#0F172A] hidden md:block">{pageTitle}</h2>
+      <h2 className="text-[15px] font-semibold text-[#1C222B] hidden md:block">{pageTitle}</h2>
 
       {/* Mobile spacer for hamburger button */}
       <div className="w-12 md:hidden" aria-hidden="true" />
@@ -54,13 +54,11 @@ export default function Header() {
         <button
           onClick={() => setSearchOpen(true)}
           aria-label={t('common.search')}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-[7px] border border-[#E2E8F0] text-[#94A3B8] text-sm hover:border-[#CBD5E1] hover:text-[#475569] transition-colors"
+          className="flex items-center gap-2 px-3 py-1.5 rounded-[7px] border border-[#E2E5E9] text-[#646F7C] text-sm hover:border-[#CDD3DB] hover:text-[#495463] transition-colors"
         >
           <SearchIcon />
-          <span className="hidden sm:inline text-[#94A3B8]">{t('common.search')}</span>
-          <span className="hidden md:inline text-xs bg-[#F1F5F9] px-1.5 py-0.5 rounded text-[#94A3B8]">
-            ⌘K
-          </span>
+          <span className="hidden sm:inline text-[#646F7C]">{t('common.search')}</span>
+          <span className="hidden md:inline text-xs bg-[#F2F4F6] px-1.5 py-0.5 rounded text-[#646F7C]">⌘K</span>
         </button>
 
         {/* Language selector */}
@@ -77,7 +75,7 @@ export default function Header() {
           onClick={() => navigate('settings')}
           title={user?.fullName || user?.shopName || t('common.shopOwner')}
           aria-label={t('nav.settings')}
-          className="w-8 h-8 rounded-full bg-[#0F172A] flex items-center justify-center text-white text-xs font-semibold cursor-pointer hover:bg-[#1E293B] transition-colors flex-shrink-0"
+          className="w-8 h-8 rounded-full bg-[#1C222B] flex items-center justify-center text-white text-xs font-semibold cursor-pointer hover:bg-[#1E293B] transition-colors flex-shrink-0"
         >
           {initials}
         </button>
@@ -110,7 +108,7 @@ function NotifButton({ count }: { count: number }) {
           ))}
       </Modal>
       <button
-        className="relative w-9 h-9 flex items-center justify-center rounded-[8px] text-[#64748B] hover:bg-[#F1F5F9] transition-colors"
+        className="relative w-9 h-9 flex items-center justify-center rounded-[11px] text-[#586270] hover:bg-[#F2F4F6] transition-colors"
         onClick={() => show(true)}
         aria-label={count > 0 ? `${count} low stock alerts` : t('common.notifications')}
       >

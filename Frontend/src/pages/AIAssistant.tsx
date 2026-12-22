@@ -116,11 +116,11 @@ export default function AIAssistant() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#F8FAFC]">
+    <div className="flex flex-col h-full bg-[#F6F7F9]">
       {/* Top Bar / Header */}
-      <div className="border-b border-[#E2E8F0] bg-white px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="border-b border-[#E2E5E9] bg-white px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[#0F172A] flex items-center justify-center text-white">
+          <div className="w-10 h-10 rounded-lg bg-[#1C222B] flex items-center justify-center text-white">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
               <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
@@ -129,18 +129,18 @@ export default function AIAssistant() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-[#0F172A]">DukaanSaathi</h1>
-              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#E7FAF4] text-[#00786C] border border-[#ACE4D6]">
+              <h1 className="text-xl font-bold text-[#1C222B]">DukaanSaathi</h1>
+              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#FFF0DC] text-[#99502D] border border-[#F1D2AC]">
                 Voice Operating Assistant
               </span>
             </div>
-            <p className="text-xs text-[#64748B]">Your shop, just talk &bull; Multilingual real-time voice &amp; sales billing</p>
+            <p className="text-xs text-[#586270]">Your shop, just talk &bull; Multilingual real-time voice &amp; sales billing</p>
           </div>
         </div>
 
         {/* State Indicator Badge */}
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-[#F1F5F9] text-xs">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-[#E2E5E9] bg-[#F2F4F6] text-xs">
             <span
               className={`w-2 h-2 rounded-full ${
                 state === 'LISTENING'
@@ -153,10 +153,10 @@ export default function AIAssistant() {
                   ? 'bg-[#F97316]'
                   : state === 'READY'
                   ? 'bg-[#10B981]'
-                  : 'bg-[#94A3B8]'
+                  : 'bg-[#646F7C]'
               }`}
             />
-            <span className="font-medium text-[#334155]">
+            <span className="font-medium text-[#343D47]">
               {state === 'LISTENING' && 'Listening to you...'}
               {state === 'SPEAKING' && 'DukaanSaathi Speaking'}
               {state === 'PROCESSING' && 'Checking shop records...'}
@@ -172,7 +172,7 @@ export default function AIAssistant() {
           {state === 'DISCONNECTED' && (
             <button
               onClick={connect}
-              className="text-xs font-semibold px-3 py-1.5 rounded bg-[#0F172A] text-white hover:bg-[#1E293B]"
+              className="text-xs font-semibold px-3 py-1.5 rounded bg-[#1C222B] text-white hover:bg-[#1E293B]"
             >
               Reconnect
             </button>
@@ -191,8 +191,8 @@ export default function AIAssistant() {
               onClick={() => setSelectedLanguage(lang.code)}
               className={`text-xs px-2.5 py-1 rounded font-medium transition-colors ${
                 selectedLanguage === lang.code
-                  ? 'bg-[#0F172A] text-white'
-                  : 'bg-transparent text-[#475569] hover:bg-[#F1F5F9]'
+                  ? 'bg-[#1C222B] text-white'
+                  : 'bg-transparent text-[#495463] hover:bg-[#F2F4F6]'
               }`}
             >
               {lang.nativeLabel}
@@ -201,20 +201,31 @@ export default function AIAssistant() {
         </div>
 
         {/* Central Voice Command Panel */}
-        <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 flex flex-col items-center justify-center text-center">
-          <p className="text-xs uppercase tracking-wider text-[#64748B] font-semibold mb-3">
+        <div className="bg-white rounded-xl border border-[#E2E5E9] shadow-sm p-6 flex flex-col items-center justify-center text-center">
+          <p className="text-xs uppercase tracking-wider text-[#586270] font-semibold mb-3">
             Natural Voice Command
           </p>
-          <p className="text-base text-[#0F172A] max-w-lg font-medium mb-6">
+          <p className="text-base text-[#1C222B] max-w-lg font-medium mb-6">
             Say what you sold or ask about your shop naturally in your own language.
             <br />
-            <span className="text-xs text-[#64748B] font-normal">
+            <span className="text-xs text-[#586270] font-normal">
               Example: &ldquo;Ramesh ki 1 kg rice ammanu&rdquo; or &ldquo;How much rice is left?&rdquo;
             </span>
           </p>
 
-          <div className="voice-core" data-success={Boolean(saleSuccessMessage)} data-state={pendingSale?'CONFIRMATION_REQUIRED':errorMessage?'ERROR':state}>
-            <button className="orb" disabled={!!pendingSale||state==='PROCESSING'||state==='CONNECTING'} onClick={handleMicClick} aria-label={state==='LISTENING'?'Stop listening':state==='SPEAKING'?'Interrupt playback':'Start speaking'}>
+          {/* Clean Mic Button (Restrained Kirana Aesthetic, No Purple AI Orbs) */}
+          <div className="relative flex items-center justify-center mb-4">
+            <button
+              onClick={handleMicClick} disabled={!!pendingSale || state === 'PROCESSING' || state === 'CONNECTING'}
+              aria-label={state === 'LISTENING' ? 'Stop listening' : 'Start speaking'}
+              className={`w-20 h-20 rounded-full flex items-center justify-center transition-all ${
+                state === 'LISTENING'
+                  ? 'bg-[#EF4444] text-white shadow-lg ring-4 ring-red-100 scale-105'
+                  : state === 'SPEAKING'
+                  ? 'bg-[#3B82F6] text-white ring-4 ring-blue-100'
+                  : 'bg-[#1C222B] text-white hover:bg-[#1E293B] shadow-sm'
+              }`}
+            >
               {state === 'LISTENING' ? (
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <rect x="6" y="6" width="12" height="12" rx="2" fill="white" />
@@ -234,7 +245,7 @@ export default function AIAssistant() {
             </button>
           </div><canvas ref={wave} width="240" height="36" aria-hidden/>
 
-          <p className="text-xs font-semibold text-[#334155]">
+          <p className="text-xs font-semibold text-[#343D47]">
             {state === 'LISTENING' && 'Tap to stop & process'}
             {state === 'SPEAKING' && 'Assistant speaking • Tap to interrupt'}
             {state === 'PROCESSING' && 'Checking database records...'}
@@ -243,9 +254,9 @@ export default function AIAssistant() {
 
           {/* Active Transcript */}
           {transcript && (
-            <div className="mt-4 w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3 text-left">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">You said:</span>
-              <p className="text-sm font-semibold text-[#0F172A] mt-0.5">&ldquo;{transcript}&rdquo;</p>
+            <div className="mt-4 w-full bg-[#F6F7F9] border border-[#E2E5E9] rounded-lg p-3 text-left">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#586270]">You said:</span>
+              <p className="text-sm font-semibold text-[#1C222B] mt-0.5">&ldquo;{transcript}&rdquo;</p>
             </div>
           )}
 
@@ -273,12 +284,12 @@ export default function AIAssistant() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div>
-                <span className="text-[#64748B] block">Customer</span>
-                <span className="text-sm font-bold text-[#0F172A]">{pendingSale.customerName}</span>
+                <span className="text-[#586270] block">Customer</span>
+                <span className="text-sm font-bold text-[#1C222B]">{pendingSale.customerName}</span>
               </div>
               <div>
-                <span className="text-[#64748B] block">Payment Mode &amp; Verification</span>
-                <span className="text-sm font-semibold text-[#0F172A]">
+                <span className="text-[#586270] block">Payment Mode &amp; Verification</span>
+                <span className="text-sm font-semibold text-[#1C222B]">
                   {pendingSale.paymentMode} ({pendingSale.verificationStatus})
                 </span>
                 {pendingSale.verificationNotes && (
@@ -288,9 +299,9 @@ export default function AIAssistant() {
             </div>
 
             {/* Line Items Table */}
-            <div className="overflow-x-auto border border-[#E2E8F0] rounded-lg">
+            <div className="overflow-x-auto border border-[#E2E5E9] rounded-lg">
               <table className="w-full text-xs text-left">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
+                <thead className="bg-[#F6F7F9] border-b border-[#E2E5E9] text-[#586270]">
                   <tr>
                     <th className="px-3 py-2">Item</th>
                     <th className="px-3 py-2 text-right">Quantity</th>
@@ -298,7 +309,7 @@ export default function AIAssistant() {
                     <th className="px-3 py-2 text-right">Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#E2E5E9]">
                   {pendingSale.items.map((item, idx) => (
                     <tr key={idx} className="hover:bg-[#F8FAFC]">
                       <td className="px-3 py-2 font-medium text-[#0F172A]">{item.productName}<br/>Stock · {item.availableStock??"Unavailable"} {item.unit}</td>
@@ -326,13 +337,13 @@ export default function AIAssistant() {
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 onClick={() => cancelSale(pendingSale.draftId)}
-                className="text-xs font-semibold px-4 py-2 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F1F5F9]"
+                className="text-xs font-semibold px-4 py-2 rounded-lg border border-[#CDD3DB] text-[#495463] hover:bg-[#F2F4F6]"
               >
                 Cancel
               </button>
               <button
                 onClick={() => navigate('sales')}
-                className="text-xs font-semibold px-4 py-2 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F1F5F9]"
+                className="text-xs font-semibold px-4 py-2 rounded-lg border border-[#CDD3DB] text-[#495463] hover:bg-[#F2F4F6]"
               >
                 Edit in Sales
               </button>
@@ -382,7 +393,7 @@ export default function AIAssistant() {
 
         {/* Suggested Spoken Phrases Chips */}
         <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B] block mb-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#586270] block mb-2">
             Try speaking or tapping these shop queries:
           </span>
           <div className="flex flex-wrap gap-2">
@@ -390,7 +401,7 @@ export default function AIAssistant() {
               <button
                 key={idx}
                 onClick={() => handlePromptClick(p.query)}
-                className="text-xs text-left px-3.5 py-2 rounded-lg bg-white border border-[#E2E8F0] hover:border-[#94A3B8] text-[#334155] hover:bg-[#F8FAFC] transition shadow-xs flex items-center gap-2"
+                className="text-xs text-left px-3.5 py-2 rounded-lg bg-white border border-[#E2E5E9] hover:border-[#646F7C] text-[#343D47] hover:bg-[#F6F7F9] transition shadow-xs flex items-center gap-2"
               >
                 <span>&ldquo;{p.label}&rdquo;</span>
               </button>
@@ -400,13 +411,13 @@ export default function AIAssistant() {
 
         {/* Shop Specific Vocabulary Tags */}
         {shopVocabulary.length > 0 && (
-          <div className="bg-white p-3 rounded-lg border border-[#E2E8F0] text-xs">
-            <span className="text-[#64748B] font-semibold block mb-1.5">
+          <div className="bg-white p-3 rounded-lg border border-[#E2E5E9] text-xs">
+            <span className="text-[#586270] font-semibold block mb-1.5">
               Live Shop Vocabulary (Grounded in Database):
             </span>
             <div className="flex flex-wrap gap-1.5">
               {shopVocabulary.slice(0, 15).map((term, i) => (
-                <span key={i} className="px-2 py-0.5 bg-[#F1F5F9] rounded text-[11px] text-[#475569]">
+                <span key={i} className="px-2 py-0.5 bg-[#F2F4F6] rounded text-[11px] text-[#495463]">
                   {term}
                 </span>
               ))}
@@ -418,19 +429,19 @@ export default function AIAssistant() {
       </div>
 
       {/* Bottom Text Fallback Input */}
-      <div className="border-t border-[#E2E8F0] bg-white px-4 md:px-8 py-3">
+      <div className="border-t border-[#E2E5E9] bg-white px-4 md:px-8 py-3">
         <form onSubmit={handleSendText} className="max-w-4xl mx-auto flex items-center gap-2">
           <input
             type="text"
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             placeholder="Type your request or speak above (e.g., 'Ramesh ki 1 kg rice ammanu')..."
-            className="flex-1 text-sm px-4 py-2.5 rounded-lg border border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#0F172A]"
+            className="flex-1 text-sm px-4 py-2.5 rounded-lg border border-[#CDD3DB] focus:outline-none focus:ring-2 focus:ring-[#1C222B]"
           />
           <button
             type="submit"
             disabled={!textInput.trim()}
-            className="px-5 py-2.5 text-xs font-semibold rounded-lg bg-[#0F172A] text-white hover:bg-[#1E293B] disabled:opacity-50"
+            className="px-5 py-2.5 text-xs font-semibold rounded-lg bg-[#1C222B] text-white hover:bg-[#1E293B] disabled:opacity-50"
           >
             Send
           </button>

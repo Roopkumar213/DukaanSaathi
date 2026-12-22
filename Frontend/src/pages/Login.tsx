@@ -40,11 +40,20 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
   };
 
   return (
-    <div className="access">
-      <header><h1>Welcome back</h1><p>Sign in to your DukaanSaathi account.</p></header>
+    <div className="shop-entry">
+      <div className="shop-window" aria-hidden="true"><img src="/kirana.svg" alt="" /></div>
+      <div className="w-full max-w-[400px] bg-white rounded-[16px] border border-[#E2E5E9] p-8 flex flex-col gap-6">
+        {/* Brand header */}
+        <div className="flex flex-col items-center text-center">
+          <div className="w-10 h-10 rounded-[11px] bg-[#273440] flex items-center justify-center text-white font-bold text-sm mb-3">
+            DukaanSaathi
+          </div>
+          <h1>Welcome back</h1>
+          <p>Sign in to your shop.</p>
+        </div>
 
         {error && (
-          <div role="alert" className="p-3 bg-[#FEE2E2] border border-[#FCA5A5] rounded-[8px] text-xs text-[#DC2626]">
+          <div role="alert" className="p-3 bg-[#FEE2E2] border border-[#FCA5A5] rounded-[11px] text-xs text-[#DC2626]">
             {error}
           </div>
         )}
@@ -59,7 +68,7 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
             <button
               type="button"
               onClick={handleFillDemo}
-              className="w-full py-2.5 px-4 text-xs font-semibold text-[#00786C] bg-[#E7FAF4] border border-[#ACE4D6] rounded-[8px] hover:bg-[#DBEAFE] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 px-4 text-xs font-semibold text-[#273440] bg-[#EFF3F6] border border-[#D4DCE3] rounded-[11px] hover:bg-[#E4E9EF] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
             >
               <Play size={16}/> Fill demo credentials
             </button>
@@ -67,22 +76,23 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
         </form>
 
         {/* Footer */}
-        <div className="text-center text-xs text-[#64748B] border-t border-[#F1F5F9] pt-4">
-          New to DukaanSaathi?{' '}
+        <div className="text-center text-xs text-[#586270] border-t border-[#F2F4F6] pt-4">
+          New retailer?{' '}
           <button
             type="button"
             onClick={onSwitchToRegister}
-            className="text-[#00786C] font-semibold hover:text-[#005F56] hover:underline cursor-pointer"
+            className="text-[#273440] font-semibold hover:text-[#151C23] hover:underline cursor-pointer"
           >
             Register your shop
           </button>
         </div>
 
-        <div className="flex items-center justify-center gap-3 text-[11px] text-[#94A3B8]">
-          <Link to="/terms-of-service" className="hover:text-[#0F172A] underline">Terms of Service</Link>
+        <div className="flex items-center justify-center gap-3 text-[11px] text-[#646F7C]">
+          <Link to="/terms-of-service" className="hover:text-[#1C222B] underline">Terms of Service</Link>
           <span>&bull;</span>
-          <Link to="/privacy-policy" className="hover:text-[#0F172A] underline">Privacy Policy</Link>
+          <Link to="/privacy-policy" className="hover:text-[#1C222B] underline">Privacy Policy</Link>
         </div>
     </div>
+            </div>
   );
 }
