@@ -46,6 +46,7 @@ public class GeminiAIService implements AIService {
         String prompt = "You are DukaanAI, a Kirana Store assistant in India. "
                 + "Parse the following natural language sale text (which may be in Hindi, Hinglish, Telugu, or English) into strict JSON:\n"
                 + "\"" + text.replace("\"", "\\\"") + "\"\n\n"
+                + "Use null for every unknown field. Never infer payment, prices, quantities or units. Use [] for missing items. "
                 + "Return JSON with schema:\n"
                 + "{\n"
                 + "  \"customerName\": \"string\",\n"
@@ -62,21 +63,21 @@ public class GeminiAIService implements AIService {
             String cleanJson = cleanJson(jsonResponse);
             JsonNode root = objectMapper.readTree(cleanJson);
 
-            String customerName = root.path("customerName").asText("Walk-in");
-            BigDecimal totalAmount = new BigDecimal(root.path("totalAmount").asText("0"));
-            BigDecimal amountPaid = new BigDecimal(root.path("amountPaid").asText("0"));
-            BigDecimal amountCredit = new BigDecimal(root.path("amountCredit").asText("0"));
-            String paymentMode = root.path("paymentMode").asText("CASH").toUpperCase();
+            String customerName = root.path("customerName").asText(null);
+            BigDecimal totalAmount = root.path("totalAmount").decimalValue();
+            if (!root.path("totalAmount").isNumber()) totalAmount = null;
+            BigDecimal amountPaid = root.path("amountPaid").isNumber() ? root.get("amountPaid").decimalValue() : null;
+            BigDecimal amountCredit = totalAmount == null || amountPaid == null ? null : totalAmount.subtract(amountPaid);
+            String paymentMode = root.path("paymentMode").asText("").toUpperCase(java.util.Locale.ROOT);
 
             List<ParsedSaleItem> items = new ArrayList<>();
             JsonNode itemsNode = root.path("items");
             if (itemsNode.isArray()) {
                 for (JsonNode it : itemsNode) {
                     items.add(ParsedSaleItem.builder()
-                            .name(it.path("name").asText("Item"))
-                            .quantity(new BigDecimal(it.path("quantity").asText("1")))
-                            .unit(it.path("unit").asText("kg"))
-                            .estimatedPrice(new BigDecimal(it.path("estimatedPrice").asText("0")))
+                            .name(it.path("name").asText(""))
+                            .quantity(it.path("quantity").isNumber() ? it.get("quantity").decimalValue() : null)
+                            .unit(it.path("unit").asText(""))
                             .build());
                 }
             }
@@ -88,7 +89,6 @@ public class GeminiAIService implements AIService {
                     .amountPaid(amountPaid)
                     .amountCredit(amountCredit)
                     .paymentMode(paymentMode)
-                    .confidenceScore(0.98)
                     .rawText(text)
                     .build();
 
