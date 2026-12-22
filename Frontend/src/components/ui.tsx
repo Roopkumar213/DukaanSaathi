@@ -1,4 +1,4 @@
-import { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef, useState } from 'react';
+import { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef, useState,useEffect,useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, LangCode } from '../i18n/i18n';
 
@@ -14,7 +14,7 @@ export function Button({ variant = 'primary', size = 'md', loading, children, cl
   const base = 'inline-flex items-center justify-center gap-2 font-medium rounded-[8px] transition-all duration-150 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]';
   const sizes = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2 text-sm', lg: 'px-5 py-2.5 text-[15px]' };
   const variants = {
-    primary:   'bg-[#1E40AF] text-white hover:bg-[#1D4ED8] active:bg-[#1e3a8a]',
+    primary:   'bg-[#00786C] text-white hover:bg-[#005F56] active:bg-[#064C46]',
     secondary: 'bg-white text-[#374151] border border-[#E5E7EB] hover:bg-[#F9FAFB] active:bg-[#F3F4F6]',
     ghost:     'text-[#374151] hover:bg-[#F3F4F6] active:bg-[#E5E7EB]',
     danger:    'bg-[#DC2626] text-white hover:bg-[#B91C1C] active:bg-[#991B1B]',
@@ -29,7 +29,7 @@ export function Button({ variant = 'primary', size = 'md', loading, children, cl
 }
 
 // ── Spinner ─────────────────────────────────────────────────────────────────
-export function Spinner({ size = 18, color = '#1E40AF' }: { size?: number; color?: string }) {
+export function Spinner({ size = 18, color = '#00786C' }: { size?: number; color?: string }) {
   return (
     <svg
       width={size}
@@ -58,7 +58,7 @@ export function Badge({ variant = 'default', children, className = '' }: BadgePr
     success: 'bg-[#DCFCE7] text-[#15803D]',
     warning: 'bg-[#FEF3C7] text-[#B45309]',
     error:   'bg-[#FEE2E2] text-[#B91C1C]',
-    info:    'bg-[#EFF6FF] text-[#1E40AF]',
+    info:    'bg-[#E7FAF4] text-[#00786C]',
     outline: 'border border-[#E5E7EB] text-[#6B7280]',
   };
   return (
@@ -89,7 +89,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 placeholder-[#94A3B8] transition-colors
-              focus:outline-none focus:border-[#1E40AF] focus:ring-2 focus:ring-[#EFF6FF]
+              focus:outline-none focus:border-[#00786C] focus:ring-2 focus:ring-[#E7FAF4]
               disabled:bg-[#F8F9FA] disabled:text-[#94A3B8] disabled:cursor-not-allowed
               ${error ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#FEE2E2]' : ''}
               ${prefix ? 'pl-8' : ''}
@@ -121,7 +121,7 @@ export function Select({ label, error, className = '', children, id, ...props }:
       <select
         id={selectId}
         className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 appearance-none cursor-pointer
-          focus:outline-none focus:border-[#1E40AF] focus:ring-2 focus:ring-[#EFF6FF]
+          focus:outline-none focus:border-[#00786C] focus:ring-2 focus:ring-[#E7FAF4]
           ${error ? 'border-[#DC2626]' : ''}
           ${className}`}
         {...props}
@@ -147,7 +147,7 @@ export function Textarea({ label, error, className = '', id, ...props }: Textare
       <textarea
         id={textareaId}
         className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 placeholder-[#94A3B8] resize-none
-          focus:outline-none focus:border-[#1E40AF] focus:ring-2 focus:ring-[#EFF6FF]
+          focus:outline-none focus:border-[#00786C] focus:ring-2 focus:ring-[#E7FAF4]
           ${error ? 'border-[#DC2626]' : ''}
           ${className}`}
         {...props}
@@ -169,8 +169,11 @@ export function Card({ children, className = '', onClick, padding = 'md' }: Card
   const paddings = { none: '', sm: 'p-4', md: 'p-5', lg: 'p-6' };
   return (
     <div
-      className={`bg-white border border-[#E2E8F0] rounded-[12px] ${paddings[padding]} ${onClick ? 'cursor-pointer hover:border-[#BFDBFE] hover:shadow-sm transition-all duration-150' : ''} ${className}`}
+      className={`bg-white border border-[#E2E8F0] rounded-[12px] ${paddings[padding]} ${onClick ? 'cursor-pointer hover:border-[#ACE4D6] hover:shadow-sm transition-all duration-150' : ''} ${className}`}
       onClick={onClick}
+      role={onClick?'button':undefined}
+      tabIndex={onClick?0:undefined}
+      onKeyDown={e=>{if(onClick&&(e.key==='Enter'||e.key===' ')){e.preventDefault();onClick()}}}
     >
       {children}
     </div>
@@ -189,7 +192,7 @@ interface KPICardProps {
 
 export function KPICard({ label, value, sub, icon, accent = 'default', onClick }: KPICardProps) {
   const accents = {
-    default: { icon: 'bg-[#EFF6FF] text-[#1E40AF]', value: 'text-[#0F172A]' },
+    default: { icon: 'bg-[#E7FAF4] text-[#00786C]', value: 'text-[#0F172A]' },
     success: { icon: 'bg-[#DCFCE7] text-[#16A34A]', value: 'text-[#15803D]' },
     warning: { icon: 'bg-[#FEF3C7] text-[#D97706]', value: 'text-[#B45309]' },
     error:   { icon: 'bg-[#FEE2E2] text-[#DC2626]', value: 'text-[#B91C1C]' },
@@ -218,11 +221,16 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, children, width = 'md' }: ModalProps) {
+  const ref=useRef<HTMLDialogElement>(null)
+  useEffect(()=>{
+   const node=ref.current
+   if(open)node?.showModal()
+   return ()=>node?.close()
+  },[open])
   if (!open) return null;
   const widths = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-black/25 animate-fade-in" />
+    <dialog ref={ref} aria-label={title||"Dialog"} className={`w-[94%] rounded-xl ${widths[width]}`} onCancel={onClose} onClick={onClose}>
       <div
         className={`relative bg-white rounded-[14px] w-full ${widths[width]} shadow-lg animate-slide-up`}
         onClick={e => e.stopPropagation()}
@@ -243,7 +251,7 @@ export function Modal({ open, onClose, title, children, width = 'md' }: ModalPro
         )}
         <div className="p-5">{children}</div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -268,7 +276,7 @@ export function Tabs({ tabs, active, onChange }: TabsProps) {
         >
           {t.label}
           {t.count != null && (
-            <span className={`text-xs px-1.5 py-0.5 rounded-full ${active === t.id ? 'bg-[#EFF6FF] text-[#1E40AF]' : 'bg-[#E2E8F0] text-[#94A3B8]'}`}>
+            <span className={`text-xs px-1.5 py-0.5 rounded-full ${active === t.id ? 'bg-[#E7FAF4] text-[#00786C]' : 'bg-[#E2E8F0] text-[#94A3B8]'}`}>
               {t.count}
             </span>
           )}
@@ -319,7 +327,7 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
 export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
   const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
   // Use blue-slate tones rather than random vivid colors
-  const colors = ['bg-[#1E40AF]', 'bg-[#1D4ED8]', 'bg-[#15803D]', 'bg-[#B45309]', 'bg-[#B91C1C]', 'bg-[#0369A1]'];
+  const colors = ['bg-[#00786C]', 'bg-[#005F56]', 'bg-[#15803D]', 'bg-[#B45309]', 'bg-[#B91C1C]', 'bg-[#0369A1]'];
   const color = colors[name.charCodeAt(0) % colors.length];
   const sizes = { sm: 'w-7 h-7 text-xs', md: 'w-9 h-9 text-sm', lg: 'w-11 h-11 text-base' };
   return (
@@ -404,7 +412,7 @@ export function EditableField({ label, value, onChange, type = 'text' }: Editabl
           autoFocus
           onChange={e => onChange(e.target.value)}
           onBlur={() => setEditing(false)}
-          className="flex-1 text-sm text-right text-[#0F172A] bg-transparent border-b border-[#1E40AF] outline-none py-0.5"
+          className="flex-1 text-sm text-right text-[#0F172A] bg-transparent border-b border-[#00786C] outline-none py-0.5"
         />
       ) : (
         <div className="flex items-center gap-2 flex-1 justify-end">
@@ -412,7 +420,7 @@ export function EditableField({ label, value, onChange, type = 'text' }: Editabl
           <button
             onClick={() => setEditing(true)}
             aria-label={`Edit ${label}`}
-            className="text-[#94A3B8] hover:text-[#1E40AF] transition-colors cursor-pointer"
+            className="text-[#94A3B8] hover:text-[#00786C] transition-colors cursor-pointer"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path d="M8.5 1.5l2 2L4 10H2V8l6.5-6.5z" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -469,7 +477,7 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
                 onClick={() => handleSelect(lang.code as LangCode)}
                 className={`w-full flex items-center justify-between px-3 py-2.5 text-sm cursor-pointer transition-colors text-left
                   ${lang.code === current.code
-                    ? 'bg-[#EFF6FF] text-[#1E40AF] font-medium'
+                    ? 'bg-[#E7FAF4] text-[#00786C] font-medium'
                     : 'text-[#374151] hover:bg-[#F8F9FA]'
                   }`}
               >

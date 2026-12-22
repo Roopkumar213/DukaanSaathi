@@ -50,7 +50,11 @@ public class VoiceBusinessToolsTest {
     @Autowired
     private CustomerRepository customerRepository;
 
+    @Autowired
+    private com.dukaanai.backend.repository.SaleRepository saleRepository;
+
     private Shop testShop;
+    private Shop otherShop;
     private User testUser;
     private ProductDto riceProduct;
 
@@ -66,6 +70,12 @@ public class VoiceBusinessToolsTest {
                 .name("Saathi Kirana Store")
                 .owner(testUser)
                 .address("Hyderabad, Telangana")
+                .build());
+
+        otherShop = shopRepository.save(Shop.builder()
+                .name("Other Kirana Store")
+                .owner(testUser)
+                .address("Warangal, Telangana")
                 .build());
 
         // Create test fixture: Rice 25 kg @ ₹170/kg
@@ -186,5 +196,71 @@ public class VoiceBusinessToolsTest {
         // Verify inventory decremented: 25 - 2 = 23 kg
         ProductDto updatedRice = inventoryService.getProductById(testShop.getId(), riceProduct.getId());
         assertEquals(0, new BigDecimal("23.00").compareTo(updatedRice.getQuantity()), "Inventory must be decremented from 25 to 23 kg");
+    }
+
+    @Test
+    @DisplayName("Duplicate finalization is rejected and cross-shop draft access is blocked")
+    void testDuplicateFinalizationAndShopIsolation() {
+        List<Map<String, Object>> items = new ArrayList<>();
+        Map<String, Object> riceItem = new HashMap<>();
+        riceItem.put("name", "Rice");
+        riceItem.put("quantity", 1);
+        riceItem.put("unit", "kg");
+        items.add(riceItem);
+
+        ToolExecutionResult calc = voiceBusinessTools.calculateSale(
+                testShop.getId(), "Ramesh", items, "CASH", new BigDecimal("170"), "1 kg rice");
+        assertTrue(calc.isSuccess());
+        assertEquals(0, saleRepository.findByShopIdOrderByCreatedAtDesc(testShop.getId()).size(),
+                "calculateSale must not commit a sale");
+
+        @SuppressWarnings("unchecked")
+        String draftId = (String) ((Map<String, Object>) calc.getData()).get("draftId");
+
+        // Another shop cannot finalize testShop's draft, nor delete it
+        ToolExecutionResult crossShopAttempt = voiceBusinessTools.finalizeSale(otherShop.getId(), testUser.getId(), draftId);
+        assertFalse(crossShopAttempt.isSuccess());
+        assertEquals("DRAFT_NOT_FOUND", crossShopAttempt.getErrorCode());
+
+        // Authentic shop finalizes once successfully
+        ToolExecutionResult firstFinalize = voiceBusinessTools.finalizeSale(testShop.getId(), testUser.getId(), draftId);
+        assertTrue(firstFinalize.isSuccess());
+        assertEquals(1, saleRepository.findByShopIdOrderByCreatedAtDesc(testShop.getId()).size());
+
+        // Second finalization of same draftId must fail with ALREADY_FINALIZED
+        ToolExecutionResult duplicateAttempt = voiceBusinessTools.finalizeSale(testShop.getId(), testUser.getId(), draftId);
+        assertFalse(duplicateAttempt.isSuccess());
+        assertEquals("ALREADY_FINALIZED", duplicateAttempt.getErrorCode());
+        assertEquals(1, saleRepository.findByShopIdOrderByCreatedAtDesc(testShop.getId()).size(),
+                "Duplicate finalization must not create a second sale");
+    }
+
+    @Test
+    @DisplayName("Cancelled draft cannot be finalized and period-aware querySalesSummary works")
+    void testCancelDraftAndSalesSummaryPeriods() {
+        List<Map<String, Object>> items = List.of(Map.of("name", "Rice", "quantity", 1, "unit", "kg"));
+        ToolExecutionResult calc = voiceBusinessTools.calculateSale(
+                testShop.getId(), "Suresh", items, "CASH", new BigDecimal("170"), "1 kg rice");
+        assertTrue(calc.isSuccess());
+        @SuppressWarnings("unchecked")
+        String draftId = (String) ((Map<String, Object>) calc.getData()).get("draftId");
+
+        ToolExecutionResult cancelled = voiceBusinessTools.cancelSaleDraft(testShop.getId(), draftId);
+        assertTrue(cancelled.isSuccess());
+
+        ToolExecutionResult afterCancel = voiceBusinessTools.finalizeSale(testShop.getId(), testUser.getId(), draftId);
+        assertFalse(afterCancel.isSuccess());
+        assertEquals("DRAFT_CANCELLED", afterCancel.getErrorCode());
+
+        ToolExecutionResult weekSummary = voiceBusinessTools.querySalesSummary(testShop.getId(), "week");
+        assertTrue(weekSummary.isSuccess());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> weekData = (Map<String, Object>) weekSummary.getData();
+        assertEquals("week", weekData.get("period"));
+        assertEquals(0L, weekData.get("transactionCount"));
+
+        ToolExecutionResult badPeriod = voiceBusinessTools.querySalesSummary(testShop.getId(), "decade");
+        assertFalse(badPeriod.isSuccess());
+        assertEquals("INVALID_PERIOD", badPeriod.getErrorCode());
     }
 }

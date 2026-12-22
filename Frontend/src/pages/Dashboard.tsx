@@ -1,3 +1,4 @@
+import Reports from "./Reports"
 import React, { useState } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { Button, Card, KPICard, Badge, StatusBadge, Modal, EditableField, Spinner, Avatar } from '../components/ui';
@@ -13,7 +14,7 @@ function getGreeting(t: (key: string) => string): string {
 }
 
 export default function Dashboard() {
-  const { sales, products, customers, navigate, addSale, showToast } = useApp();
+  const { sales, products, customers, navigate, addSale, showToast,dataError,loadingData } = useApp();
   const { user } = useAuth();
   const { t } = useTranslation();
   const [voiceModal, setVoiceModal] = useState(false);
@@ -55,11 +56,13 @@ export default function Dashboard() {
         return showToast('error', 'Quick sale supports one product at a time. Enter each separately.');
       }
       const item = parsed.items?.[0];
+      const catalogue = products.find(p => p.name.toLowerCase() === item?.name?.trim().toLowerCase());
       setCustomerName(parsed.customerName ?? '');
       setProductName(item?.name ?? '');
       setQuantity(String(item?.quantity ?? ''));
       setUnit(item?.unit ?? '');
-      setTotalAmount(String(parsed.totalAmount ?? ''));
+      setTotalAmount(catalogue && item?.quantity && item.unit?.toLowerCase() === catalogue.unit.toLowerCase()
+        ? (item.quantity * catalogue.price).toFixed(2) : String(parsed.totalAmount ?? ''));
       setReceivedAmount(String(parsed.amountPaid ?? ''));
       setPaymentMode(parsed.paymentMode === 'UPI' ? 'upi' : parsed.paymentMode === 'CASH' ? 'cash' : '');
       setVoiceState('review');
@@ -82,8 +85,11 @@ export default function Dashboard() {
         !receivedAmount.trim() || recNum < 0 || recNum > totalNum || (!paymentMode && recNum > 0)) {
       return showToast('error', 'Check quantity, total, amount received and payment mode. Enter 0 for full credit.');
     }
+    if (qtyNum > match.quantity || totalNum !== Number((qtyNum * match.price).toFixed(2))) {
+      return showToast('error', 'Check available stock and the catalogue total.');
+    }
     const outstandingNum = totalNum - recNum;
-    const unitPrice = totalNum / qtyNum;
+    const unitPrice = match.price;
     setConfirming(true);
     try {
 
@@ -91,6 +97,7 @@ export default function Dashboard() {
         customer: customerName.trim(),
         items: [{
           product: match.name,
+          productId: match.id,
           quantity: qtyNum,
           unit: match.unit,
           price: unitPrice,
@@ -125,11 +132,12 @@ export default function Dashboard() {
   return (
     <div className="max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
       {/* Header: time-of-day greeting */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="overview-banner flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-[#0F172A] tracking-tight">
             {getGreeting(t)}{user?.shopName ? `, ${user.shopName}` : ''}
           </h1>
+          <small>{today.toLocaleDateString(undefined,{dateStyle:"full"})} · {products.length} products</small>
           <p className="text-sm text-[#64748B] mt-0.5">{t('dashboard.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -197,24 +205,32 @@ export default function Dashboard() {
         />
       </div>
 
+      {!loadingData&&!dataError&&!products.length&&<section className="panel flex items-center gap-4 flex-wrap">
+<img width="90" height="90" alt="" src="/basket.webp"/>
+<div className="flex-1"><h2>Set up your catalogue</h2><p className="text-sm">Choose your language in Settings, then add your first product or scan a stock list.</p></div>
+<Button onClick={()=>navigate('add-product')}>Add product</Button><Button variant="secondary" onClick={()=>navigate('inventory',{action:'scan'})}>Scan stock list</Button>
+</section>}
       {/* Quick Actions Strip */}
+
       <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs uppercase font-semibold text-[#64748B] tracking-wider">{t('dashboard.quickActions')}</span>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="secondary" onClick={() => navigate('sales')}>
+          <Button size="sm" variant="secondary" onClick={() => navigate('sales',{action:'bill'})}>
             {t('dashboard.recordSale')}
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => navigate('inventory')}>
+          <Button size="sm" variant="secondary" onClick={() => navigate('add-product')}>
             {t('dashboard.addProduct')}
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => navigate('payments')}>
+          <Button size="sm" variant="secondary" onClick={() => navigate('payments',{action:'payment'})}>
             {t('dashboard.recordPayment')}
           </Button>
+          <Button size="sm" variant="secondary" onClick={()=>navigate('khata',{action:'customer'})}>Add customer</Button>
+          <Button size="sm" variant="secondary" onClick={()=>navigate('inventory',{action:'scan'})}>Scan stock list</Button>
           <Button size="sm" variant="secondary" onClick={() => navigate('ai-assistant')}>
             {t('dashboard.askAI')}
           </Button>
         </div>
-      </div>
+      </div><Reports compact/>
 
       {/* Main Grid: Recent Sales & Low Stock */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -225,7 +241,7 @@ export default function Dashboard() {
               <h3 className="text-sm font-semibold text-[#0F172A]">{t('dashboard.recentSales')}</h3>
               <button
                 onClick={() => navigate('sales')}
-                className="text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+                className="text-xs font-semibold text-[#00786C] hover:text-[#005F56] transition-colors cursor-pointer"
               >
                 {t('dashboard.viewAllSales')}
               </button>
@@ -281,7 +297,7 @@ export default function Dashboard() {
               <h3 className="text-sm font-semibold text-[#0F172A]">{t('dashboard.inventoryAlerts')}</h3>
               <button
                 onClick={() => navigate('inventory')}
-                className="text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+                className="text-xs font-semibold text-[#00786C] hover:text-[#005F56] transition-colors cursor-pointer"
               >
                 {t('dashboard.manageStock')}
               </button>
@@ -327,7 +343,7 @@ export default function Dashboard() {
             <h3 className="text-sm font-semibold text-[#0F172A]">{t('dashboard.recentKhata')}</h3>
             <button
               onClick={() => navigate('khata')}
-              className="text-xs font-semibold text-[#1E40AF] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[#00786C] hover:text-[#005F56] transition-colors cursor-pointer"
             >
               {t('dashboard.viewAllKhata')}
             </button>
@@ -370,7 +386,7 @@ export default function Dashboard() {
                 value={voiceInput}
                 onChange={(e) => setVoiceInput(e.target.value)}
                 placeholder={t('aiSale.placeholder')}
-                className="w-full text-sm border border-[#E2E8F0] rounded-[8px] p-3 text-[#0F172A] focus:outline-none focus:border-[#1E40AF] resize-none"
+                className="w-full text-sm border border-[#E2E8F0] rounded-[8px] p-3 text-[#0F172A] focus:outline-none focus:border-[#00786C] resize-none"
               />
               <div className="flex items-center justify-end gap-2 pt-2">
                 <Button variant="secondary" size="sm" onClick={resetVoice}>
@@ -392,7 +408,7 @@ export default function Dashboard() {
 
           {voiceState === 'review' && (
             <div className="space-y-4">
-              <div className="p-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-[8px] text-xs text-[#1E40AF]">
+              <div className="p-3 bg-[#E7FAF4] border border-[#ACE4D6] rounded-[8px] text-xs text-[#00786C]">
                 {t('aiSale.reviewNote')}
               </div>
 

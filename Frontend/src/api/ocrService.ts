@@ -1,4 +1,4 @@
-import Tesseract from 'tesseract.js';
+
 
 export interface ExtractedStockItem {
   id: string;
@@ -97,7 +97,7 @@ export async function processStockImage(
       onProgress({ progress: 5, status: 'Initializing OCR engine...' });
     }
 
-    const result = await Tesseract.recognize(imageSource, 'eng', {
+    const {default:Tesseract}=await import('tesseract.js'); const result = await Tesseract.recognize(imageSource, 'eng', {
       logger: m => {
         if (m.status === 'recognizing text') {
           const pct = Math.min(95, Math.round((m.progress || 0) * 90) + 5);

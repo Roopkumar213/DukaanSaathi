@@ -1,0 +1,6 @@
+target/
+.tools/
+data/
+uploads/
+legacy_aws/
+*.log
