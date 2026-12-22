@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { API_BASE_URL } from '../api/client';
 import { aiApi } from '../api/aiApi';
 
 export type VoiceState =
@@ -197,29 +198,16 @@ export function useVoiceSession(): VoiceSessionHook {
     setErrorMessage(null);
 
     try {
-      const configuredWsUrl = import.meta.env.VITE_WS_URL as string | undefined;
-      const configuredApiUrl = import.meta.env.VITE_API_URL as string | undefined;
-
-      let wsBaseUrl: string;
-      if (configuredWsUrl) {
-        const normalized = configuredWsUrl.replace(/\/+$/, '');
-        wsBaseUrl = normalized.endsWith('/ws/voice-assistant')
-          ? normalized
-          : `${normalized}/ws/voice-assistant`;
-      } else if (configuredApiUrl) {
-        const backendOrigin = configuredApiUrl
-          .replace(/\/api\/?$/, '')
-          .replace(/\/+$/, '')
-          .replace(/^https:\/\//i, 'wss://')
-          .replace(/^http:\/\//i, 'ws://');
-        wsBaseUrl = `${backendOrigin}/ws/voice-assistant`;
-      } else {
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const host = window.location.hostname || 'localhost';
-        wsBaseUrl = `${protocol}//${host}:8080/ws/voice-assistant`;
+      const api = new URL(API_BASE_URL, window.location.origin);
+      const explicit = import.meta.env.VITE_VOICE_WS_URL;
+      const wsUrl = new URL(explicit || import.meta.env.VITE_WS_URL || '/ws/voice-assistant', api);
+      if (!explicit) {
+        const path = wsUrl.pathname.replace(/\/+$/, '');
+        wsUrl.pathname = path.endsWith('/ws/voice-assistant') ? path : path + '/ws/voice-assistant';
       }
-
-      const wsUrl = `${wsBaseUrl}?token=${encodeURIComponent(currentToken)}`;
+      if (wsUrl.protocol === 'https:') wsUrl.protocol = 'wss:';
+      if (wsUrl.protocol === 'http:') wsUrl.protocol = 'ws:';
+      wsUrl.searchParams.set('token', currentToken);
 
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;

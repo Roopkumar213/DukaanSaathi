@@ -60,3 +60,23 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: false
+
+---
+# Use prod as the sole profile on the cloud runtime.
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+dukaanai:
+  jwt:
+    secret: ${JWT_SECRET}
+  payment:
+    webhook-secret: ${UPI_WEBHOOK_SECRET}

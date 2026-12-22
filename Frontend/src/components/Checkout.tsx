@@ -28,10 +28,12 @@ export default function Checkout({ onBack }: { onBack: () => void }) {
     total: p.price * +cart[p.id],
   }));
   const total = +items.reduce((s, i) => s + i.total, 0).toFixed(2);
-  const received = amount === '' ? total : Number(amount);
+  const received = Number(amount);
   const valid =
     customer.trim() &&
     total > 0 &&
+    amount.trim() !== '' &&
+    Number.isFinite(received) &&
     received >= 0 &&
     received <= total &&
     lines.length === Object.keys(cart).length &&
@@ -180,13 +182,17 @@ export default function Checkout({ onBack }: { onBack: () => void }) {
         </select>
         <Input
           type="number"
-          label="Amount received (blank for full payment)"
-          placeholder={String(total)}
+          label="Amount received (0 for full credit)"
+          required
+          min={0}
+          max={total}
+          step="0.01"
           value={amount}
           onChange={(e) => pay(e.target.value)}
           error={received > total || received < 0 ? 'Check amount' : undefined}
         />
-        <p>Balance due {fmt(Math.max(0, total - received))}</p>
+        <button type="button" onClick={() => pay(String(total))} disabled={!total}>Paid in full</button>
+        <p>Balance due {amount.trim() ? fmt(Math.max(0, total - received)) : '—'}</p>
         <Button className="w-full" loading={busy} disabled={!valid} onClick={submit}>
           Confirm sale · {fmt(total)}
         </Button>

@@ -166,16 +166,18 @@ export function CustomerDetail() {
  if (!customer) return <p>Customer unavailable</p>;
 
   async function handleRecord() {
-    if(!customer)return
+    if (!customer || saving) return;
     setSaving(true);
     try {
       await recordPayment(customer.id, parseFloat(payAmount), payMode);
-
       setShowPayment(false);
       setConfirming(false);
       setPayAmount('');
+    } catch {
+      // The store reports the error. Keep the form open for correction or retry.
+    } finally {
       setSaving(false);
-    }catch{setSaving(false)}
+    }
   }
 
   return (

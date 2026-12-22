@@ -313,6 +313,7 @@ export function AddProduct() {
 
   async function handleSave() {
     if (!validate()) return;
+    if (saving) return;
     setSaving(true);
     try {
       await addProduct({
@@ -323,9 +324,12 @@ export function AddProduct() {
         price: parseFloat(form.price),
         minStock: parseFloat(form.minStock || '5'),
       });
-
       navigate('inventory');
-    }catch{setSaving(false)}
+    } catch {
+      // The store reports the error. Keep the form open for correction or retry.
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -394,6 +398,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   // Process selected file or camera image
+
   async function handleFile(file: File) {
     if (!file.type.startsWith('image/')) {
       showToast('error', 'Please select a valid image file (PNG, JPG, WebP)');
@@ -422,7 +427,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             id: 'item_manual_1',
             product: '',
             quantity: 0,
-            unit: 'kg',
+            unit: '',
             price: undefined,
             confidence: 50,
             needsReview: true,
@@ -483,7 +488,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
         id: 'item_' + Math.random().toString(36).substring(2, 9),
         product: '',
         quantity: 0,
-        unit: 'kg',
+        unit: '',
         price: undefined,
         confidence: 100,
         needsReview: false,
@@ -501,8 +506,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
   // Commit extracted items to store & backend
   async function handleCommit() {
-    if(sample||isCommitting)return
-    const validItems = items.filter(i => i.product.trim().length > 0 && i.quantity > 0);
+    if (sample || isCommitting) return;
+    const validItems = items.filter(i => i.product.trim() && i.unit.trim() && Number.isFinite(i.quantity) && i.quantity > 0);
     if (new Set(validItems.map(i=>i.product.trim().toLowerCase())).size!==validItems.length){showToast('error','Combine duplicate products before importing.');return}
  if (!validItems.length||validItems.length!==items.length||validItems.some(i=>{
  const existing=products.find(p=>p.name.toLowerCase()===i.product.trim().toLowerCase())
@@ -532,17 +537,20 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             reason: 'Stock Inward (Photo OCR)',
           });
           updatedCount++;
-        } else {
+        } else if (item.price !== undefined && item.price > 0) {
           // Register new product into catalog
           await addProduct({
             name: trimmedName,
             category: item.category || 'Grains & Staples',
             quantity: item.quantity,
             unit: item.unit,
-            price: item.price!,
+            price: item.price,
             minStock: 5,
           });
           addedCount++;
+        } else {
+          showToast('error', `Enter a selling price for ${trimmedName} before adding it`);
+          continue;
         }
       }
 
@@ -848,7 +856,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                     Extracted Line Items ({items.length})
                   </h3>
                   <p className="text-xs text-[#64748B] mt-0.5">
-                    Review and adjust product details before committing to inventory.
+                    Check units and enter selling prices for new items. Receipt totals are never used as selling prices.
                   </p>
                 </div>
                 <button
@@ -910,7 +918,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             type="number"
                             step="any"
                             min="0"
-                            value={item.quantity||''}
+                            value={item.quantity || ''}
                             onChange={e =>
                               handleUpdateItem(item.id, {
                                 quantity: parseFloat(e.target.value) || 0,
@@ -928,6 +936,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             onChange={e => handleUpdateItem(item.id, { unit: e.target.value })}
                             className="w-full px-2 py-1 text-xs font-medium text-[#0F172A] border border-[#CBD5E1] rounded-[6px] focus:border-[#1E40AF] outline-none bg-white"
                           >
+                            <option value="">Select unit</option>
+                            <option value="tins">tins</option>
                             <option value="kg">kg</option>
                             <option value="g">g</option>
                             <option value="L">L</option>
@@ -947,7 +957,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             type="number"
                             min="0"
                             placeholder="Price"
-                            value={item.price || ''}
+                            disabled={!!matched}
+                            value={matched?.price ?? (item.price || '')}
                             onChange={e =>
                               handleUpdateItem(item.id, {
                                 price: parseFloat(e.target.value) || 0,

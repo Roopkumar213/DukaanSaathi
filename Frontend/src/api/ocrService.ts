@@ -150,8 +150,7 @@ export function parseKiranaReceiptText(rawText: string): ExtractedStockItem[] {
 
     let matchedName = '';
     let matchedQty = 0;
-    let matchedUnit = 'pcs';
-    let matchedPrice: number | undefined;
+    let matchedUnit = '';
     let needsReview = false;
     let confidence = 85;
 
@@ -160,45 +159,27 @@ export function parseKiranaReceiptText(rawText: string): ExtractedStockItem[] {
 
     if (stdMatch) {
       matchedName = cleanItemName(stdMatch[1]);
-      matchedQty = parseFloat(stdMatch[2]) || 0;
+      matchedQty = parseFloat(stdMatch[2]);
       const rawUnit = (stdMatch[3] || '').toLowerCase();
-      matchedUnit = UNIT_MAP[rawUnit] || (rawUnit.length > 0 ? rawUnit : 'pcs');
-      if (stdMatch[4]) {
-        matchedPrice = parseFloat(stdMatch[4]);
-      }
+      matchedUnit = UNIT_MAP[rawUnit] || '';
       if (!UNIT_MAP[rawUnit] && rawUnit.length > 0) {
         needsReview = true;
         confidence = 65;
       }
     } else if (leadMatch) {
-      matchedQty = parseFloat(leadMatch[1]) || 0;
+      matchedQty = parseFloat(leadMatch[1]);
       const rawUnit = (leadMatch[2] || '').toLowerCase();
-      matchedUnit = UNIT_MAP[rawUnit] || (rawUnit.length > 0 ? rawUnit : 'pcs');
+      matchedUnit = UNIT_MAP[rawUnit] || '';
       matchedName = cleanItemName(leadMatch[3]);
-      if (leadMatch[4]) {
-        matchedPrice = parseFloat(leadMatch[4]);
-      }
       if (!UNIT_MAP[rawUnit] && rawUnit.length > 0) {
         needsReview = true;
         confidence = 65;
       }
     } else {
-      // Fallback: Line might be just product name or noisy OCR
-      // e.g. "Toor Dal 10" or "Sunflower Oil"
-      const numMatch = line.match(/(\d+(?:\.\d+)?)/);
-      if (numMatch) {
-        matchedQty = parseFloat(numMatch[1]) || 0;
-        matchedName = cleanItemName(line.replace(numMatch[0], ''));
-        matchedUnit = 'pcs';
-        needsReview = true;
-        confidence = 50;
-      } else {
-        matchedName = cleanItemName(line);
-        matchedQty = 0;
-        matchedUnit = 'pcs';
-        needsReview = true;
-        confidence = 40;
-      }
+      // Keep ambiguous lines for manual entry without assuming a quantity.
+      matchedName = cleanItemName(line);
+      needsReview = true;
+      confidence = 40;
     }
 
     if (matchedName.length >= 2 && !/^\d+$/.test(matchedName)) {
@@ -207,10 +188,11 @@ export function parseKiranaReceiptText(rawText: string): ExtractedStockItem[] {
         product: formatTitleCase(matchedName),
         quantity: matchedQty,
         unit: matchedUnit,
-        price: matchedPrice,
+        // Receipt values may be purchase prices or line totals.
+        price: undefined,
         category: guessCategory(matchedName),
         confidence,
-        needsReview: needsReview || matchedQty <= 0,
+        needsReview: needsReview || matchedQty <= 0 || !matchedUnit,
         rawLine: line,
       });
     }

@@ -22,6 +22,7 @@ public class SaleDtos {
 
         private String customerPhone;
 
+        @jakarta.validation.Valid
         @NotEmpty(message = "Items list cannot be empty")
         private List<SaleItemRequest> items;
 
@@ -48,8 +49,7 @@ public class SaleDtos {
         @NotNull(message = "Quantity is required")
         private BigDecimal quantity;
 
-        @Builder.Default
-        private String unit = "kg";
+        private String unit;
 
         private BigDecimal unitPrice; // Optional if existing product price used
     }

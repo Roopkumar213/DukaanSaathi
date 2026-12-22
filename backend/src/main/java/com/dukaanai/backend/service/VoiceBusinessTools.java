@@ -250,9 +250,17 @@ public class VoiceBusinessTools {
         for (Map<String, Object> reqItem : requestedItems) {
             String name = (String) reqItem.get("name");
             Object qtyObj = reqItem.get("quantity");
-            BigDecimal qty = qtyObj instanceof Number
-                    ? BigDecimal.valueOf(((Number) qtyObj).doubleValue())
-                    : (qtyObj != null ? new BigDecimal(qtyObj.toString()) : BigDecimal.ONE);
+            if (name == null || name.isBlank()) {
+                return ToolExecutionResult.builder().success(false).toolName("calculate_sale")
+                        .errorCode("MISSING_ITEM").message("Please specify the product name.").build();
+            }
+            BigDecimal qty;
+            try {
+                qty = new BigDecimal(String.valueOf(qtyObj));
+            } catch (NumberFormatException invalid) {
+                return ToolExecutionResult.builder().success(false).toolName("calculate_sale")
+                        .errorCode("INVALID_QUANTITY").message("Please specify a quantity for " + name).build();
+            }
 
             if (qty.compareTo(BigDecimal.ZERO) <= 0) {
                 return ToolExecutionResult.builder()
@@ -274,7 +282,12 @@ public class VoiceBusinessTools {
                         .build();
             }
 
-            ProductDto dbProduct = matches.get(0);
+            ProductDto dbProduct = matches.stream().filter(p -> p.getName().equalsIgnoreCase(name.trim()))
+                    .findFirst().orElse(null);
+            if (dbProduct == null || !dbProduct.getUnit().equalsIgnoreCase((String) reqItem.get("unit"))) {
+                return ToolExecutionResult.builder().success(false).toolName("calculate_sale")
+                        .errorCode("CLARIFY_ITEM").message("Please specify the exact product and its stock unit for " + name).build();
+            }
 
             // Strict Inventory Check: No negative stock
             if (dbProduct.getQuantity().compareTo(qty) < 0) {
@@ -303,16 +316,17 @@ public class VoiceBusinessTools {
         }
 
         // Determine Payment Split
-        String mode = paymentMode != null ? paymentMode.toUpperCase() : "CASH";
-        BigDecimal paid = claimedAmount != null ? claimedAmount : authoritativeTotal;
-        BigDecimal credit = BigDecimal.ZERO;
-
-        if ("KHATA".equals(mode) || "CREDIT".equals(mode)) {
-            paid = BigDecimal.ZERO;
-            credit = authoritativeTotal;
-        } else if (paid.compareTo(authoritativeTotal) < 0) {
-            credit = authoritativeTotal.subtract(paid);
+        String mode = paymentMode == null ? "" : paymentMode.toUpperCase();
+        boolean onCredit = "KHATA".equals(mode) || "CREDIT".equals(mode);
+        BigDecimal paid = onCredit && claimedAmount == null ? BigDecimal.ZERO : claimedAmount;
+        if (customerName == null || customerName.isBlank() || paid == null || paid.signum() < 0
+                || paid.compareTo(authoritativeTotal) > 0 || (onCredit && paid.signum() != 0)
+                || (!onCredit && !"CASH".equals(mode) && !"UPI".equals(mode))) {
+            return ToolExecutionResult.builder().success(false).toolName("calculate_sale")
+                    .errorCode("CLARIFY_PAYMENT")
+                    .message("Specify the customer and amount received by cash or UPI, or say khata for full credit.").build();
         }
+        BigDecimal credit = authoritativeTotal.subtract(paid);
 
         // Payment Verification Check
         PaymentVerificationResult verResult = paymentVerificationService.verifyClaim(
@@ -329,9 +343,8 @@ public class VoiceBusinessTools {
         String customerId = null;
         if (customerName != null && !customerName.trim().isEmpty()) {
             List<CustomerDto> custMatches = customerKhataService.searchCustomers(shopId, customerName);
-            if (!custMatches.isEmpty()) {
-                customerId = custMatches.get(0).getId();
-            }
+            customerId = custMatches.stream().filter(c -> c.getName().equalsIgnoreCase(customerName.trim()))
+                    .map(CustomerDto::getId).findFirst().orElse(null);
         }
 
         String draftId = UUID.randomUUID().toString();
