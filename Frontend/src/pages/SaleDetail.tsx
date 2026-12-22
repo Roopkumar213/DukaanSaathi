@@ -3,8 +3,8 @@ import { Button, Card, StatusBadge, Badge } from '../components/ui';
 
 export default function SaleDetail() {
   const { sales, selectedSaleId, navigate, customers } = useApp();
-  const sale = sales.find(s => s.id === selectedSaleId) ?? sales[0];
-  if (!sale) return null;
+  const sale = sales.find(s => s.id === selectedSaleId);
+  if (!sale) return <button onClick={()=>navigate("sales")}>Receipt unavailable · Back to sales</button>;
 
   const customer = customers.find(c => c.name.toLowerCase() === sale.customer.toLowerCase());
 
@@ -93,7 +93,7 @@ export default function SaleDetail() {
                       className="w-full border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]"
                       onClick={() => navigate('customer-detail', { selectedCustomerId: customer.id })}
                     >
-                      Add {fmt(sale.outstanding)} to {sale.customer}'s Khata
+                      View {sale.customer}'s Khata
                     </Button>
                   </div>
                 )}

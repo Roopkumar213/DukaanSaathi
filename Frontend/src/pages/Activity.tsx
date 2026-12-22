@@ -12,22 +12,20 @@ const typeConfig = {
 };
 
 export default function Activity() {
-  const { activity } = useApp();
+  const { activity,navigate } = useApp();
   const [filter, setFilter] = useState<ActivityFilter>('all');
 
-  const filtered = filter === 'all' ? activity : activity.filter(a => a.type === filter);
+  const [query,search]=useState('')
+  const filtered = (filter === 'all' ? activity : activity.filter(a => a.type === filter)).filter(a=>(a.title+a.description+a.id).toLowerCase().includes(query.toLowerCase()));
 
   return (
     <div className="max-w-[760px] mx-auto p-6 flex flex-col gap-6">
-      <SectionHeader title="Activity" />
+      <SectionHeader title="Activity" subtitle="Recorded sales from this shop"/><input type="search" aria-label="Search activity" placeholder="Search activity" value={query} onChange={e=>search(e.target.value)}/>
 
       <Tabs
         tabs={[
           { id: 'all', label: 'All', count: activity.length },
           { id: 'sale', label: 'Sales', count: activity.filter(a => a.type === 'sale').length },
-          { id: 'inventory', label: 'Inventory', count: activity.filter(a => a.type === 'inventory').length },
-          { id: 'payment', label: 'Payments', count: activity.filter(a => a.type === 'payment').length },
-          { id: 'khata', label: 'Khata', count: activity.filter(a => a.type === 'khata').length },
         ]}
         active={filter}
         onChange={id => setFilter(id as ActivityFilter)}
@@ -67,7 +65,7 @@ export default function Activity() {
                         </div>
                         <span className="text-xs text-[#94A3B8] flex-shrink-0">{entry.date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
                       </div>
-                      <p className="text-sm text-[#475569] mt-1">{entry.description}</p>
+                      <p className="text-sm text-[#475569] mt-1">{entry.description}</p><button className="text-xs underline" onClick={()=>navigate("sale-detail",{selectedSaleId:entry.id})}>Receipt · {entry.id}</button>
                     </div>
                   </div>
                 </div>

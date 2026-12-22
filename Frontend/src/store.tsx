@@ -1,10 +1,11 @@
-import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useRef, useCallback, useEffect, ReactNode } from 'react';
 import { productsApi } from './api/productsApi';
 import { salesApi } from './api/salesApi';
 import { customersApi } from './api/customersApi';
 import { useAuth } from './context/AuthContext';
 
 export type Page =
+  | 'reports'
   | 'overview'
   | 'sales'
   | 'sale-detail'
@@ -69,6 +70,7 @@ export interface Sale {
 }
 
 export interface SaleItem {
+  productId?: string;
   product: string;
   quantity: number;
   unit: string;
@@ -96,6 +98,7 @@ function makeId() {
 
 interface AppState {
   page: Page;
+  action?: 'bill' | 'customer' | 'payment' | 'scan';
   selectedSaleId: string | null;
   selectedProductId: string | null;
   selectedCustomerId: string | null;
@@ -106,6 +109,7 @@ interface AppState {
   toasts: Toast[];
   notifications: number;
   searchOpen: boolean;
+  dataError: boolean;
   loadingData: boolean;
 }
 
@@ -139,32 +143,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toasts: [],
     notifications: 0,
     searchOpen: false,
-    loadingData: false,
+    dataError: false,
+    loadingData: true,
   });
 
   const showToast = useCallback((type: Toast['type'], message: string) => {
     const id = makeId();
-    setState(s => ({ ...s, toasts: [...s.toasts, { id, type, message }] }));
+    setState((s) => ({ ...s, toasts: [...s.toasts, { id, type, message }] }));
     setTimeout(() => {
-      setState(s => ({ ...s, toasts: s.toasts.filter(t => t.id !== id) }));
+      setState((s) => ({ ...s, toasts: s.toasts.filter((t) => t.id !== id) }));
     }, 3500);
   }, []);
 
   const dismissToast = useCallback((id: string) => {
-    setState(s => ({ ...s, toasts: s.toasts.filter(t => t.id !== id) }));
+    setState((s) => ({ ...s, toasts: s.toasts.filter((t) => t.id !== id) }));
   }, []);
 
+  const revision = useRef(0);
   const refreshData = useCallback(async () => {
     if (!isAuthenticated) return;
-    setState(s => ({ ...s, loadingData: true }));
+    const request = ++revision.current;
+    setState((s) => ({ ...s, loadingData: true }));
     try {
       const [prods, salesList, custs] = await Promise.all([
-        productsApi.getProducts().catch(() => []),
-        salesApi.getSales().catch(() => []),
-        customersApi.getCustomers(false).catch(() => []),
+        productsApi.getProducts(),
+        salesApi.getSales(),
+        customersApi.getCustomers(false),
       ]);
 
-      const mappedProducts: Product[] = prods.map(p => ({
+      if (request !== revision.current) return;
+      const history = new Map<string, StockEvent[]>();
+      for (const sale of salesList)
+        for (const item of sale.items) {
+          if (!item.productId) continue;
+          const events = history.get(item.productId) ?? [];
+          events.push({
+            id: item.id,
+            type: 'out',
+            quantity: Number(item.quantity),
+            reason: 'Sale · ' + sale.id,
+            date: new Date(sale.createdAt),
+          });
+          history.set(item.productId, events);
+        }
+      const mappedProducts: Product[] = prods.map((p) => ({
         id: p.id,
         name: p.name,
         category: p.category,
@@ -172,13 +194,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         unit: p.unit,
         price: Number(p.price),
         minStock: Number(p.minStock),
-        history: [],
+        history: (history.get(p.id) ?? []).sort((a, b) => a.date.getTime() - b.date.getTime()),
       }));
 
-      const mappedSales: Sale[] = salesList.map(s => ({
+      const mappedSales: Sale[] = salesList.map((s) => ({
         id: s.id,
         customer: s.customerName,
-        items: s.items.map(i => ({
+        items: s.items.map((i) => ({
           product: i.productName,
           quantity: Number(i.quantity),
           unit: i.unit,
@@ -189,11 +211,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         received: Number(s.receivedAmount),
         outstanding: Number(s.outstandingAmount),
         status: s.status.toLowerCase() as 'paid' | 'partial' | 'credit',
-        paymentMode: (s.paymentMode.toLowerCase() === 'upi' ? 'upi' : 'cash') as 'cash' | 'upi' | 'card',
+        paymentMode: s.paymentMode.toLowerCase() as 'cash' | 'upi' | 'card',
         date: new Date(s.createdAt),
       }));
 
-      const mappedCustomers: Customer[] = custs.map(c => ({
+      const mappedCustomers: Customer[] = custs.map((c) => ({
         id: c.id,
         name: c.name,
         phone: c.phone,
@@ -201,25 +223,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
         transactions: [],
       }));
 
-      const activities: ActivityEntry[] = mappedSales.slice(0, 8).map(s => ({
-        id: 'act_' + s.id,
+      const activities: ActivityEntry[] = mappedSales.map((s) => ({
+        id: s.id,
         type: 'sale' as const,
         title: 'Sale recorded',
-        description: `${s.customer} purchased ${s.items.map(i => `${i.quantity} ${i.unit} ${i.product}`).join(', ')}`,
+        description: `${s.customer} purchased ${s.items.map((i) => `${i.quantity} ${i.unit} ${i.product}`).join(', ')}`,
         date: s.date,
       }));
 
-      setState(s => ({
+      setState((s) => ({
         ...s,
         products: mappedProducts,
         sales: mappedSales,
         customers: mappedCustomers,
         activity: activities,
+        dataError: false,
         loadingData: false,
       }));
     } catch (err) {
+      if (request !== revision.current) return;
       console.error('Failed to load shop data from backend:', err);
-      setState(s => ({ ...s, loadingData: false }));
+      setState((s) => ({ ...s, dataError: true, loadingData: false }));
     }
   }, [isAuthenticated]);
 
@@ -228,149 +252,172 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshData]);
 
   const navigate = useCallback((page: Page, params?: Partial<AppState>) => {
-    setState(s => ({ ...s, page, ...params }));
+    setState((s) => ({ ...s, page, action: undefined, ...params }));
   }, []);
 
-  const addSale = useCallback(async (sale: Omit<Sale, 'id' | 'date'>) => {
-    try {
-      const payload = {
-        customerName: sale.customer,
-        items: sale.items.map(i => ({
-          productName: i.product,
-          quantity: i.quantity,
-          unit: i.unit,
-          unitPrice: i.price,
-        })),
-        receivedAmount: sale.received,
-        paymentMode: sale.paymentMode.toUpperCase(),
-      };
+  const addSale = useCallback(
+    async (sale: Omit<Sale, 'id' | 'date'>) => {
+      try {
+        const payload = {
+          customerName: sale.customer,
+          items: sale.items.map((i) => ({
+            productName: i.product,
+            productId: i.productId,
+            quantity: i.quantity,
+            unit: i.unit,
+            unitPrice: i.price,
+          })),
+          receivedAmount: sale.received,
+          paymentMode: sale.paymentMode.toUpperCase(),
+        };
 
-      const backendSale = await salesApi.createSale(payload);
+        const backendSale = await salesApi.createSale(payload);
 
-      const newSale: Sale = {
-        id: backendSale.id,
-        customer: backendSale.customerName,
-        items: backendSale.items.map(i => ({
-          product: i.productName,
-          quantity: Number(i.quantity),
-          unit: i.unit,
-          price: Number(i.unitPrice),
-          total: Number(i.totalPrice),
-        })),
-        total: Number(backendSale.totalAmount),
-        received: Number(backendSale.receivedAmount),
-        outstanding: Number(backendSale.outstandingAmount),
-        status: backendSale.status.toLowerCase() as 'paid' | 'partial' | 'credit',
-        paymentMode: (backendSale.paymentMode.toLowerCase() === 'upi' ? 'upi' : 'cash') as any,
-        date: new Date(backendSale.createdAt),
-      };
+        const newSale: Sale = {
+          id: backendSale.id,
+          customer: backendSale.customerName,
+          items: backendSale.items.map((i) => ({
+            product: i.productName,
+            quantity: Number(i.quantity),
+            unit: i.unit,
+            price: Number(i.unitPrice),
+            total: Number(i.totalPrice),
+          })),
+          total: Number(backendSale.totalAmount),
+          received: Number(backendSale.receivedAmount),
+          outstanding: Number(backendSale.outstandingAmount),
+          status: backendSale.status.toLowerCase() as 'paid' | 'partial' | 'credit',
+          paymentMode: backendSale.paymentMode.toLowerCase() as any,
+          date: new Date(backendSale.createdAt),
+        };
 
-      await refreshData();
-      showToast('success', `Sale recorded for ${newSale.customer} (₹${newSale.total})`);
-      return newSale;
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to record sale';
-      showToast('error', msg);
-      throw err;
-    }
-  }, [refreshData, showToast]);
+        await refreshData();
+        showToast('success', `Sale recorded for ${newSale.customer} (₹${newSale.total})`);
+        return newSale;
+      } catch (err: any) {
+        const msg = err.response?.data?.message || 'Failed to record sale';
+        showToast('error', msg);
+        throw err;
+      }
+    },
+    [refreshData, showToast],
+  );
 
-  const addProduct = useCallback(async (product: Omit<Product, 'id' | 'history'>) => {
-    try {
-      await productsApi.createProduct({
-        name: product.name,
-        category: product.category,
-        quantity: product.quantity,
-        unit: product.unit,
-        price: product.price,
-        minStock: product.minStock,
-      });
-      await refreshData();
-      showToast('success', `${product.name} added to inventory`);
-    } catch (err: any) {
-      showToast('error', err.response?.data?.message || 'Failed to add product');
-      throw err;
-    }
-  }, [refreshData, showToast]);
+  const addProduct = useCallback(
+    async (product: Omit<Product, 'id' | 'history'>) => {
+      try {
+        await productsApi.createProduct({
+          name: product.name,
+          category: product.category,
+          quantity: product.quantity,
+          unit: product.unit,
+          price: product.price,
+          minStock: product.minStock,
+        });
+        await refreshData();
+        showToast('success', `${product.name} added to inventory`);
+      } catch (err: any) {
+        showToast('error', err.response?.data?.message || 'Failed to add product');
+        throw err;
+      }
+    },
+    [refreshData, showToast],
+  );
 
-  const updateProduct = useCallback(async (id: string, updates: Partial<Product>) => {
-    try {
-      const existing = state.products.find(p => p.id === id);
-      if (!existing) return;
-      await productsApi.updateProduct(id, {
-        name: updates.name || existing.name,
-        category: updates.category || existing.category,
-        quantity: updates.quantity !== undefined ? updates.quantity : existing.quantity,
-        unit: updates.unit || existing.unit,
-        price: updates.price !== undefined ? updates.price : existing.price,
-        minStock: updates.minStock !== undefined ? updates.minStock : existing.minStock,
-      });
-      await refreshData();
-      showToast('success', 'Product updated');
-    } catch (err: any) {
-      showToast('error', err.response?.data?.message || 'Failed to update product');
-    }
-  }, [state.products, refreshData, showToast]);
+  const updateProduct = useCallback(
+    async (id: string, updates: Partial<Product>) => {
+      try {
+        const existing = state.products.find((p) => p.id === id);
+        if (!existing) return;
+        await productsApi.updateProduct(id, {
+          name: updates.name || existing.name,
+          category: updates.category || existing.category,
+          quantity: updates.quantity !== undefined ? updates.quantity : existing.quantity,
+          unit: updates.unit || existing.unit,
+          price: updates.price !== undefined ? updates.price : existing.price,
+          minStock: updates.minStock !== undefined ? updates.minStock : existing.minStock,
+        });
+        await refreshData();
+        showToast('success', 'Product updated');
+      } catch (err: any) {
+        showToast('error', err.response?.data?.message || 'Failed to update product');
+        throw err;
+      }
+    },
+    [state.products, refreshData, showToast],
+  );
 
-  const addStockHistory = useCallback(async (productId: string, event: Omit<StockEvent, 'id'>) => {
-    try {
-      await productsApi.adjustStock(productId, {
-        quantityDelta: event.quantity,
-        type: event.type.toUpperCase() as 'IN' | 'OUT',
-        reason: event.reason,
-      });
-      await refreshData();
-      showToast('success', `Stock updated: ${event.type === 'in' ? '+' : '-'}${event.quantity}`);
-    } catch (err: any) {
-      showToast('error', err.response?.data?.message || 'Failed to adjust stock');
-      throw err;
-    }
-  }, [refreshData, showToast]);
+  const addStockHistory = useCallback(
+    async (productId: string, event: Omit<StockEvent, 'id'>) => {
+      try {
+        await productsApi.adjustStock(productId, {
+          quantityDelta: event.quantity,
+          type: event.type.toUpperCase() as 'IN' | 'OUT',
+          reason: event.reason,
+        });
+        await refreshData();
+        showToast('success', `Stock updated: ${event.type === 'in' ? '+' : '-'}${event.quantity}`);
+      } catch (err: any) {
+        showToast('error', err.response?.data?.message || 'Failed to adjust stock');
+        throw err;
+      }
+    },
+    [refreshData, showToast],
+  );
 
-  const addCustomer = useCallback(async (name: string, phone?: string) => {
-    try {
-      await customersApi.createCustomer({ name, phone });
-      await refreshData();
-      showToast('success', `Customer ${name} added`);
-    } catch (err: any) {
-      showToast('error', err.response?.data?.message || 'Failed to add customer');
-    }
-  }, [refreshData, showToast]);
+  const addCustomer = useCallback(
+    async (name: string, phone?: string) => {
+      try {
+        await customersApi.createCustomer({ name, phone });
+        await refreshData();
+        showToast('success', `Customer ${name} added`);
+      } catch (err: any) {
+        showToast('error', err.response?.data?.message || 'Failed to add customer');
+        throw err;
+      }
+    },
+    [refreshData, showToast],
+  );
 
-  const recordPayment = useCallback(async (customerId: string, amount: number, mode: string) => {
-    try {
-      await customersApi.recordPayment(customerId, {
-        amount,
-        paymentMode: mode.toUpperCase(),
-        note: `Payment received (${mode})`,
-      });
-      await refreshData();
-      showToast('success', `₹${amount} payment recorded`);
-    } catch (err: any) {
-      showToast('error', err.response?.data?.message || 'Failed to record payment');
-      throw err;
-    }
-  }, [refreshData, showToast]);
+  const recordPayment = useCallback(
+    async (customerId: string, amount: number, mode: string) => {
+      try {
+        await customersApi.recordPayment(customerId, {
+          amount,
+          paymentMode: mode.toUpperCase(),
+          note: `Payment received (${mode})`,
+        });
+        await refreshData();
+        showToast('success', `₹${amount} payment recorded`);
+      } catch (err: any) {
+        showToast('error', err.response?.data?.message || 'Failed to record payment');
+        throw err;
+      }
+    },
+    [refreshData, showToast],
+  );
 
   const setSearchOpen = useCallback((open: boolean) => {
-    setState(s => ({ ...s, searchOpen: open }));
+    setState((s) => ({ ...s, searchOpen: open }));
   }, []);
 
   return (
-    <AppContext.Provider value={{
-      ...state,
-      navigate,
-      addSale,
-      addProduct,
-      updateProduct,
-      addStockHistory,
-      addCustomer,
-      recordPayment,
-      showToast,
-      dismissToast,
-      setSearchOpen,
-      refreshData,
-    }}>
+    <AppContext.Provider
+      value={{
+        ...state,
+        navigate,
+        addSale,
+        addProduct,
+        updateProduct,
+        addStockHistory,
+        addCustomer,
+        recordPayment,
+        showToast,
+        dismissToast,
+        setSearchOpen,
+        refreshData,
+      }}
+    >
       {children}
     </AppContext.Provider>
   );
