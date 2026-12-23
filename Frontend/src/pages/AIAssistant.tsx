@@ -251,7 +251,7 @@ export default function AIAssistant() {
           {/* Active Transcript */}
           {transcript && (
             <div className="mt-4 w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3 text-left">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">You said:</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">{state === 'LISTENING' ? 'Live transcript' : state === 'PROCESSING' ? 'Transcript' : 'You said'}</span>
               <p className="text-sm font-semibold text-[#0F172A] mt-0.5">&ldquo;{transcript}&rdquo;</p>
             </div>
           )}

@@ -4,6 +4,7 @@ import com.dukaanai.backend.dto.AiDtos.AiQueryResponse;
 import com.dukaanai.backend.security.JwtTokenProvider;
 import com.dukaanai.backend.service.AiQueryService;
 import com.dukaanai.backend.service.impl.SarvamAIService;
+import com.dukaanai.backend.service.impl.SarvamRealtime;
 import com.dukaanai.backend.service.VoiceBusinessTools;
 import com.dukaanai.backend.service.VoiceBusinessTools.ToolExecutionResult;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -48,6 +49,13 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         WebSocketSession webSocketSession;
         volatile String activeDraftId;
         String language = "en";
+        volatile SarvamRealtime stream;
+        void resetAudio() {
+            var current = stream;
+            stream = null;
+            if (current != null) current.close();
+            pcm.reset();
+        }
         final ByteArrayOutputStream pcm = new ByteArrayOutputStream();
     }
 
@@ -106,7 +114,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             JsonNode node = objectMapper.readTree(message.getPayload());
             String type = node.path("type").asText();
             if ("interrupt".equals(type)) {
-                ctx.pcm.reset();
+                ctx.resetAudio();
                 return;
             }
             if ("confirm_sale".equals(type) || "cancel_sale".equals(type)) {
@@ -126,11 +134,21 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             if ("audio".equals(type)) {
                 byte[] chunk = Base64.getDecoder().decode(node.path("data").asText());
                 if (chunk.length % 2 != 0 || ctx.pcm.size() + chunk.length > MAX_AUDIO) {
-                    ctx.pcm.reset();
+                    ctx.resetAudio();
                     sendError(session, "AUDIO_LIMIT", "Please speak for less than 28 seconds.");
                     return;
                 }
+                // Older clients omit the turn number and still use the REST path.
+                if (ctx.pcm.size() == 0 && chunk.length > 0 && node.has("turn") && enabled()) {
+                    long turn = node.path("turn").asLong();
+                    ctx.language = node.path("language").asText("en");
+                    ctx.stream = sarvam.stream(ctx.language, partial ->
+                            sendMessage(session, objectMapper.createObjectNode()
+                                    .put("type", "transcript_partial").put("turn", turn).put("text", partial)));
+                }
                 ctx.pcm.writeBytes(chunk);
+                var current = ctx.stream;
+                if (current != null) current.audio(chunk);
                 return;
             }
             boolean voice = "audio_end".equals(type);
@@ -138,14 +156,20 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             ctx.language = node.path("language").asText("en");
             sendState(session, "PROCESSING");
             byte[] audio = ctx.pcm.toByteArray();
-            ctx.pcm.reset();
+            if (!voice) ctx.resetAudio();
             String text = node.path("text").asText();
             if (voice) {
                 if (!enabled()) {
+                    ctx.resetAudio();
                     sendError(session, "VOICE_UNAVAILABLE", "Configure Sarvam on the server to use the microphone.");
                     return;
                 }
-                text = audio.length < 3200 ? "" : sarvam.transcribe(audio, ctx.language);
+                var current = ctx.stream;
+                String live = current == null || audio.length < 3200 ? null : current.finish();
+                ctx.resetAudio();
+                if (!session.isOpen()) return;
+                if (live != null) text = live;
+                else text = audio.length < 3200 ? "" : sarvam.transcribe(audio, ctx.language);
             }
             if (text.isBlank()) {
                 sendError(session, "NO_SPEECH", "No speech detected. Please try again.");
@@ -154,7 +178,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             sendMessage(session, objectMapper.createObjectNode().put("type", "transcript").put("text", text));
             process(ctx, text, voice);
         } catch (Exception ex) {
-            ctx.pcm.reset();
+            ctx.resetAudio();
             log.warn("Assistant request failed: {}", ex.getClass().getSimpleName());
             sendError(session, "ASSISTANT_ERROR", "Unable to process this request. Check your records before retrying.");
         }
@@ -347,6 +371,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         var ctx = activeSessions.remove(session.getId());
+        if (ctx != null) ctx.resetAudio();
         if (ctx != null && ctx.activeDraftId != null) {
             String draftId = ctx.activeDraftId;
             ctx.activeDraftId = null;

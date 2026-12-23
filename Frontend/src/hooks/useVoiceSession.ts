@@ -239,6 +239,12 @@ export function useVoiceSession(): VoiceSessionHook {
               }
               break;
 
+            case 'transcript_partial':
+              if (processorRef.current && msg.turn === generation.current && msg.text) {
+                setTranscript(msg.text);
+              }
+              break;
+
             case 'transcript':
               if (msg.text) {
                 setTranscript(msg.text);
@@ -278,6 +284,8 @@ export function useVoiceSession(): VoiceSessionHook {
               break;
 
             case 'error':
+              if (msg.errorCode === 'NO_SPEECH' || msg.errorCode === 'AUDIO_LIMIT') setTranscript('');
+              releaseMic();
               saving.current = false;
               if (msg.errorCode !== 'CLARIFY_PAYMENT') setPendingSale(null);
               setErrorMessage(msg.message || 'An error occurred while processing voice request.');
@@ -403,6 +411,8 @@ export function useVoiceSession(): VoiceSessionHook {
         wsRef.current.send(
           JSON.stringify({
             type: 'audio',
+            language,
+            turn,
             data: base64Audio,
           })
         );
