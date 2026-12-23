@@ -15,7 +15,6 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Map;
@@ -78,8 +77,8 @@ public class SarvamAIService implements AIService {
                 querySalesSummary for totals, calculateSale only for an explicit sale with quantities.
                 Translate product names to English and transliterate customer names to Latin letters.
                 calculateSale validates stock and customer internally. For a sale, call it directly, without any preliminary lookups.
-                Example: Sold 2 kg rice to Ramesh on credit -> calculateSale with items [{"productName":"Rice","quantity":2}], customerName Ramesh, paymentMode KHATA.
-                Never guess quantities, payment amounts or customer names. Never finalize a transaction.
+                Example: Sold 2 kg rice to Ramesh on credit -> calculateSale with items [{"productName":"Rice","quantity":2,"unit":"kg"}], customerName Ramesh, paymentMode KHATA.
+                Never guess quantities, units, payment amounts or customer names. Never finalize a transaction.
                 For general questions, lists of debtors or low stock alerts, return no tool calls.
                 """, text, tools).path("tool_calls");
     }
@@ -94,9 +93,9 @@ public class SarvamAIService implements AIService {
     @Override
     public NaturalSaleParseResponse parseNaturalSale(String text) {
         String json = askAssistant(text, """
-                Extract an Indian shop sale. Return only JSON with customerName (default Walk-in),
+                Extract an Indian shop sale. Return only JSON with customerName (null if unknown),
                 items [{name,quantity,unit,estimatedPrice}], totalAmount, amountPaid, amountCredit,
-                paymentMode (CASH,UPI,KHATA,SPLIT). Use numbers, zero for unknown prices and payments.
+                paymentMode (CASH,UPI,KHATA,SPLIT). Use numbers, null for unknown prices, units and payments. Never invent payment details.
                 Translate product names into English. Never invent items or quantities.
                 """).replace("```json", "").replace("```", "").trim();
         try {
@@ -109,9 +108,6 @@ public class SarvamAIService implements AIService {
                 throw new IllegalArgumentException("Supply a product and positive quantity");
             }
             sale.setRawText(text);
-            if (sale.getAmountCredit() == null) sale.setAmountCredit(BigDecimal.ZERO);
-            if (sale.getAmountPaid() == null) sale.setAmountPaid(BigDecimal.ZERO);
-            if (sale.getTotalAmount() == null) sale.setTotalAmount(BigDecimal.ZERO);
             return sale;
         } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
             throw new IllegalArgumentException("Could not interpret this sale. Please rephrase.");

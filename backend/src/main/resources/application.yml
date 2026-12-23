@@ -29,3 +29,17 @@ dukaanai:
   payment:
     webhook-secret: ${UPI_WEBHOOK_SECRET:dukaansaathi-upi-webhook-test-secret}
     verification-provider: ${UPI_VERIFICATION_PROVIDER:manual}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI}
+dukaanai:
+  jwt:
+    secret: ${JWT_SECRET}
+  payment:
+    webhook-secret: ${UPI_WEBHOOK_SECRET}

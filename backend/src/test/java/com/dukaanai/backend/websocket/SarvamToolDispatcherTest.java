@@ -160,7 +160,7 @@ class SarvamToolDispatcherTest {
                 "verificationStatus", "CLAIMED_PENDING_MERCHANT_CHECK"
         );
 
-        when(voiceBusinessTools.calculateSale(eq("shop-1"), eq("Ramesh"), anyList(), eq("CASH"), isNull(), anyString()))
+        when(voiceBusinessTools.calculateSale(eq("shop-1"), eq("Ramesh"), anyList(), eq("CASH"), eq(new BigDecimal("340")), anyString()))
                 .thenReturn(ToolExecutionResult.builder()
                         .success(true)
                         .toolName("calculate_sale")
@@ -176,7 +176,8 @@ class SarvamToolDispatcherTest {
                       "name": "calculateSale",
                       "args": {
                         "customerName": "Ramesh",
-                        "items": [ { "productName": "Rice", "quantity": 2 } ]
+                        "paymentMode": "CASH", "claimedAmount": 340,
+                        "items": [ { "productName": "Rice", "quantity": 2, "unit": "kg" } ]
                       }
                     }
                   ]
@@ -187,7 +188,8 @@ class SarvamToolDispatcherTest {
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<Map<String, Object>>> itemsCaptor = ArgumentCaptor.forClass(List.class);
-        verify(voiceBusinessTools).calculateSale(eq("shop-1"), eq("Ramesh"), itemsCaptor.capture(), eq("CASH"), isNull(), eq("Sell 2 kg rice to Ramesh"));
+        verify(voiceBusinessTools).calculateSale(eq("shop-1"), eq("Ramesh"), itemsCaptor.capture(), eq("CASH"), eq(new BigDecimal("340")), eq("Sell 2 kg rice to Ramesh"));
+        assertEquals("kg", itemsCaptor.getValue().get(0).get("unit"));
         assertEquals("Rice", itemsCaptor.getValue().get(0).get("name"));
         assertEquals(0, new BigDecimal("2").compareTo((BigDecimal) itemsCaptor.getValue().get(0).get("quantity")));
 
@@ -263,6 +265,26 @@ class SarvamToolDispatcherTest {
         assertFalse(fnResp.path("response").path("success").asBoolean());
         assertEquals("UNKNOWN_FUNCTION", fnResp.path("response").path("errorCode").asText());
         assertEquals("error", result.getFrontendEvents().get(0).path("type").asText());
+        verifyNoInteractions(voiceBusinessTools);
+    }
+
+    @Test
+    void incompleteSaleInputsRequireClarificationBeforeDrafting() throws Exception {
+        JsonNode calls = objectMapper.readTree("""
+            {"functionCalls":[
+              {"id":"a","name":"calculateSale","args":{"customerName":"Ramesh","paymentMode":"KHATA",
+                "items":[{"productName":"Rice","quantity":1}]}},
+              {"id":"b","name":"calculateSale","args":{"customerName":"Ramesh","paymentMode":"CASH",
+                "items":[{"productName":"Rice","quantity":1,"unit":"kg"}]}},
+              {"id":"c","name":"calculateSale","args":{"customerName":"Ramesh","claimedAmount":170,
+                "items":[{"productName":"Rice","quantity":1,"unit":"kg"}]}}
+            ]}
+            """);
+        JsonNode responses = dispatcher.dispatchToolCalls("shop-1", "user-1", calls, null)
+                .getSarvamToolResponse().path("toolResponse").path("functionResponses");
+        assertEquals("CLARIFY_ITEM", responses.path(0).path("response").path("errorCode").asText());
+        assertEquals("CLARIFY_PAYMENT", responses.path(1).path("response").path("errorCode").asText());
+        assertEquals("CLARIFY_PAYMENT", responses.path(2).path("response").path("errorCode").asText());
         verifyNoInteractions(voiceBusinessTools);
     }
 

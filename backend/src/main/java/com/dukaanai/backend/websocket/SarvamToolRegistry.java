@@ -83,7 +83,9 @@ public class SarvamToolRegistry {
         itemProps.set("quantity", numberProp(
                 "Positive quantity being sold in the product's catalog unit (must be greater than 0)."
         ));
+        itemProps.set("unit", stringProp("Stock unit specified by the merchant. Ask if missing."));
         ArrayNode itemRequired = itemSchema.putArray("required");
+        itemRequired.add("unit");
         itemRequired.add("productName");
         itemRequired.add("quantity");
 
@@ -94,7 +96,7 @@ public class SarvamToolRegistry {
 
         ObjectNode paymentModeProp = objectMapper.createObjectNode();
         paymentModeProp.put("type", "string");
-        paymentModeProp.put("description", "Optional payment mode reported by the shopkeeper: CASH, UPI, or KHATA.");
+        paymentModeProp.put("description", "Payment mode reported by the shopkeeper: CASH, UPI, or KHATA.");
         ArrayNode modes = paymentModeProp.putArray("enum");
         modes.add("CASH");
         modes.add("UPI");
@@ -103,18 +105,18 @@ public class SarvamToolRegistry {
         Map<String, ObjectNode> props = new LinkedHashMap<>();
         props.put("items", itemsProp);
         props.put("customerName", stringProp(
-                "Optional customer name for the sale or Khata credit entry. Defaults to 'Walk-in Customer' if omitted."
+                "Customer name supplied by the shopkeeper. Ask if missing."
         ));
         props.put("paymentMode", paymentModeProp);
         props.put("claimedAmount", numberProp(
-                "Optional amount paid right now in INR. Omit if full amount is paid in cash or if mode is KHATA."
+                "Amount received in INR. Required for CASH and UPI. Only omit for full KHATA credit."
         ));
 
         return functionDeclaration(
                 FN_CALCULATE_SALE,
                 "Calculate an authoritative sale draft using database prices and stock checks without committing the transaction. Only draft explicitly requested sales. Never confirm a sale.",
                 props,
-                List.of("items")
+                List.of("items", "customerName", "paymentMode")
         );
     }
 

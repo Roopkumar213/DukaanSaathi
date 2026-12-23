@@ -141,7 +141,7 @@ class VoiceSessionHandlerTest {
     void onlyCurrentDraftCanBeConfirmedOnce() throws Exception {
         var session = connect();
         var saleCalls = (com.fasterxml.jackson.databind.node.ArrayNode) tool("calculateSale", """
-                {"items":[{"productName":"Rice","quantity":2}],"customerName":"Ramesh","paymentMode":"KHATA"}
+                {"items":[{"productName":"Rice","quantity":2,"unit":"kg"}],"customerName":"Ramesh","paymentMode":"KHATA"}
                 """);
         saleCalls.insert(0, tool("checkInventoryAndPrice", "{\"productName\":\"Rice\"}").get(0));
         when(sarvam.selectTool(anyString(), any())).thenReturn(saleCalls);

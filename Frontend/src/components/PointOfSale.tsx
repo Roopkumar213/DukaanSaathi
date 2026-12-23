@@ -14,11 +14,12 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
   const lock = useRef(false);
   function add(p: Product) {
     setCart((lines) => {
-      const line = lines.find((l) => l.product === p.name);
+      const line = lines.find((l) => l.productId === p.id);
       if (!line)
         return [
           ...lines,
           {
+            productId: p.id,
             product: p.name,
             quantity: 1,
             unit: p.unit,

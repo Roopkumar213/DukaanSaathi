@@ -34,6 +34,10 @@ public class AiQueryService {
                     .filter(p -> p.getName().equalsIgnoreCase(item.getName().trim())
                             || p.getName().equalsIgnoreCase(ProductAliases.canonical(item.getName())))
                     .findFirst().orElseThrow(() -> new IllegalArgumentException("Check the item name against inventory."));
+            if (item.getQuantity() == null || item.getQuantity().signum() <= 0
+                    || !product.getUnit().equalsIgnoreCase(item.getUnit())) {
+                throw new IllegalArgumentException("Specify quantity in " + product.getUnit());
+            }
             if (item.getQuantity().compareTo(product.getQuantity()) > 0) {
                 throw new IllegalArgumentException("Insufficient stock for " + product.getName());
             }
@@ -41,6 +45,13 @@ public class AiQueryService {
             item.setUnit(product.getUnit());
             item.setEstimatedPrice(product.getPrice());
             total = total.add(product.getPrice().multiply(item.getQuantity()));
+        }
+        if (sale.getCustomerName() == null || sale.getCustomerName().isBlank()
+                || sale.getPaymentMode() == null || sale.getPaymentMode().isBlank()) {
+            throw new IllegalArgumentException("Specify the customer and payment mode.");
+        }
+        if (sale.getAmountPaid() == null && !"KHATA".equalsIgnoreCase(sale.getPaymentMode())) {
+            throw new IllegalArgumentException("Specify payment received or full Khata credit.");
         }
         BigDecimal paid = sale.getAmountPaid() == null ? BigDecimal.ZERO : sale.getAmountPaid();
         if (paid.signum() < 0 || paid.compareTo(total) > 0) {
@@ -66,7 +77,17 @@ public class AiQueryService {
         if (isSaleDictationIntent(q)) {
             try {
                 NaturalSaleParseResponse parsed = parseSale(shopId, question);
-                if (parsed != null && parsed.getItems() != null && !parsed.getItems().isEmpty()) {
+                if (parsed == null || parsed.getItems() == null || parsed.getItems().isEmpty()
+                        || parsed.getTotalAmount() == null || parsed.getTotalAmount().signum() <= 0
+                        || parsed.getAmountPaid() == null || parsed.getAmountPaid().signum() < 0
+                        || parsed.getAmountCredit() == null || parsed.getAmountCredit().signum() < 0
+                        || parsed.getCustomerName() == null || parsed.getCustomerName().isBlank()
+                        || parsed.getItems().stream().anyMatch(i -> i.getQuantity() == null || i.getQuantity().signum() <= 0
+                            || i.getName() == null || i.getName().isBlank() || i.getUnit() == null || i.getUnit().isBlank())) {
+                    return AiQueryResponse.builder().queryType("CLARIFY_SALE")
+                            .reply("Please specify the customer, product, quantity, unit, total and amount received. Nothing was saved.")
+                            .actionLabel("Enter in Sales").actionPage("sales").build();
+                } else {
                     String itemsSummary = parsed.getItems().stream()
                             .map(i -> i.getQuantity() + " " + i.getUnit() + " " + i.getName())
                             .collect(Collectors.joining(", "));

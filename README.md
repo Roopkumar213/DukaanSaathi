@@ -1,3 +1,5 @@
+> Development baseline: [local setup](docs/DEVELOPMENT.md), [delivery backlog](docs/PHASE0_BACKLOG.md), and [AWS learning roadmap](docs/AWS_LEARNING_ROADMAP.md). Current feature claims below describe intent; see the baseline for known gaps.
+
 # DukaanSaathi — Your Shop, Just Talk
 
 [![Spring Boot 3.3.4](https://img.shields.io/badge/Backend-Spring%20Boot%203.3.4-brightgreen.svg)](https://spring.io/projects/spring-boot)

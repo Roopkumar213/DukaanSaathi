@@ -213,10 +213,11 @@ public class VoiceBusinessToolsTest {
         Map<String, Object> riceItem = new HashMap<>();
         riceItem.put("name", "Rice");
         riceItem.put("quantity", 1);
+        riceItem.put("unit", "kg");
         items.add(riceItem);
 
         ToolExecutionResult calc = voiceBusinessTools.calculateSale(
-                testShop.getId(), "Ramesh", items, "CASH", null, "1 kg rice");
+                testShop.getId(), "Ramesh", items, "CASH", new BigDecimal("170"), "1 kg rice");
         assertTrue(calc.isSuccess());
         assertEquals(0, saleRepository.findByShopIdOrderByCreatedAtDesc(testShop.getId()).size(),
                 "calculateSale must not commit a sale");
@@ -245,9 +246,10 @@ public class VoiceBusinessToolsTest {
     @Test
     @DisplayName("Cancelled draft cannot be finalized and period-aware querySalesSummary works")
     void testCancelDraftAndSalesSummaryPeriods() {
-        List<Map<String, Object>> items = List.of(Map.of("name", "Rice", "quantity", 1));
+        List<Map<String, Object>> items = List.of(Map.of("name", "Rice", "quantity", 1, "unit", "kg"));
         ToolExecutionResult calc = voiceBusinessTools.calculateSale(
-                testShop.getId(), "Suresh", items, "CASH", null, "1 kg rice");
+                testShop.getId(), "Suresh", items, "CASH", new BigDecimal("170"), "1 kg rice");
+        assertTrue(calc.isSuccess());
         @SuppressWarnings("unchecked")
         String draftId = (String) ((Map<String, Object>) calc.getData()).get("draftId");
 
