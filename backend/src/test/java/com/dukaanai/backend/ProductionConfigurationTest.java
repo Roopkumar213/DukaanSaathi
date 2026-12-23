@@ -23,10 +23,10 @@ class ProductionConfigurationTest {
     }
 
     @Test
-    void geminiRequiresKey() {
-        var env = configured().withProperty("dukaanai.ai.provider", "gemini");
+    void sarvamRequiresKey() {
+        var env = configured().withProperty("dukaanai.ai.provider", "sarvam");
         assertThrows(IllegalStateException.class, () -> new ProductionConfiguration(env));
-        env.setProperty("AI_API_KEY", "test-key");
+        env.setProperty("SARVAM_API_KEY", "test-key");
         assertDoesNotThrow(() -> new ProductionConfiguration(env));
     }
 }

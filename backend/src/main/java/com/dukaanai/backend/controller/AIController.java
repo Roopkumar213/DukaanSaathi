@@ -20,9 +20,19 @@ public class AIController {
     private final AIService aiService;
     private final AiQueryService aiQueryService;
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> invalidSale(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler({org.springframework.web.client.RestClientException.class, IllegalStateException.class})
+    public ResponseEntity<Map<String, String>> unavailable() {
+        return ResponseEntity.status(503).body(Map.of("message", "Sarvam is unavailable. Please try again."));
+    }
+
     @PostMapping("/parse-sale")
-    public ResponseEntity<NaturalSaleParseResponse> parseNaturalSale(@Valid @RequestBody NaturalSaleParseRequest req) {
-        return ResponseEntity.ok(aiService.parseNaturalSale(req.getText()));
+    public ResponseEntity<NaturalSaleParseResponse> parseNaturalSale(@AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody NaturalSaleParseRequest req) {
+        return ResponseEntity.ok(aiQueryService.parseSale(principal.getShopId(), req.getText()));
     }
 
     @PostMapping("/query")

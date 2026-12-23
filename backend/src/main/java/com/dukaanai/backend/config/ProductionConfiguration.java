@@ -23,8 +23,8 @@ public class ProductionConfiguration {
             throw new IllegalStateException("JWT_SECRET requires at least 32 bytes");
         }
         String ai = env.getRequiredProperty("dukaanai.ai.provider");
-        if ("gemini".equals(ai)) {
-            required(env, "AI_API_KEY");
+        if ("sarvam".equals(ai)) {
+            required(env, "SARVAM_API_KEY");
         } else if (!"mock".equals(ai)) {
             throw new IllegalStateException("Unsupported AI provider");
         }

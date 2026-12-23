@@ -52,8 +52,13 @@ export default function Dashboard() {
     setVoiceState('processing');
     try {
       const parsed = await aiApi.parseSale(voiceInput.trim());
+      if (parsed.items.length !== 1) {
+        setVoiceState('idle');
+        showToast('error', 'Use AI Assistant to review a bill with multiple products.');
+        return;
+      }
       setParsedData(parsed);
-      const firstItem = parsed.items?.[0] || { name: 'Item', quantity: 1, unit: 'pcs', estimatedPrice: 0 };
+      const firstItem = parsed.items[0];
       setCustomerName(parsed.customerName || 'Walk-in Customer');
       setProductName(firstItem.name || 'Item');
       setQuantity(String(firstItem.quantity || 1));

@@ -16,10 +16,10 @@ Open http://localhost:5173; health is http://localhost:8080/api/health.
 PowerShell users can use `npm.cmd` if script execution policy blocks npm.ps1.
 
 Default backend: MongoDB (run `docker compose up -d --wait mongo` from the repository root first), port 8080, mock AI and manual
-payments. Health reports the selected AI provider. Mock is not live Gemini.
+payments. Health reports the selected AI provider. Mock is not live Sarvam.
 Backend settings come from process environment variables: copying the root
-`.env.example` does NOT load it into Spring Boot. Never commit real secrets.
-`AI_PROVIDER=gemini` and `AI_API_KEY` enable the provider; model IDs must be
+`.env.example` loads it into Spring Boot. Never commit real secrets.
+`AI_PROVIDER=sarvam` and `SARVAM_API_KEY` enable the provider; model IDs must be
 validated against the account. Frontend `VITE_API_URL` is a public build-time
 REST URL. Voice uses the REST origin by default. Set VITE_VOICE_WS_URL for a different WebSocket path or host.
 
@@ -63,7 +63,7 @@ Set SPRING_PROFILES_ACTIVE=prod alone and provide SPRING_DATA_MONGODB_URI (repli
 JWT_SECRET (a random secret of at least 32 UTF-8 bytes) and UPI_WEBHOOK_SECRET.
 Use a separate database for tests.
 JWT_EXPIRATION_MS defaults to 86400000. Explicitly select AI_PROVIDER (mock or
-gemini) and UPI_VERIFICATION_PROVIDER (manual, unavailable or upi). Gemini
-requires AI_API_KEY. The health endpoint reports the configured providers.
+sarvam) and UPI_VERIFICATION_PROVIDER (manual, unavailable or upi). Sarvam
+requires SARVAM_API_KEY. The health endpoint reports the configured providers.
 Supply secrets from the deployment environment. Use HTTPS and route /api and
 /ws/voice-assistant to Spring, including WebSocket upgrade forwarding.

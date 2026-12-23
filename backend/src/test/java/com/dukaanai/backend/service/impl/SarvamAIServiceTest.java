@@ -1,0 +1,50 @@
+package com.dukaanai.backend.service.impl;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.mock.http.client.MockClientHttpResponse;
+import org.springframework.web.client.RestClient;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
+import static org.junit.jupiter.api.Assertions.*;
+
+class SarvamAIServiceTest {
+    @Test
+    void sendsChatAndSpeechUsingServerHeadersOnly() {
+        AtomicInteger calls = new AtomicInteger();
+        var builder = RestClient.builder().requestInterceptor((request, body, execution) -> {
+            assertEquals("api.sarvam.ai", request.getURI().getHost());
+            assertNull(request.getURI().getQuery());
+            assertEquals("fixture", request.getHeaders().getFirst("api-subscription-key"));
+            String payload = new String(body, StandardCharsets.ISO_8859_1);
+            assertFalse(payload.contains("fixture"));
+            int n = calls.getAndIncrement();
+            String result = switch (request.getURI().getPath()) {
+                case "/speech-to-text" -> {
+                    assertTrue(payload.contains("RIFF") && payload.contains("WAVE") && payload.contains("saaras:v4"));
+                    yield "{\"transcript\":\"Rice?\"}";
+                }
+                case "/text-to-speech" -> {
+                    assertTrue(payload.contains("te-IN") && payload.contains("bulbul:v3"));
+                    yield "{\"audios\":[\"sample\"]}";
+                }
+                case "/v2/chat/completions" -> {
+                    assertTrue(payload.contains("sarvam-105b-conversations"));
+                    yield "{\"choices\":[{\"message\":{\"content\":\"No sales\"}}]}";
+                }
+                default -> throw new AssertionError();
+            };
+            var response = new MockClientHttpResponse(result.getBytes(StandardCharsets.UTF_8),
+                    n == 3 ? HttpStatus.TOO_MANY_REQUESTS : HttpStatus.OK);
+            response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+            return response;
+        });
+        var service = new SarvamAIService(new ObjectMapper(), builder, "fixture", "sarvam-105b-conversations");
+        assertEquals("Rice?", service.transcribe(new byte[3200]));
+        assertEquals("sample", service.synthesize("Rice", "te"));
+        assertEquals("No sales", service.generateGroundedResponse("Sales?", "sales", "{}", "en"));
+        assertNull(service.generateGroundedResponse("Sales?", "sales", "{}", "en"));
+    }
+}

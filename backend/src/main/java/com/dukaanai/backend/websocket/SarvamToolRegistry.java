@@ -11,36 +11,26 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Defines Gemini Live API compatible function declarations backed by {@link com.dukaanai.backend.service.VoiceBusinessTools}.
+ * Defines Sarvam API compatible function declarations backed by {@link com.dukaanai.backend.service.VoiceBusinessTools}.
  */
 @Component
 @RequiredArgsConstructor
-public class GeminiLiveToolRegistry {
+public class SarvamToolRegistry {
 
     public static final String FN_SEARCH_PRODUCTS = "searchProducts";
     public static final String FN_CHECK_INVENTORY_AND_PRICE = "checkInventoryAndPrice";
     public static final String FN_SEARCH_CUSTOMER_AND_LEDGER = "searchCustomerAndLedger";
     public static final String FN_CALCULATE_SALE = "calculateSale";
-    public static final String FN_FINALIZE_SALE = "finalizeSale";
     public static final String FN_QUERY_SALES_SUMMARY = "querySalesSummary";
 
     private final ObjectMapper objectMapper;
 
-    /**
-     * Builds the `tools` array for Gemini Live `setup.tools`.
-     */
     public ArrayNode buildToolsArray() {
         ArrayNode tools = objectMapper.createArrayNode();
-        ObjectNode toolGroup = tools.addObject();
-        ArrayNode declarations = toolGroup.putArray("functionDeclarations");
-
-        declarations.add(buildSearchProductsDeclaration());
-        declarations.add(buildCheckInventoryAndPriceDeclaration());
-        declarations.add(buildSearchCustomerAndLedgerDeclaration());
-        declarations.add(buildCalculateSaleDeclaration());
-        declarations.add(buildFinalizeSaleDeclaration());
-        declarations.add(buildQuerySalesSummaryDeclaration());
-
+        for (ObjectNode fn : List.of(buildSearchProductsDeclaration(), buildCheckInventoryAndPriceDeclaration(),
+                buildSearchCustomerAndLedgerDeclaration(), buildCalculateSaleDeclaration(), buildQuerySalesSummaryDeclaration())) {
+            tools.addObject().put("type", "function").set("function", fn);
+        }
         return tools;
     }
 
@@ -124,22 +114,9 @@ public class GeminiLiveToolRegistry {
 
         return functionDeclaration(
                 FN_CALCULATE_SALE,
-                "Calculate an authoritative sale draft using database prices and stock checks without committing the transaction. Always call this before finalizeSale and ask the shopkeeper to confirm.",
+                "Calculate an authoritative sale draft using database prices and stock checks without committing the transaction. Only draft explicitly requested sales. Never confirm a sale.",
                 props,
                 List.of("items", "customerName", "paymentMode")
-        );
-    }
-
-    private ObjectNode buildFinalizeSaleDeclaration() {
-        Map<String, ObjectNode> props = new LinkedHashMap<>();
-        props.put("draftId", stringProp(
-                "The draftId returned by calculateSale for the pending sale that the shopkeeper explicitly confirmed."
-        ));
-        return functionDeclaration(
-                FN_FINALIZE_SALE,
-                "Finalize and atomically commit a previously calculated sale draft after explicit merchant confirmation.",
-                props,
-                List.of("draftId")
         );
     }
 
