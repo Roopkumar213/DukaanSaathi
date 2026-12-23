@@ -15,10 +15,9 @@ export default function Khata() {
   const totalOutstanding = customers.reduce((a, c) => a + c.balance, 0);
   const withBalance = customers.filter(c => c.balance > 0);
 
-  function handleAddCustomer() {
+  async function handleAddCustomer() {
     if (!newName.trim()) return;
-    addCustomer(newName.trim());
-    showToast('success', `${newName} added`);
+    try {await addCustomer(newName.trim())} catch {return}
     setNewName('');
     setShowAdd(false);
   }
@@ -154,16 +153,14 @@ export function CustomerDetail() {
 
   if (!customer) return null;
 
-  function handleRecord() {
+  async function handleRecord() {
+    if(saving)return;
     setSaving(true);
-    setTimeout(() => {
-      recordPayment(customer.id, parseFloat(payAmount), payMode);
-      showToast('success', `₹${payAmount} payment recorded`);
-      setShowPayment(false);
-      setConfirming(false);
-      setPayAmount('');
-      setSaving(false);
-    }, 600);
+    try {
+      await recordPayment(customer.id, Number(payAmount), payMode);
+      setShowPayment(false);setConfirming(false);setPayAmount('');
+    } catch { /* The store reports the API error. */ }
+    finally {setSaving(false)}
   }
 
   return (

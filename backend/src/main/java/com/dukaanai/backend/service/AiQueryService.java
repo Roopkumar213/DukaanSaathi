@@ -336,7 +336,7 @@ public class AiQueryService {
 
         return AiQueryResponse.builder()
                 .queryType("GENERAL_SUMMARY")
-                .reply(reply)
+                .reply(tryGenerateGroundedResponse(question, "GENERAL_SUMMARY", summary, reply, language))
                 .data(summary)
                 .build();
     }

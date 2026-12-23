@@ -1,10 +1,12 @@
+import {useState} from 'react';
+import {ThemeSwitcher} from './Aurora';
 import { useApp } from '../store';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { LanguageSelector } from './ui';
 
 export default function Header() {
-  const { page, notifications, setSearchOpen, navigate } = useApp();
+  const { page, setSearchOpen, navigate } = useApp();
   const { user } = useAuth();
   const { t } = useTranslation();
 
@@ -21,6 +23,7 @@ export default function Header() {
     payments:          'nav.payments',
     'ai-assistant':    'nav.aiAssistant',
     activity:          'nav.activity',
+    reports:           'Reports',
     settings:          'nav.settings',
     'terms-of-service':'nav.termsOfService',
     'privacy-policy':  'nav.privacyPolicy',
@@ -47,6 +50,7 @@ export default function Header() {
 
       {/* Right: search + language + notifications + avatar */}
       <div className="flex items-center gap-2">
+        <ThemeSwitcher/>
         {/* Search */}
         <button
           onClick={() => setSearchOpen(true)}
@@ -64,7 +68,7 @@ export default function Header() {
         </div>
 
         {/* Notifications */}
-        <NotifButton count={notifications} />
+        <NotifButton />
 
         {/* Avatar → settings */}
         <button
@@ -80,10 +84,14 @@ export default function Header() {
   );
 }
 
-function NotifButton({ count }: { count: number }) {
+function NotifButton() {
+  const {products,navigate,loadingData}=useApp();
+  const items=products.filter(p=>p.quantity<=p.minStock);
+  const count=items.length;
+  const [open,setOpen]=useState(false);
   const { t } = useTranslation();
   return (
-    <button
+    <div className="notice-wrap" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}} onKeyDown={e=>{if(e.key==="Escape")setOpen(false)}}><button aria-expanded={open} onClick={()=>setOpen(!open)}
       className="relative w-9 h-9 flex items-center justify-center rounded-[8px] text-[#64748B] hover:bg-[#F1F5F9] transition-colors"
       aria-label={count > 0 ? `${count} notifications` : t('common.notifications')}
     >
@@ -96,7 +104,7 @@ function NotifButton({ count }: { count: number }) {
           {count}
         </span>
       )}
-    </button>
+    </button>{open&&<section className="notice-panel"><h3>{t('common.notifications')}</h3>{loadingData?<p>Loading?</p>:count?items.map(p=><button key={p.id} onClick={()=>{navigate('product-detail',{selectedProductId:p.id});setOpen(false)}}>{p.name}<span>{p.quantity} {p.unit} in stock</span></button>):<p>No low-stock alerts.</p>}</section>}</div>
   );
 }
 

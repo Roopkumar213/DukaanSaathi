@@ -1,3 +1,5 @@
+import RevenueTrend from '../components/RevenueTrend';
+import {DailyCollections} from '../components/CollectionChart';
 import React, { useState } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { Button, Card, KPICard, Badge, StatusBadge, Modal, EditableField, Spinner, Avatar } from '../components/ui';
@@ -111,12 +113,12 @@ export default function Dashboard() {
   return (
     <div className="max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
       {/* Header: time-of-day greeting */}
-      <div className="overview-banner flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="daily">
         <div>
           <h1 className="text-2xl font-semibold text-[#0F172A] tracking-tight">
-            {getGreeting(t)}{user?.shopName ? `, ${user.shopName}` : ''}
+            {user?.shopName || getGreeting(t)}
           </h1>
-          <p className="text-sm text-[#64748B] mt-0.5">{t('dashboard.subtitle')}</p>
+          <p>{today.toLocaleDateString('en-IN',{dateStyle:'full'})}</p>
         </div>
         <div className="flex items-center gap-2.5">
           <Button size="md" variant="secondary" onClick={() => navigate('inventory')}>
@@ -128,17 +130,20 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {!sales.length && <section className="setup-shop">
+        <h2>{t('setup.ready','Your shop is ready.')}</h2>
+        <button onClick={()=>navigate('add-product')}>{t('dashboard.addStock')}</button>
+        <button onClick={()=>navigate('sales')}>{t('nav.sales')}</button>
+        <button onClick={()=>navigate('khata')}>{t('nav.khata')}</button>
+        <button onClick={()=>navigate('ai-assistant')}>{t('nav.aiAssistant')}</button>
+      </section>}
       {/* KPI Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="till">
         <KPICard
           label={t('dashboard.todaySales')}
           value={fmt(todayTotalSales)}
           sub={`${todayTransactionsCount} ${todayTransactionsCount === 1 ? t('dashboard.transaction') : t('dashboard.transactions')}`}
-          icon={
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-            </svg>
-          }
+          icon={<img src="/metrics/pos-terminal.webp" alt="" width={56} height={56} />}
           accent="default"
           onClick={() => navigate('sales')}
         />
@@ -147,11 +152,7 @@ export default function Dashboard() {
           label={t('dashboard.todayTransactions')}
           value={String(todayTransactionsCount)}
           sub={t('dashboard.recordedToday')}
-          icon={
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-          }
+          icon={<img src="/metrics/receipt-printer.webp" alt="" width={56} height={56} />}
           accent="default"
           onClick={() => navigate('sales')}
         />
@@ -160,11 +161,7 @@ export default function Dashboard() {
           label={t('dashboard.outstandingKhata')}
           value={fmt(totalOutstandingKhata)}
           sub={`${customers.filter(c => c.balance > 0).length} ${t('dashboard.debtors')}`}
-          icon={
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          }
+          icon={<img src="/metrics/khata-ledger.webp" alt="" width={56} height={56} />}
           accent="warning"
           onClick={() => navigate('khata')}
         />
@@ -173,16 +170,13 @@ export default function Dashboard() {
           label={t('dashboard.lowStockItems')}
           value={`${lowStockProducts.length}`}
           sub={lowStockProducts.length > 0 ? t('dashboard.requiresReorder') : t('dashboard.adequatelyStocked')}
-          icon={
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          }
+          icon={<img src="/metrics/inventory-shelf.webp" alt="" width={56} height={56} />}
           accent={lowStockProducts.length > 0 ? 'error' : 'success'}
           onClick={() => navigate('inventory')}
         />
       </div>
 
+      <DailyCollections/><RevenueTrend sales={sales}/>
       {/* Quick Actions Strip */}
       <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs uppercase font-semibold text-[#64748B] tracking-wider">{t('dashboard.quickActions')}</span>

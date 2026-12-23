@@ -48,7 +48,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     @Value("${dukaanai.ai.gemini.api-key:}")
     private String geminiApiKey;
 
-    @Value("${dukaanai.ai.gemini.live-model:gemini-2.0-flash-exp}")
+    @Value("${dukaanai.ai.gemini.live-model:gemini-live-1}")
     private String geminiLiveModel;
 
     private final HttpClient geminiHttpClient = HttpClient.newBuilder()
@@ -370,9 +370,10 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
 
     private void initGeminiLiveConnection(ClientSessionContext ctx) {
         try {
-            String uriStr = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key=" + geminiApiKey;
+            String uriStr = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 
             geminiHttpClient.newWebSocketBuilder()
+                    .header("x-goog-api-key", geminiApiKey.trim())
                     .buildAsync(URI.create(uriStr), new WebSocket.Listener() {
                         @Override
                         public void onOpen(WebSocket webSocket) {
@@ -401,15 +402,14 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
 
                         @Override
                         public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
-                            log.info("Gemini Live connection closed: status={}, reason={}", statusCode, reason);
+                            log.info("Gemini Live connection closed: status={}", statusCode);
                             ctx.geminiLiveSocket = null;
                             return null;
                         }
 
                         @Override
                         public void onError(WebSocket webSocket, Throwable error) {
-                            log.warn("Gemini Live WebSocket error for session {}: {}",
-                                    ctx.webSocketSession.getId(), error.getMessage());
+                            log.warn("Gemini Live WebSocket unavailable");
                             ctx.geminiLiveSocket = null;
                             sendError(ctx.webSocketSession, "GEMINI_CONNECTION_ERROR",
                                     "Live voice service encountered a connection issue. Using fallback mode.");
@@ -417,7 +417,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     });
 
         } catch (Exception e) {
-            log.warn("Could not establish Gemini Live connection: {}. Using fallback engine.", e.getMessage());
+            log.warn("Could not establish Gemini Live connection. Using native voice fallback.");
         }
     }
 

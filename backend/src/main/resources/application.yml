@@ -21,8 +21,8 @@ dukaanai:
     provider: ${AI_PROVIDER:mock} # 'mock' or 'gemini'
     gemini:
       api-key: ${AI_API_KEY:}
-      model: ${GEMINI_MODEL:gemini-1.5-flash}
-      live-model: ${GEMINI_LIVE_MODEL:gemini-2.0-flash-exp}
+      model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
+      live-model: ${GEMINI_LIVE_MODEL:gemini-live-1}
   payment:
     webhook-secret: ${UPI_WEBHOOK_SECRET:dukaansaathi-upi-webhook-test-secret}
     verification-provider: ${UPI_VERIFICATION_PROVIDER:manual}

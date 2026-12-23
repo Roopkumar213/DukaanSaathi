@@ -1,4 +1,4 @@
-import { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef, useState } from 'react';
+import { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, LangCode } from '../i18n/i18n';
 
@@ -170,7 +170,7 @@ export function Card({ children, className = '', onClick, padding = 'md' }: Card
   return (
     <div
       className={`bg-white border border-[#E2E8F0] rounded-[12px] ${paddings[padding]} ${onClick ? 'cursor-pointer hover:border-[#ACE4D6] hover:shadow-sm transition-all duration-150' : ''} ${className}`}
-      onClick={onClick}
+      onClick={onClick} role={onClick?"button":undefined} tabIndex={onClick?0:undefined} onKeyDown={onClick?e=>{if(e.currentTarget===e.target&&(e.key==="Enter"||e.key===" ")){e.preventDefault();onClick()}}:undefined}
     >
       {children}
     </div>
@@ -198,7 +198,7 @@ export function KPICard({ label, value, sub, icon, accent = 'default', onClick }
     <Card onClick={onClick} className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-[#64748B] font-medium">{label}</p>
-        {icon && <div className={`w-9 h-9 rounded-[8px] flex items-center justify-center flex-shrink-0 ${accents[accent].icon}`}>{icon}</div>}
+        {icon && <div className="shrink-0 w-[clamp(38px,4.2vw,56px)]">{icon}</div>}
       </div>
       <div>
         <p className={`text-[26px] font-semibold leading-none tracking-tight animate-count-up ${accents[accent].value}`}>{value}</p>
@@ -218,10 +218,28 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, children, width = 'md' }: ModalProps) {
+  const dialogRef=useRef<HTMLDivElement>(null);
+  const closeRef=useRef(onClose);closeRef.current=onClose;
+  useEffect(()=>{
+    if(!open)return;
+    const previous=document.activeElement as HTMLElement|null;
+    const root=dialogRef.current;
+    const controls=()=>Array.from(root?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex="0"]')??[]);
+    if(root&&!root.contains(document.activeElement))controls()[0]?.focus();
+    const keys=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){e.preventDefault();closeRef.current();return}
+      if(e.key!=='Tab')return;
+      const items=controls(),first=items[0],last=items[items.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
+    };
+    root?.addEventListener('keydown',keys);
+    return()=>{root?.removeEventListener('keydown',keys);if(previous?.isConnected)previous.focus()}
+  },[open]);
   if (!open) return null;
   const widths = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose} role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} onClick={onClose} aria-label={title} role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/25 animate-fade-in" />
       <div
         className={`relative bg-white rounded-[14px] w-full ${widths[width]} shadow-lg animate-slide-up`}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import {ThemeSwitcher} from '../components/Aurora';
 import { SectionHeader, Input, Button, Card, Divider } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../store';
@@ -33,7 +34,7 @@ export default function Settings() {
 
   return (
     <div className="max-w-[720px] mx-auto p-6 flex flex-col gap-6">
-      <SectionHeader title={t('settings.title')} />
+      <SectionHeader title={t('settings.title')} action={<ThemeSwitcher/>} />
 
       {/* Shop Profile */}
       <div>

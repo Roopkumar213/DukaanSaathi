@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../store';
+import {Scene3D} from '../components/Aurora';
 import { useVoiceSession, VoiceState } from '../hooks/useVoiceSession';
 
 interface SuggestedPrompt {
@@ -49,6 +50,7 @@ export default function AIAssistant() {
 
   const {
     state,
+    energy,playbackLevel,
     transcript,
     spokenReply,
     pendingSale,
@@ -64,6 +66,7 @@ export default function AIAssistant() {
     interruptSpeaking,
   } = useVoiceSession();
 
+  const [immersive,setImmersive]=useState(false);
   const [textInput, setTextInput] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState(currentLang);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -100,7 +103,7 @@ export default function AIAssistant() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#F8FAFC]">
+    <div className={"flex flex-col h-full bg-[#F8FAFC] "+(immersive?"immersive-assistant":"")}>
       {/* Top Bar / Header */}
       <div className="border-b border-[#E2E8F0] bg-white px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -122,6 +125,7 @@ export default function AIAssistant() {
           </div>
         </div>
 
+        <button className="voice-expand" aria-pressed={immersive} onClick={()=>setImmersive(!immersive)}>{immersive?"Exit full screen":"Full screen"}</button>
         {/* State Indicator Badge */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-[#F1F5F9] text-xs">
@@ -152,7 +156,7 @@ export default function AIAssistant() {
             </span>
           </div>
 
-          {state === 'DISCONNECTED' && (
+          {(state === 'DISCONNECTED'||state==='ERROR') && (
             <button
               onClick={connect}
               className="text-xs font-semibold px-3 py-1.5 rounded bg-[#0F172A] text-white hover:bg-[#1E293B]"
@@ -202,7 +206,7 @@ export default function AIAssistant() {
             </span>
           </p>
 
-          {/* Clean Mic Button (Restrained Kirana Aesthetic, No Purple AI Orbs) */}
+          <Scene3D orb state={state==="READY"&&saleSuccessMessage?"SUCCESS":state} energy={energy} playbackLevel={playbackLevel}/>
           <div className="relative flex items-center justify-center mb-4">
             <button
               onClick={handleMicClick}
