@@ -1,3 +1,4 @@
+import { ShopMark } from "../components/ShopMark";
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../store';
@@ -107,13 +108,7 @@ export default function AIAssistant() {
       {/* Top Bar / Header */}
       <div className="border-b border-[#E2E8F0] bg-white px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[#0F172A] flex items-center justify-center text-white">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-              <line x1="12" y1="19" x2="12" y2="22" />
-            </svg>
-          </div>
+          <ShopMark />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold text-[#0F172A]">DukaanSaathi</h1>

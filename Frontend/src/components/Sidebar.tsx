@@ -1,3 +1,4 @@
+import { ShopMark } from "./ShopMark";
 import {ChevronLeft,ChevronRight} from 'lucide-react';
 import { useState } from 'react';
 import { useApp, Page } from '../store';
@@ -33,7 +34,7 @@ export default function Sidebar() {
       {/* Logo */}
       <div className="px-5 pt-6 pb-5">
         <div className="flex items-center gap-2.5">
-          <img className="shop-mark" src="/navigation/logo.png" width="44" height="44" alt="" />
+          <ShopMark />
           <div>
             <p className="text-white font-semibold text-[15px] leading-tight">{t('common.appName')}</p>
             <p className="text-[#9DBBB9] text-[10px] leading-tight mt-0.5">{t('common.tagline')}</p>

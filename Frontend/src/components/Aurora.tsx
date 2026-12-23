@@ -1,3 +1,4 @@
+import { ShopMark } from "./ShopMark";
 import { useEffect, useRef, useState } from "react";
 import {
   Moon,
@@ -40,7 +41,7 @@ export function ThemeSwitcher() {
 export function Brand() {
   return (
     <span className="aurora-brand">
-      <img src="/navigation/logo.png" alt="" width="44" height="44" className="shop-mark" />
+      <ShopMark />
       DukaanSaathi
     </span>
   );

@@ -139,5 +139,6 @@ for i,name in enumerate(names):
    l.matrix_parent_inverse=cam.matrix_world.inverted()
   b.ops.wm.save_as_mainfile(filepath=os.path.join(root,'assets','blender','source','navigation.blend'),compress=True)
  s.render.resolution_x=s.render.resolution_y=512 if i==0 else 192
+ if name=='logo':continue  # The approved mark has its own talking-shop.blend scene.
  s.render.filepath=os.path.join(out,name+'.png')
  b.ops.render.render(write_still=True)
