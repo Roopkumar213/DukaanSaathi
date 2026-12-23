@@ -1,4 +1,0 @@
-# DukaanAI Backend Dependencies
-# Note: boto3 and botocore are pre-installed in AWS Lambda Python runtime.
-boto3>=1.34.0
-botocore>=1.34.0
