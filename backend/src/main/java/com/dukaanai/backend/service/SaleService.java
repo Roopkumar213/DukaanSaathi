@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -202,6 +202,13 @@ public class SaleService {
         return mapToResponse(savedSale);
     }
 
+    // Mongo converts LocalDateTime using the JVM zone. Use the same shop day on UTC hosts.
+    private static LocalDateTime shopMidnight() {
+        ZoneId shopZone = ZoneId.of("Asia/Kolkata");
+        return LocalDate.now(shopZone).atStartOfDay(shopZone)
+                .withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+    }
+
     public List<SaleResponse> getSales(String shopId, String dateFilter, String customerFilter) {
         return getSales(shopId, dateFilter, customerFilter, null);
     }
@@ -210,8 +217,8 @@ public class SaleService {
         List<Sale> list;
 
         if ("today".equalsIgnoreCase(dateFilter)) {
-            LocalDateTime start = LocalDate.now().atStartOfDay();
-            LocalDateTime end = LocalDate.now().atTime(LocalTime.MAX);
+            LocalDateTime start = shopMidnight();
+            LocalDateTime end = start.plusDays(1).minusNanos(1);
             list = saleRepository.findByShopIdAndCreatedAtBetweenOrderByCreatedAtDesc(shopId, start, end);
         } else if (customerFilter != null && !customerFilter.trim().isEmpty()) {
             list = saleRepository.findByShopIdAndCustomerNameContainingIgnoreCaseOrderByCreatedAtDesc(shopId, customerFilter.trim());
@@ -236,7 +243,7 @@ public class SaleService {
     }
 
     public SaleSummaryDto getSummary(String shopId) {
-        LocalDateTime startOfToday = LocalDate.now().atStartOfDay();
+        LocalDateTime startOfToday = shopMidnight();
         SaleRepository.Totals totals = saleRepository.totalsSince(shopId, startOfToday)
                 .orElse(new SaleRepository.Totals(BigDecimal.ZERO, BigDecimal.ZERO, 0));
         BigDecimal totalToday = totals.total();

@@ -138,6 +138,124 @@ class VoiceSessionHandlerTest {
         assertTrue(sent.getAllValues().stream().anyMatch(m -> m.getPayload().contains("audio_out")));
     }
 
+    private void say(WebSocketSession session, String text) throws Exception {
+        handler.handleTextMessage(session, new TextMessage(objectMapper.createObjectNode()
+                .put("type", "text_query").put("text", text).toString()));
+    }
+
+    private JsonNode lastEvent(WebSocketSession session, String type) throws Exception {
+        var messages = ArgumentCaptor.forClass(TextMessage.class);
+        verify(session, atLeastOnce()).sendMessage(messages.capture());
+        for (var message : messages.getAllValues().reversed()) {
+            var event = objectMapper.readTree(message.getPayload());
+            if (type.equals(event.path("type").asText())) return event;
+        }
+        throw new AssertionError("Missing " + type);
+    }
+
+    @Test
+    void partialSaleProducesReceiptAndUpdatesDailyAnalysis() throws Exception {
+        var session = connect();
+        when(sarvam.selectTool(anyString(), any())).thenReturn(tool("calculateSale", """
+                {"items":[{"productName":"Rice","quantity":1,"unit":"kg"}],"customerName":"Suresh"}
+                """));
+        say(session, "Sold 1 kg rice to Suresh");
+        assertTrue(lastEvent(session, "confirmation_card").path("spokenReply").asText().contains("partially"));
+        say(session, "partially");
+        say(session, "200 cash");
+        say(session, "confirm sale");
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        say(session, "80 rupees");
+        say(session, "cash");
+        assertEquals(80, lastEvent(session, "reply").at("/data/paid").asInt());
+        say(session, "confirm sale");
+        var bill = lastEvent(session, "sale_finalized").at("/data/bill");
+        assertEquals("Suresh", bill.path("customerName").asText());
+        assertEquals("Rice", bill.at("/items/0/productName").asText());
+        assertEquals("PARTIAL", bill.path("status").asText());
+        assertEquals(90, bill.path("outstandingAmount").asInt());
+        say(session, "List out overall today report");
+        var report = lastEvent(session, "reply").path("data");
+        assertEquals(170, report.path("total").asInt());
+        assertEquals(80, report.path("received").asInt());
+        assertEquals(90, report.path("due").asInt());
+        assertEquals("Rice", report.at("/top/0/name").asText());
+    }
+
+    @Test
+    void screenEditsReplaceSpokenPaymentBeforeVoiceConfirmation() throws Exception {
+        var session = connect();
+        when(sarvam.selectTool(anyString(), any())).thenReturn(tool("calculateSale", """
+                {"items":[{"productName":"Rice","quantity":1,"unit":"kg"}],"customerName":"Dev"}
+                """));
+        say(session, "Sold 1 kg rice to Dev");
+        say(session, "full cash");
+        var edit = objectMapper.createObjectNode().put("type", "edit_payment").put("mode", "UPI")
+                .put("draftId", lastEvent(session, "confirmation_card").at("/data/draftId").asText());
+        handler.handleTextMessage(session, new TextMessage(edit.toString()));
+        say(session, "confirm sale");
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        handler.handleTextMessage(session, new TextMessage(edit.put("amount", 60).toString()));
+        say(session, "confirm sale");
+        var bill = lastEvent(session, "sale_finalized").at("/data/bill");
+        assertEquals(60, bill.path("receivedAmount").asInt());
+        assertEquals("UPI", bill.path("paymentMode").asText());
+        assertEquals(110, bill.path("outstandingAmount").asInt());
+    }
+
+    @Test
+    void fullPaymentAsksForMethodAndRequiresConfirmation() throws Exception {
+        var session = connect();
+        when(sarvam.selectTool(anyString(), any())).thenReturn(tool("calculateSale", """
+                {"items":[{"productName":"Rice","quantity":1,"unit":"kg"}],"customerName":"Dev"}
+                """));
+        say(session, "Sold 1 kg rice to Dev");
+        say(session, "paid fully");
+        assertTrue(lastEvent(session, "reply").path("spokenReply").asText().contains("cash or UPI"));
+        say(session, "UPI");
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        say(session, "confirm sale");
+        assertEquals("PAID", lastEvent(session, "sale_finalized").at("/data/bill/status").asText());
+        assertEquals("UPI", lastEvent(session, "sale_finalized").at("/data/bill/paymentMode").asText());
+    }
+
+    @Test
+    void restockAsksPriceAndPreservesProductSettings() throws Exception {
+        var session = connect();
+        when(sarvam.selectTool(anyString(), any())).thenReturn(tool("prepareStock", """
+                {"name":"Rice","unit":"kg","quantity":10}
+                """));
+        say(session, "Add 10 kg rice to inventory");
+        say(session, "180 rupees");
+        var draft = lastEvent(session, "reply").at("/data/draft");
+        assertEquals(180, draft.path("price").asInt());
+        assertEquals(25, inventoryService.getProducts(shop.getId()).getFirst().getQuantity().intValue());
+        say(session, "confirm stock");
+        handler.handleTextMessage(session, new TextMessage(objectMapper.createObjectNode().put("type","stock_decision")
+                .put("id",draft.path("id").asText()).put("confirm",true).toString()));
+        var rice = inventoryService.getProducts(shop.getId()).getFirst();
+        assertEquals(35, rice.getQuantity().intValueExact());
+        assertEquals(180, rice.getPrice().intValueExact());
+        assertEquals("Grains", rice.getCategory());
+        assertEquals(5, rice.getMinStock().intValueExact());
+    }
+
+    @Test
+    void cancelledNewStockAndWrongUnitNeverWrite() throws Exception {
+        var session = connect();
+        when(sarvam.selectTool(anyString(), any())).thenReturn(tool("prepareStock", """
+                {"name":"Sugar","unit":"kg","quantity":10,"price":65}
+                """));
+        say(session, "Add sugar");
+        say(session, "cancel");
+        assertEquals(1, inventoryService.getProducts(shop.getId()).size());
+        assertThrows(IllegalArgumentException.class, () -> voiceBusinessTools.prepareStock(shop.getId(),
+                "Rice", "litre", BigDecimal.ONE, BigDecimal.TEN));
+        say(session, "Add sugar");
+        say(session, "confirm");
+        assertEquals(2, inventoryService.getProducts(shop.getId()).size());
+    }
+
     private TextMessage microphoneChunk() {
         return new TextMessage(objectMapper.createObjectNode().put("type", "audio")
                 .put("turn", 7).put("language", "en").put("data", new byte[2048]).toString());

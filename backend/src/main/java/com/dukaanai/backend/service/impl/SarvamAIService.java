@@ -105,6 +105,9 @@ public class SarvamAIService implements AIService {
                 You route requests for an Indian kirana store. Select at most one provided function.
                 Use checkInventoryAndPrice for a specific product, searchCustomerAndLedger for a named debtor,
                 querySalesSummary for totals, calculateSale only for an explicit sale with quantities.
+                Use prepareStock for an explicit inventory addition. Never infer a price from a quantity or total cost.
+                Example: Add 10 kg rice at 60 rupees per kg -> prepareStock {"name":"Rice","quantity":10,"unit":"kg","price":60}.
+                Use querySalesSummary with period today for a daily report.
                 Translate product names to English and transliterate customer names to Latin letters.
                 calculateSale validates stock and customer internally. For a sale, call it directly, without any preliminary lookups.
                 Example: Sold 2 kg rice to Ramesh on credit -> calculateSale with items [{"productName":"Rice","quantity":2,"unit":"kg"}], customerName Ramesh, paymentMode KHATA.

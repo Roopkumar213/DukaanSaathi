@@ -18,7 +18,7 @@ class SarvamToolRegistryTest {
     @Test
     void buildToolsArrayIncludesOnlySafeFunctionsWithSchemas() {
         ArrayNode tools = registry.buildToolsArray();
-        assertEquals(5, tools.size());
+        assertEquals(6, tools.size());
 
         Map<String, JsonNode> byName = new HashMap<>();
         for (JsonNode tool : tools) {
