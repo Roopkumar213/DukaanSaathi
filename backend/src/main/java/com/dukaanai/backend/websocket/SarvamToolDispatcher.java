@@ -306,7 +306,10 @@ public class SarvamToolDispatcher {
             }
         }
 
-        if (customerName == null || paymentMode == null ||
+        // Missing payment details can be completed by the merchant on the review card.
+        if (paymentMode == null && claimedAmount == null && customerName != null) {
+            paymentMode = "PENDING";
+        } else if (customerName == null || paymentMode == null ||
                 (claimedAmount == null && !"KHATA".equals(paymentMode) && !"CREDIT".equals(paymentMode))) {
             return errorOutcome("CLARIFY_PAYMENT", "Specify customer, payment mode and amount received, or full Khata credit.");
         }

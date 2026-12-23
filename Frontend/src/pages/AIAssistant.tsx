@@ -70,6 +70,13 @@ export default function AIAssistant() {
   const [immersive,setImmersive]=useState(false);
   const [textInput, setTextInput] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState(currentLang);
+  const reviewRef = useRef<HTMLDivElement>(null);
+  const [payment, setPayment] = useState('');
+  const needsPayment = pendingSale?.paymentMode === 'PENDING';
+  useEffect(() => {
+    setPayment('');
+    if (pendingSale) reviewRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [pendingSale]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -205,7 +212,7 @@ export default function AIAssistant() {
           <div className="relative flex items-center justify-center mb-4">
             <button
               onClick={handleMicClick}
-              disabled={state === 'PROCESSING' || !!pendingSale}
+              disabled={state === 'CONNECTING' || state === 'PROCESSING' || !!pendingSale}
               aria-label={state === 'LISTENING' ? 'Stop listening' : 'Start speaking'}
               className={`w-20 h-20 rounded-full flex items-center justify-center transition-all ${
                 state === 'LISTENING'
@@ -235,7 +242,7 @@ export default function AIAssistant() {
           </div>
 
           <p className="text-xs font-semibold text-[#334155]">
-            {state === 'LISTENING' && 'Tap to stop & process'}
+            {state === 'LISTENING' && 'Pause briefly to send, or tap to finish'}
             {state === 'SPEAKING' && 'Assistant speaking • Tap to interrupt'}
             {state === 'PROCESSING' && 'Checking database records...'}
             {state === 'READY' && 'Tap microphone to speak'}
@@ -260,14 +267,14 @@ export default function AIAssistant() {
 
         {/* Section 19: Visual Confirmation Card */}
         {pendingSale && (
-          <div className="bg-white rounded-xl border-2 border-[#F97316] shadow-sm p-6 flex flex-col gap-4">
+          <div ref={reviewRef} className="bg-white rounded-xl border-2 border-[#F97316] shadow-sm p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between border-b border-[#FED7AA] pb-3">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#F97316]" />
                 <h2 className="text-base font-bold text-[#9A3412]">Review &amp; Confirm Sale</h2>
               </div>
               <span className="text-xs px-2.5 py-1 rounded bg-[#FFEDD5] text-[#9A3412] font-semibold">
-                Pending Merchant Confirmation
+                Not saved yet
               </span>
             </div>
 
@@ -279,7 +286,7 @@ export default function AIAssistant() {
               <div>
                 <span className="text-[#64748B] block">Payment Mode &amp; Verification</span>
                 <span className="text-sm font-semibold text-[#0F172A]">
-                  {pendingSale.paymentMode} ({pendingSale.verificationStatus})
+                  {needsPayment ? 'Payment required' : pendingSale.paymentMode + ' (' + pendingSale.verificationStatus + ')'}
                 </span>
                 {pendingSale.verificationNotes && (
                   <p className="text-[11px] text-[#C2410C] mt-0.5">{pendingSale.verificationNotes}</p>
@@ -316,31 +323,40 @@ export default function AIAssistant() {
               <div>
                 <span className="text-xs font-semibold text-[#9A3412]">Total Bill Amount:</span>
                 <div className="text-xs text-[#78350F] mt-0.5">
-                  Paid: ₹{pendingSale.amountPaid.toFixed(2)} &bull; Khata Credit: ₹{pendingSale.amountCredit.toFixed(2)}
+                  {needsPayment ? 'Select how to record this bill below.' : <>Paid: ₹{pendingSale.amountPaid?.toFixed(2)} &bull; Khata Credit: ₹{pendingSale.amountCredit?.toFixed(2)}</>}
                 </div>
               </div>
               <span className="text-xl font-bold font-mono text-[#9A3412]">₹{pendingSale.totalAmount.toFixed(2)}</span>
             </div>
 
+            {needsPayment && (
+              <fieldset className="flex flex-wrap gap-4 text-sm">
+                <legend className="font-semibold mb-2">How did {pendingSale.customerName} pay?</legend>
+                {['CASH', 'KHATA'].map(mode => (
+                  <label key={mode} className="flex items-center gap-2 cursor-pointer">
+                    <input type="radio" name="sale-payment" disabled={state === 'PROCESSING'}
+                      checked={payment === mode} onChange={() => setPayment(mode)} />
+                    {mode === 'CASH' ? 'Paid in full by cash' : 'Full credit on Khata'}
+                  </label>
+                ))}
+                <p className="w-full text-xs">For UPI or partial payment, cancel and include the amount received in your command.</p>
+              </fieldset>
+            )}
             {/* Confirmation Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
               <button
+                disabled={state === 'PROCESSING'}
                 onClick={() => cancelSale(pendingSale.draftId)}
                 className="text-xs font-semibold px-4 py-2 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F1F5F9]"
               >
                 Cancel
               </button>
               <button
-                onClick={() => navigate('sales')}
-                className="text-xs font-semibold px-4 py-2 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F1F5F9]"
-              >
-                Edit in Sales
-              </button>
-              <button
-                onClick={() => confirmSale(pendingSale.draftId)}
+                disabled={state === 'PROCESSING' || (needsPayment && !payment)}
+                onClick={() => confirmSale(pendingSale.draftId, needsPayment ? payment : undefined)}
                 className="text-xs font-bold px-5 py-2 rounded-lg bg-[#0F172A] text-white hover:bg-[#1E293B] shadow"
               >
-                Confirm Sale (Avunu / Yes)
+                {state === 'PROCESSING' ? 'Saving...' : 'Confirm and save sale'}
               </button>
             </div>
           </div>

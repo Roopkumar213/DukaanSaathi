@@ -124,17 +124,47 @@ class VoiceSessionHandlerTest {
     @Test
     void audioRoundTripUsesShopInventoryAndSelectedLanguage() throws Exception {
         var session = connect();
-        when(sarvam.transcribe(any())).thenReturn("Rice stock?");
+        when(sarvam.transcribe(any(), eq("te"))).thenReturn("Rice stock?");
         when(sarvam.selectTool(anyString(), any())).thenReturn(tool("checkInventoryAndPrice", "{\"productName\":\"Rice\"}"));
         when(sarvam.synthesize(anyString(), eq("te"))).thenReturn("audio");
         String chunk = java.util.Base64.getEncoder().encodeToString(new byte[4096]);
         handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio\",\"data\":\"" + chunk + "\"}"));
-        verify(sarvam, never()).transcribe(any());
+        verify(sarvam, never()).transcribe(any(), anyString());
         handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio_end\",\"language\":\"te\"}"));
         var sent = ArgumentCaptor.forClass(TextMessage.class);
         verify(session, atLeast(4)).sendMessage(sent.capture());
         assertTrue(sent.getAllValues().stream().anyMatch(m -> m.getPayload().contains("availableStock")));
         assertTrue(sent.getAllValues().stream().anyMatch(m -> m.getPayload().contains("audio_out")));
+    }
+
+    @Test
+    void spokenSaleWithoutPaymentRequiresChoiceThenPersistsOnce() throws Exception {
+        var session = connect();
+        when(sarvam.transcribe(any(), eq("en"))).thenReturn("I sold 1 kg rice to Suresh");
+        when(sarvam.selectTool(anyString(), any())).thenReturn(tool("calculateSale", """
+                {"items":[{"productName":"Rice","quantity":1,"unit":"kg"}],"customerName":"Suresh"}
+                """));
+        var audio = objectMapper.createObjectNode().put("type", "audio").put("data", new byte[4096]);
+        handler.handleTextMessage(session, new TextMessage(audio.toString()));
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio_end\"}"));
+        var sent = ArgumentCaptor.forClass(TextMessage.class);
+        verify(session, atLeast(3)).sendMessage(sent.capture());
+        var card = objectMapper.readTree(sent.getAllValues().stream()
+                .map(TextMessage::getPayload).filter(p -> p.contains("confirmation_card")).findFirst().orElseThrow());
+        assertEquals("PENDING", card.at("/data/paymentMode").asText());
+        assertEquals(170, card.at("/data/totalAmount").asInt());
+        var confirm = objectMapper.createObjectNode().put("type", "confirm_sale")
+                .put("draftId", card.at("/data/draftId").asText());
+        handler.handleTextMessage(session, new TextMessage(confirm.toString()));
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        confirm.put("paymentMode", "CASH");
+        handler.handleTextMessage(session, new TextMessage(confirm.toString()));
+        handler.handleTextMessage(session, new TextMessage(confirm.toString()));
+        var sales = saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId());
+        assertEquals(1, sales.size());
+        assertEquals("Suresh", sales.getFirst().getCustomerName());
+        assertEquals("PAID", sales.getFirst().getStatus());
+        assertEquals(24, inventoryService.assistantMatches(shop.getId(), "Rice").getFirst().getQuantity().intValueExact());
     }
 
     @Test

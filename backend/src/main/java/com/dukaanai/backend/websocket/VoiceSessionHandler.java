@@ -46,7 +46,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         String shopId;
         String userId;
         WebSocketSession webSocketSession;
-        String activeDraftId;
+        volatile String activeDraftId;
         String language = "en";
         final ByteArrayOutputStream pcm = new ByteArrayOutputStream();
     }
@@ -115,7 +115,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     sendError(session, "INVALID_DRAFT", "Review the current sale before confirming.");
                     return;
                 }
-                if ("confirm_sale".equals(type)) handleSaleConfirmation(ctx, id);
+                if ("confirm_sale".equals(type)) handleSaleConfirmation(ctx, id, node.path("paymentMode").asText(""));
                 else handleSaleCancellation(ctx, id);
                 return;
             }
@@ -145,7 +145,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     sendError(session, "VOICE_UNAVAILABLE", "Configure Sarvam on the server to use the microphone.");
                     return;
                 }
-                text = audio.length < 3200 ? "" : sarvam.transcribe(audio);
+                text = audio.length < 3200 ? "" : sarvam.transcribe(audio, ctx.language);
             }
             if (text.isBlank()) {
                 sendError(session, "NO_SPEECH", "No speech detected. Please try again.");
@@ -168,6 +168,22 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         if (enabled()) {
             String command = sarvam.normalizeCommand(text);
             JsonNode calls = sarvam.selectTool(command, sarvamToolRegistry.buildToolsArray());
+            // A direct sale can be transcribed correctly even when the model omits its tool call.
+            if (calls.isEmpty() && command.matches("(?i)^\\s*(?:I +)?sold +.+ +to +.+")) {
+                var sale = sarvam.parseNaturalSale(command);
+                var args = objectMapper.createObjectNode().put("customerName", sale.getCustomerName());
+                var items = args.putArray("items");
+                for (var item : sale.getItems()) {
+                    items.addObject().put("productName", item.getName())
+                            .put("quantity", item.getQuantity()).put("unit", item.getUnit());
+                }
+                if (sale.getPaymentMode() != null) args.put("paymentMode", sale.getPaymentMode());
+                if (sale.getAmountPaid() != null) args.put("claimedAmount", sale.getAmountPaid());
+                var fallback = objectMapper.createArrayNode();
+                fallback.addObject().put("id", "sale-review").putObject("function")
+                        .put("name", SarvamToolRegistry.FN_CALCULATE_SALE).put("arguments", args.toString());
+                calls = fallback;
+            }
             // A sale already validates stock and customer details. Ignore redundant lookups
             // accompanying one draft, but never choose between multiple distinct sales.
             List<JsonNode> drafts = new ArrayList<>();
@@ -191,13 +207,9 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 for (ObjectNode event : result.getFrontendEvents()) {
                     if ("confirmation_card".equals(event.path("type").asText())) {
                         ctx.activeDraftId = event.at("/data/draftId").asText();
-                        if (voice && !SarvamAIService.locale(ctx.language).equals("en-IN")) {
-                            String localized = sarvam.generateGroundedResponse(text, "Draft awaiting confirmation",
-                                    event.path("spokenReply").asText(), ctx.language);
-                            if (localized != null) event.put("spokenReply", localized);
-                        }
                         sendMessage(ctx.webSocketSession, event);
-                        if (voice) speak(ctx, event.path("spokenReply").asText());
+                        // Confirmation must not queue behind localization or speech synthesis.
+                        if (voice) speakDraft(ctx, text, event.path("spokenReply").asText());
                         return;
                     }
                     sendMessage(ctx.webSocketSession, event);
@@ -216,6 +228,10 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             text = command;
         }
         AiQueryResponse query = aiQueryService.executeQuery(ctx.shopId, text, ctx.language);
+        if ("CREATE_SALE".equals(query.getQueryType())) {
+            reply(ctx, "No sale saved. Repeat the sale with the customer, quantity, unit and payment, or use Sales.", null, voice);
+            return;
+        }
         reply(ctx, query.getReply(), query.getData(), voice);
     }
 
@@ -225,6 +241,25 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         sendMessage(ctx.webSocketSession, reply);
         if (voice) speak(ctx, text);
         else sendState(ctx.webSocketSession, "READY");
+    }
+
+    private void speakDraft(ClientSessionContext ctx, String request, String summary) {
+        String id = ctx.activeDraftId;
+        String language = ctx.language;
+        Thread.startVirtualThread(() -> {
+            try {
+                String translated = SarvamAIService.locale(language).equals("en-IN") ? null
+                        : sarvam.generateGroundedResponse(request, "Draft awaiting confirmation", summary, language);
+                if (!id.equals(ctx.activeDraftId)) return;
+                String audio = sarvam.synthesize(translated == null ? summary : translated, language);
+                if (id.equals(ctx.activeDraftId) && audio != null && !audio.isBlank()) {
+                    sendMessage(ctx.webSocketSession, objectMapper.createObjectNode()
+                            .put("type", "audio_out").put("draftId", id).put("data", audio));
+                }
+            } catch (RuntimeException ex) {
+                log.warn("Draft audio unavailable, keeping the review card");
+            }
+        });
     }
 
     private void speak(ClientSessionContext ctx, String text) {
@@ -238,9 +273,9 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         }
     }
 
-    private void handleSaleConfirmation(ClientSessionContext ctx, String draftId) {
+    private void handleSaleConfirmation(ClientSessionContext ctx, String draftId, String paymentMode) {
         sendState(ctx.webSocketSession, "PROCESSING");
-        ToolExecutionResult result = voiceBusinessTools.finalizeSale(ctx.shopId, ctx.userId, draftId);
+        ToolExecutionResult result = voiceBusinessTools.finalizeSale(ctx.shopId, ctx.userId, draftId, paymentMode);
 
         if (result.isSuccess()) {
             ctx.activeDraftId = null;
@@ -251,6 +286,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             resp.set("data", objectMapper.valueToTree(result.getData()));
             sendMessage(ctx.webSocketSession, resp);
         } else {
+            if (!"CLARIFY_PAYMENT".equals(result.getErrorCode())) ctx.activeDraftId = null;
             sendError(ctx.webSocketSession, result.getErrorCode(), result.getMessage());
         }
     }
@@ -286,10 +322,11 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         sendMessage(session, errMsg);
     }
 
-    private synchronized void sendMessage(WebSocketSession session, JsonNode payload) {
-        if (session != null && session.isOpen()) {
+    private void sendMessage(WebSocketSession session, JsonNode payload) {
+        if (session == null) return;
+        synchronized (session) {
             try {
-                session.sendMessage(new TextMessage(payload.toString()));
+                if (session.isOpen()) session.sendMessage(new TextMessage(payload.toString()));
             } catch (IOException e) {
                 log.error("Failed to send WebSocket message: {}", e.getMessage());
             }
@@ -309,6 +346,11 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-        activeSessions.remove(session.getId());
+        var ctx = activeSessions.remove(session.getId());
+        if (ctx != null && ctx.activeDraftId != null) {
+            String draftId = ctx.activeDraftId;
+            ctx.activeDraftId = null;
+            voiceBusinessTools.cancelSaleDraft(ctx.shopId, draftId);
+        }
     }
 }

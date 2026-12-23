@@ -28,8 +28,8 @@ export interface PendingSaleDraftData {
   customerName: string;
   items: PendingSaleItem[];
   totalAmount: number;
-  amountPaid: number;
-  amountCredit: number;
+  amountPaid: number | null;
+  amountCredit: number | null;
   paymentMode: string;
   verificationStatus: string;
   verificationNotes?: string;
@@ -51,7 +51,7 @@ export interface VoiceSessionHook {
   startListening: (language?: string) => Promise<void>;
   stopListening: () => void;
   sendTextCommand: (text: string, language?: string) => Promise<void>;
-  confirmSale: (draftId: string) => void;
+  confirmSale: (draftId: string, paymentMode?: string) => void;
   cancelSale: (draftId: string) => void;
   interruptSpeaking: () => void;
 }
@@ -88,6 +88,8 @@ export function useVoiceSession(): VoiceSessionHook {
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const generation = useRef(0);
   const expectAudio = useRef(false);
+  const saving = useRef(false);
+  const activeDraft = useRef<string | null>(null);
   const recordingLanguage = useRef('en');
   const recordingTimer = useRef<number | undefined>(undefined);
   const audioQueueRef = useRef<AudioBufferSourceNode[]>([]);
@@ -193,6 +195,8 @@ export function useVoiceSession(): VoiceSessionHook {
     }
 
     isConnectingRef.current = true;
+    setPendingSale(null);
+    saving.current = false;
     setState('CONNECTING');
     setErrorMessage(null);
 
@@ -212,12 +216,13 @@ export function useVoiceSession(): VoiceSessionHook {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        if (wsRef.current !== ws) return;
         isConnectingRef.current = false;
-        setState('READY');
         setErrorMessage(null);
       };
 
       ws.onmessage = (event) => {
+        if (wsRef.current !== ws) return;
         try {
           const msg = JSON.parse(event.data);
           switch (msg.type) {
@@ -242,6 +247,7 @@ export function useVoiceSession(): VoiceSessionHook {
 
             case 'confirmation_card':
               if (msg.data) {
+                activeDraft.current = msg.data.draftId;
                 setPendingSale(msg.data as PendingSaleDraftData);
                 setState('CONFIRMATION_REQUIRED');
               }
@@ -258,6 +264,8 @@ export function useVoiceSession(): VoiceSessionHook {
               break;
 
             case 'sale_finalized':
+              saving.current = false;
+              setErrorMessage(null);
               setPendingSale(null);
               setSaleSuccessMessage(msg.spokenReply || 'Sale recorded successfully.');
               setSpokenReply(msg.spokenReply || 'Sale recorded successfully.');
@@ -270,14 +278,19 @@ export function useVoiceSession(): VoiceSessionHook {
               break;
 
             case 'error':
+              saving.current = false;
+              if (msg.errorCode !== 'CLARIFY_PAYMENT') setPendingSale(null);
               setErrorMessage(msg.message || 'An error occurred while processing voice request.');
               setState('ERROR');
               break;
 
             case 'audio_out':
+              if (msg.draftId && msg.draftId !== activeDraft.current) break;
               if (msg.data && expectAudio.current && !isMutedRef.current) {
                 expectAudio.current = false;
                 playBase64Audio(msg.data);
+              } else if (isMutedRef.current) {
+                setState(curr => curr === 'SPEAKING' ? 'READY' : curr);
               }
               break;
           }
@@ -287,6 +300,7 @@ export function useVoiceSession(): VoiceSessionHook {
       };
 
       ws.onerror = () => {
+        if (wsRef.current !== ws) return;
         isConnectingRef.current = false;
         // Do not throw an infinite loop, quietly mark as DISCONNECTED
         setState('DISCONNECTED');
@@ -295,6 +309,8 @@ export function useVoiceSession(): VoiceSessionHook {
       ws.onclose = () => {
         if (wsRef.current !== ws) return;
         releaseMic();
+        if (saving.current) setErrorMessage('Connection lost while saving. Check Sales before retrying.');
+        saving.current = false;
         setPendingSale(null);
         isConnectingRef.current = false;
         wsRef.current = null;
@@ -319,6 +335,7 @@ export function useVoiceSession(): VoiceSessionHook {
   }, [releaseMic]);
 
   const startListening = useCallback(async (language = 'en') => {
+    if (processorRef.current || saving.current) return;
     if (wsRef.current?.readyState !== WebSocket.OPEN) {
       setErrorMessage('Reconnect to use the microphone.');
       return;
@@ -327,6 +344,8 @@ export function useVoiceSession(): VoiceSessionHook {
     const turn = generation.current;
     setErrorMessage(null);
     setSaleSuccessMessage(null);
+    setTranscript('');
+    setSpokenReply('');
     recordingLanguage.current = language;
     try {
       const audioContext = audioContextRef.current ?? new AudioContext({ sampleRate: 16000 });
@@ -338,6 +357,7 @@ export function useVoiceSession(): VoiceSessionHook {
           sampleRate: 16000,
           echoCancellation: true,
           noiseSuppression: true,
+          autoGainControl: true,
         },
       });
       if (turn !== generation.current || wsRef.current?.readyState !== WebSocket.OPEN) {
@@ -347,13 +367,26 @@ export function useVoiceSession(): VoiceSessionHook {
       mediaStreamRef.current = stream;
       recordingTimer.current = window.setTimeout(stopListening, 25000);
       const source = audioContext.createMediaStreamSource(stream);
-      const processor = audioContext.createScriptProcessor(2048, 1, 1);
+      const processor = audioContext.createScriptProcessor(1024, 1, 1);
+      // Track speech in audio time so slow UI frames cannot truncate a word.
+      let speechSeconds = 0;
+      let silenceSeconds = 0;
+      let noiseFloor = 0.003;
       processorRef.current = processor;
 
       processor.onaudioprocess = (e) => {
         if (processorRef.current !== processor || wsRef.current?.readyState !== WebSocket.OPEN) return;
         const inputData = e.inputBuffer.getChannelData(0);
         energy.current = Math.sqrt(inputData.reduce((sum,v)=>sum+v*v,0)/Math.max(1,inputData.length));
+        const duration = inputData.length / audioContext.sampleRate;
+        if (energy.current > Math.min(0.04, Math.max(0.008, noiseFloor * 3))) {
+          speechSeconds += duration;
+          silenceSeconds = 0;
+        } else {
+          noiseFloor = noiseFloor * 0.9 + energy.current * 0.1;
+          silenceSeconds += duration;
+          if (speechSeconds < 0.2 && silenceSeconds > 0.35) speechSeconds = 0;
+        }
         const pcm16 = new Int16Array(inputData.length);
         for (let i = 0; i < inputData.length; i++) {
           const s = Math.max(-1, Math.min(1, inputData[i]));
@@ -373,6 +406,7 @@ export function useVoiceSession(): VoiceSessionHook {
             data: base64Audio,
           })
         );
+        if (speechSeconds >= 0.2 && silenceSeconds >= 1.1) stopListening();
       };
 
       source.connect(processor);
@@ -429,12 +463,18 @@ export function useVoiceSession(): VoiceSessionHook {
   );
 
   const confirmSale = useCallback(
-    (draftId: string) => {
+    (draftId: string, paymentMode?: string) => {
+      if (saving.current) return;
       interruptSpeaking();
+      setErrorMessage(null);
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        activeDraft.current = null;
+        saving.current = true;
+        setState('PROCESSING');
         wsRef.current.send(
           JSON.stringify({
             type: 'confirm_sale',
+            paymentMode,
             draftId,
           })
         );
@@ -449,6 +489,7 @@ export function useVoiceSession(): VoiceSessionHook {
   );
 
   const cancelSale = useCallback((draftId: string) => {
+    activeDraft.current = null;
     interruptSpeaking();
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(

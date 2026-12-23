@@ -12,6 +12,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SarvamAIServiceTest {
     @Test
+    void simpleSalesPreserveSpokenCustomerAndLeavePaymentOpen() throws Exception {
+        var mapper = new ObjectMapper();
+        var service = new SarvamAIService(mapper, RestClient.builder(), "", "unused");
+        for (String text : java.util.List.of("I sold 1 kilogram of rice to Suresh.",
+                "Sold one kg rice to Suresh", "I sold 1kg rice to Suresh")) {
+            var call = service.selectTool(text, mapper.createArrayNode()).at("/0/function");
+            assertEquals("calculateSale", call.path("name").asText());
+            var args = mapper.readTree(call.path("arguments").asText());
+            assertEquals("Suresh", args.path("customerName").asText());
+            assertEquals("rice", args.at("/items/0/productName").asText());
+            assertEquals(1, args.at("/items/0/quantity").asInt());
+            assertFalse(args.has("paymentMode"));
+        }
+    }
+
+    @Test
     void sendsChatAndSpeechUsingServerHeadersOnly() {
         AtomicInteger calls = new AtomicInteger();
         var builder = RestClient.builder().requestInterceptor((request, body, execution) -> {
@@ -24,6 +40,7 @@ class SarvamAIServiceTest {
             String result = switch (request.getURI().getPath()) {
                 case "/speech-to-text" -> {
                     assertTrue(payload.contains("RIFF") && payload.contains("WAVE") && payload.contains("saaras:v4"));
+                    assertTrue(payload.contains("en-IN") && payload.contains("keyterms") && payload.contains("rice"));
                     yield "{\"transcript\":\"Rice?\"}";
                 }
                 case "/text-to-speech" -> {
@@ -42,7 +59,7 @@ class SarvamAIServiceTest {
             return response;
         });
         var service = new SarvamAIService(new ObjectMapper(), builder, "fixture", "sarvam-105b-conversations");
-        assertEquals("Rice?", service.transcribe(new byte[3200]));
+        assertEquals("Rice?", service.transcribe(new byte[3200], "en"));
         assertEquals("sample", service.synthesize("Rice", "te"));
         assertEquals("No sales", service.generateGroundedResponse("Sales?", "sales", "{}", "en"));
         assertNull(service.generateGroundedResponse("Sales?", "sales", "{}", "en"));

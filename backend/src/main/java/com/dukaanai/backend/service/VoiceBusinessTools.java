@@ -323,19 +323,20 @@ public class VoiceBusinessTools {
 
         // Determine Payment Split
         String mode = paymentMode == null ? "" : paymentMode.toUpperCase();
+        boolean undecided = "PENDING".equals(mode) && claimedAmount == null;
         boolean onCredit = "KHATA".equals(mode) || "CREDIT".equals(mode);
         BigDecimal paid = onCredit && claimedAmount == null ? BigDecimal.ZERO : claimedAmount;
-        if (customerName == null || customerName.isBlank() || paid == null || paid.signum() < 0
+        if (customerName == null || customerName.isBlank() || (!undecided && (paid == null || paid.signum() < 0
                 || paid.compareTo(authoritativeTotal) > 0 || (onCredit && paid.signum() != 0)
-                || (!onCredit && !"CASH".equals(mode) && !"UPI".equals(mode))) {
+                || (!onCredit && !"CASH".equals(mode) && !"UPI".equals(mode))))) {
             return ToolExecutionResult.builder().success(false).toolName("calculate_sale")
                     .errorCode("CLARIFY_PAYMENT")
                     .message("Specify the customer and amount received by cash or UPI, or say khata for full credit.").build();
         }
-        BigDecimal credit = authoritativeTotal.subtract(paid);
+        BigDecimal credit = undecided ? null : authoritativeTotal.subtract(paid);
 
         // Payment Verification Check
-        PaymentVerificationResult verResult = paymentVerificationService.verifyClaim(
+        PaymentVerificationResult verResult = undecided ? null : paymentVerificationService.verifyClaim(
                 PaymentClaim.builder()
                         .shopId(shopId)
                         .customerName(customerName)
@@ -363,7 +364,7 @@ public class VoiceBusinessTools {
                 spokenTranscript,
                 "CREATE_SALE",
                 "Items: " + pendingItems.size() + ", Total: ₹" + authoritativeTotal,
-                "Calculated ₹" + authoritativeTotal + " (" + paid + " paid, " + credit + " credit)",
+                undecided ? "Payment pending merchant selection" : "Calculated ₹" + authoritativeTotal + " (" + paid + " paid, " + credit + " credit)",
                 null,
                 null,
                 "PENDING_CONFIRMATION"
@@ -379,7 +380,7 @@ public class VoiceBusinessTools {
                 .amountPaid(paid)
                 .amountCredit(credit)
                 .paymentMode(mode)
-                .verificationStatus(verResult.getStatus())
+                .verificationStatus(undecided ? "PENDING" : verResult.getStatus())
                 .auditLogId(auditEntry.getId())
                 .createdAtMillis(System.currentTimeMillis())
                 .build();
@@ -394,13 +395,13 @@ public class VoiceBusinessTools {
         responseData.put("amountPaid", draft.getAmountPaid());
         responseData.put("amountCredit", draft.getAmountCredit());
         responseData.put("paymentMode", draft.getPaymentMode());
-        responseData.put("verificationNotes", verResult.getNotes());
-        responseData.put("verificationStatus", verResult.getStatus());
+        responseData.put("verificationNotes", undecided ? "Choose payment before confirming." : verResult.getNotes());
+        responseData.put("verificationStatus", draft.getVerificationStatus());
 
         String spokenSummary = draft.getCustomerName() + " ki " +
                 pendingItems.stream().map(i -> i.getQuantity() + " " + i.getUnit() + " " + i.getProductName())
                         .collect(Collectors.joining(", ")) +
-                ", Total bill is ₹" + draft.getTotalAmount() + ". Please confirm to record the sale.";
+                ", Total bill is ₹" + draft.getTotalAmount() + (undecided ? ". Choose payment and confirm to save." : ". Please confirm to record the sale.");
 
         return ToolExecutionResult.builder()
                 .success(true)
@@ -415,6 +416,11 @@ public class VoiceBusinessTools {
     // ─────────────────────────────────────────────────────────────────────────────
     @Transactional
     public ToolExecutionResult finalizeSale(String shopId, String userId, String draftId) {
+        return finalizeSale(shopId, userId, draftId, "");
+    }
+
+    @Transactional
+    public ToolExecutionResult finalizeSale(String shopId, String userId, String draftId, String selection) {
         if (draftId == null || draftId.trim().isEmpty()) {
             return ToolExecutionResult.builder()
                     .success(false)
@@ -440,6 +446,17 @@ public class VoiceBusinessTools {
                     .errorCode("DRAFT_NOT_FOUND")
                     .message("Pending sale expired or not found. Please speak the sale items again.")
                     .build();
+        }
+
+        String mode = draft.getPaymentMode();
+        BigDecimal received = draft.getAmountPaid();
+        if ("PENDING".equals(mode)) {
+            if (!"CASH".equals(selection) && !"KHATA".equals(selection)) {
+                return ToolExecutionResult.builder().success(false).toolName("finalize_sale")
+                        .errorCode("CLARIFY_PAYMENT").message("Choose payment before saving.").build();
+            }
+            mode = selection;
+            received = "KHATA".equals(mode) ? BigDecimal.ZERO : draft.getTotalAmount();
         }
 
         // Atomic consume so concurrent confirm clicks / voice confirms execute at most once
@@ -472,8 +489,8 @@ public class VoiceBusinessTools {
             CreateSaleRequest saleRequest = CreateSaleRequest.builder()
                     .customerName(draft.getCustomerName())
                     .items(itemRequests)
-                    .receivedAmount(draft.getAmountPaid())
-                    .paymentMode(draft.getPaymentMode())
+                    .receivedAmount(received)
+                    .paymentMode(mode)
                     .rawInput("Recorded via DukaanSaathi Voice Assistant")
                     .build();
 

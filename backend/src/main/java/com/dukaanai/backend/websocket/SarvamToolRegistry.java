@@ -109,14 +109,14 @@ public class SarvamToolRegistry {
         ));
         props.put("paymentMode", paymentModeProp);
         props.put("claimedAmount", numberProp(
-                "Amount received in INR. Required for CASH and UPI. Only omit for full KHATA credit."
+                "Amount received in INR. Required for CASH and UPI. Omit both payment fields when payment is unspecified."
         ));
 
         return functionDeclaration(
                 FN_CALCULATE_SALE,
                 "Calculate an authoritative sale draft using database prices and stock checks without committing the transaction. Only draft explicitly requested sales. Never confirm a sale.",
                 props,
-                List.of("items", "customerName", "paymentMode")
+                List.of("items", "customerName")
         );
     }
 
