@@ -62,6 +62,7 @@ export interface VoiceSessionHook {
   startListening: (language?: string) => Promise<void>;
   stopListening: () => void;
   sendTextCommand: (text: string, language?: string) => Promise<void>;
+  editPayment: (draftId: string, mode: string, amount: string) => void;
   confirmSale: (draftId: string, paymentMode?: string, amount?: number) => void;
   cancelSale: (draftId: string) => void;
   interruptSpeaking: () => void;
@@ -505,6 +506,15 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     [interruptSpeaking, pendingSale, state, releaseMic]
   );
 
+  const editPayment = useCallback((draftId: string, mode: string, value: string) => {
+    const socket = wsRef.current;
+    if (socket?.readyState !== WebSocket.OPEN || saving.current) return;
+    interruptSpeaking();
+    setSpokenReply('Review the updated payment before confirming.');
+    const amount = /^\d+(\.\d{1,2})?$/.test(value) ? Number(value) : null;
+    socket.send(JSON.stringify({type: 'edit_payment', draftId, mode, amount}));
+  }, [interruptSpeaking]);
+
   const confirmSale = useCallback(
     (draftId: string, paymentMode?: string, amount?: number) => {
       if (saving.current) return;
@@ -567,7 +577,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
   }, [token, connect, disconnect]);
 
   return {
-    result, decideStock,
+    result, decideStock, editPayment,
     energy,playbackLevel,
     state,
     transcript,

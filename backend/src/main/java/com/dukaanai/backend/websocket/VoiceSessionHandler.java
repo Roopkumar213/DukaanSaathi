@@ -124,6 +124,26 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 ctx.resetAudio();
                 return;
             }
+            if ("edit_payment".equals(type)) {
+                if (!node.path("draftId").asText().equals(ctx.activeDraftId)
+                        || !"PENDING".equals(ctx.saleCard.at("/data/paymentMode").asText())) return;
+                // Even a half-typed amount must invalidate the previous spoken selection.
+                ctx.mode = null;
+                ctx.paid = null;
+                ctx.partial = false;
+                String mode = node.path("mode").asText();
+                if ("KHATA".equals(mode)) ctx.mode = mode;
+                else if (("CASH".equals(mode) || "UPI".equals(mode)) && node.path("amount").isNumber()) {
+                    var amount = node.path("amount").decimalValue();
+                    var total = ctx.saleCard.at("/data/totalAmount").decimalValue();
+                    if (amount.signum() > 0 && amount.scale() <= 2 && amount.compareTo(total) <= 0) {
+                        ctx.mode = mode;
+                        ctx.paid = amount;
+                        ctx.partial = amount.compareTo(total) < 0;
+                    }
+                }
+                return;
+            }
             if ("confirm_sale".equals(type) || "cancel_sale".equals(type)) {
                 String id = node.path("draftId").asText();
                 if (!id.equals(ctx.activeDraftId)) {

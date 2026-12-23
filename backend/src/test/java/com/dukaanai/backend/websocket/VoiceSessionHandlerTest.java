@@ -183,6 +183,27 @@ class VoiceSessionHandlerTest {
     }
 
     @Test
+    void screenEditsReplaceSpokenPaymentBeforeVoiceConfirmation() throws Exception {
+        var session = connect();
+        when(sarvam.selectTool(anyString(), any())).thenReturn(tool("calculateSale", """
+                {"items":[{"productName":"Rice","quantity":1,"unit":"kg"}],"customerName":"Dev"}
+                """));
+        say(session, "Sold 1 kg rice to Dev");
+        say(session, "full cash");
+        var edit = objectMapper.createObjectNode().put("type", "edit_payment").put("mode", "UPI")
+                .put("draftId", lastEvent(session, "confirmation_card").at("/data/draftId").asText());
+        handler.handleTextMessage(session, new TextMessage(edit.toString()));
+        say(session, "confirm sale");
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        handler.handleTextMessage(session, new TextMessage(edit.put("amount", 60).toString()));
+        say(session, "confirm sale");
+        var bill = lastEvent(session, "sale_finalized").at("/data/bill");
+        assertEquals(60, bill.path("receivedAmount").asInt());
+        assertEquals("UPI", bill.path("paymentMode").asText());
+        assertEquals(110, bill.path("outstandingAmount").asInt());
+    }
+
+    @Test
     void fullPaymentAsksForMethodAndRequiresConfirmation() throws Exception {
         var session = connect();
         when(sarvam.selectTool(anyString(), any())).thenReturn(tool("calculateSale", """

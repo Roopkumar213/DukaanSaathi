@@ -53,7 +53,7 @@ export default function AIAssistant() {
 
   const {
     state,
-    result, decideStock,
+    result, decideStock, editPayment,
     energy,playbackLevel,
     transcript,
     spokenReply,
@@ -355,8 +355,10 @@ export default function AIAssistant() {
                   <label key={mode} className="flex items-center gap-2 cursor-pointer">
                     <input type="radio" name="sale-payment" disabled={busy}
                       checked={payment === mode} onChange={() => {
+                        const next = mode === 'KHATA' ? '0' : String(pendingSale.totalAmount);
                         setPayment(mode);
-                        setReceived(mode === 'KHATA' ? '0' : String(pendingSale.totalAmount));
+                        setReceived(next);
+                        editPayment(pendingSale.draftId, mode, next);
                       }} />
                     {mode === 'KHATA' ? 'Full Khata credit' : mode}
                   </label>
@@ -365,7 +367,10 @@ export default function AIAssistant() {
                   <label className="w-full">Received (INR)
                     <input className="ml-2 border p-2 rounded-lg w-32" type="number" min="0.01" step="0.01"
                       disabled={busy} max={pendingSale.totalAmount} value={received}
-                      onChange={e => setReceived(e.target.value)} />
+                      onChange={e => {
+                        setReceived(e.target.value);
+                        editPayment(pendingSale.draftId, payment, e.target.value);
+                      }} />
                     <span className="ml-2">Khata due &#8377;{Math.max(0, pendingSale.totalAmount - Number(received)).toFixed(2)}</span>
                   </label>
                 )}
