@@ -48,8 +48,8 @@ DukaanSaathi/
 │   │   ├── config/                  # WebSocket & security configuration
 │   │   ├── controller/              # REST & Webhook controllers
 │   │   ├── dto/                     # Data transfer objects
-│   │   ├── entity/                  # JPA entities
-│   │   ├── repository/              # Spring Data JPA repositories
+│   │   ├── entity/                  # MongoDB documents
+│   │   ├── repository/              # Spring Data MongoDB repositories
 │   │   ├── security/                # JWT & authentication filters
 │   │   ├── service/                 # Authoritative business & AI services
 │   │   └── websocket/               # VoiceSessionHandler (Gemini Live bridge)
@@ -70,17 +70,28 @@ DukaanSaathi/
 ## 🛠️ Getting Started
 
 ### Prerequisites
-- **Java 21**
+- **Java 21** and Maven 3.9+
+- **MongoDB** replica set or Atlas cluster with transaction support
 - **Node.js 20+**
 - (Optional) **Gemini API Key** with Gemini Live API access
 
 ### 1. Backend Setup
 
+The backend uses MongoDB exclusively. Registration, sales and repayments use multi-document transactions, so a standalone server is insufficient. For local development, run a single-node replica set from the project root with Docker installed.
+
+```bash
+docker compose up -d --wait mongo
+```
+
+The local URI defaults to `mongodb://localhost:27017/dukaansaathi?replicaSet=rs0`. For deployment, set `SPRING_DATA_MONGODB_URI` on the **backend** to your MongoDB connection string, including the database name. The database user needs permission to create collections and indexes. Keep credentials out of Git.
+
+Existing data from earlier database engines is not imported automatically. Back it up and migrate it before switching an existing store. Starting with an empty MongoDB database requires registering a shop.
+
+
 ```bash
 cd backend
 
-# Run the backend (defaults to Dev profile with in-memory / persistent file DB)
-./mvnw spring-boot:run
+mvn spring-boot:run
 ```
 
 The Spring Boot backend will start on `http://localhost:8080`.
@@ -103,11 +114,13 @@ The frontend will run on `http://localhost:5173`.
 
 ## 🧪 Testing
 
+Start the local replica set above or set `TEST_MONGODB_URI` to a dedicated MongoDB test cluster. Tests use the `dukaansaathi_test` database and insert test records.
+
 Run the full automated test suite covering authoritative pricing, stock validation, UPI webhooks, idempotency, and zero-dummy-data guarantees:
 
 ```bash
 cd backend
-./mvnw test
+mvn clean test
 ```
 
 ---

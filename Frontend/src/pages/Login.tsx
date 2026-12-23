@@ -44,7 +44,7 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
       <header><h1>Welcome back</h1><p>Sign in to your DukaanSaathi account.</p></header>
 
         {error && (
-          <div role="alert" className="p-3 bg-[#FEE2E2] border border-[#FCA5A5] rounded-[8px] text-xs text-[#DC2626]">
+          <div className="p-3 bg-[#FEE2E2] border border-[#FCA5A5] rounded-[8px] text-xs text-[#DC2626]">
             {error}
           </div>
         )}

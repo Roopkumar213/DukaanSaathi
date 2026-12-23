@@ -181,7 +181,7 @@ button:focus-visible {
 .model {width:min(80%,64vh,680px); position:relative; perspective:800px}
 .model:before,.model:after {content:'';position:absolute;border:1px solid #ffffffaa;border-radius:50%;inset:-4% 4%;z-index:-1;background:#ffffff29}
 .model:after {inset:-14% -5%;background:none;border-style:dashed}
-.model img {width:100%}
+.model img {width:100%;animation:arrive .85s ease-out}
 .coin,.voice {position:absolute;display:grid;place-items:center;aspect-ratio:1;width:14%;animation:drift 5s ease-in-out infinite alternate}
 .voice {top:28%;right:-5%;border-radius:31%;color:white;background:linear-gradient(145deg,#41d5b4,#00887c 65%);box-shadow:inset 3px 4px 5px #ffffff73,3px 5px #02665c,5px 15px 18px #00786c42;rotate:14deg;animation-delay:-3s}
 .coin {top:19%;left:-4%;transform-style:preserve-3d;rotate:-20deg;container-type:inline-size}
@@ -190,7 +190,7 @@ button:focus-visible {
 .glint {position:absolute;top:2%;right:14%;font-size:clamp(20px,3vw,45px);color:#ffa323;animation:shine 3s ease-in-out infinite alternate}
 .glint:last-child {left:0;top:57%;color:#00a48f;animation-delay:-2s}
 .pitch {text-align:center;margin-top:32px;padding:0 12px}
-.pitch>div:first-child,.workspace {animation:arrive .46s ease-out}
+.pitch>div:first-child,.access,.workspace {animation:arrive .46s ease-out}
 .pitch h2 {font-size:clamp(28px,2.8vw,46px);font-weight:800;letter-spacing:-.05em}
 .pitch p {margin:6px 0 16px;color:#325e5b;font-size:16px}
 .pitch button {padding:10px 4px;cursor:pointer}
@@ -247,10 +247,9 @@ aside nav button:hover {translate:3px}
 .turntable {position:relative;display:block;width:100%;cursor:pointer;filter:drop-shadow(0 24px 14px #09695445)}
 .turntable img {transition:opacity 0s .64s}
 .turntable::after {
-  content:'';position:absolute;inset:0;background:left center / 1600% 100% no-repeat;
+  content:'';position:absolute;inset:0;background:url(/turn.webp) left center / 1600% 100% no-repeat;
   opacity:0;transition:background-position .64s steps(15),opacity 0s .64s;
 }
-.turntable[data-ready=true]::after{background-image:url(/turn.webp)}
 .turntable[aria-pressed=true] img {opacity:0;transition-delay:0s}
 .turntable[aria-pressed=true]::after {background-position:right center;opacity:1;transition-delay:0s}
 .model :is(.voice,.coin,.glint) {pointer-events:none}

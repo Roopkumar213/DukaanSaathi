@@ -1,3 +1,4 @@
+import {CollectionChart} from '../components/CollectionChart';
 import React, { useState, useEffect } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { paymentsApi, PaymentDto } from '../api/paymentsApi';
@@ -5,7 +6,7 @@ import { customersApi, CustomerDto } from '../api/customersApi';
 import { Button, Card, SectionHeader, Badge, Modal } from '../components/ui';
 
 export default function Payments() {
-  const { action,showToast, refreshData } = useApp();
+  const { showToast, refreshData } = useApp();
   const [payments, setPayments] = useState<PaymentDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -32,13 +33,14 @@ export default function Payments() {
     }
   }
 
-  useEffect(()=>{if(action==='payment')void openRecordModal()},[action])
   async function openRecordModal() {
     setShowModal(true);
     try {
       const custList = await customersApi.getCustomers(false);
       setCustomers(custList);
-      setSelectedCustomerId('');
+      if (custList.length > 0 && !selectedCustomerId) {
+        setSelectedCustomerId(custList[0].id);
+      }
     } catch (err) {
       showToast('error', 'Failed to load customers for payment.');
     }
@@ -94,7 +96,8 @@ export default function Payments() {
         }
       />
 
-      <p>Recorded payments · Gateway verification status is unavailable in this feed.</p>{!loading&&!error&&<>
+      {!loading && !error && <CollectionChart payments={payments}/>}
+      {/* Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card padding="md">
           <p className="text-xs uppercase font-medium text-[#64748B] tracking-wider">Total Received</p>
@@ -108,7 +111,7 @@ export default function Payments() {
               const count = payments.filter(p => p.paymentMode?.toUpperCase() === m).length;
               return (
                 <span key={m} className="px-2.5 py-1 text-xs font-semibold rounded-[6px] bg-[#F8F9FA] text-[#334155] border border-[#E2E8F0]">
-                  {m} · {fmt(payments.filter(p=>p.paymentMode?.toUpperCase()===m).reduce((s,p)=>s+Number(p.amount),0))} ({count})
+                  {m}: {count}
                 </span>
               );
             })}
@@ -116,7 +119,7 @@ export default function Payments() {
         </Card>
       </div>
 
-      </>}
+      {/* Payments Table */}
       <Card padding="none">
         <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
           <h3 className="text-sm font-semibold text-[#0F172A]">Transaction History</h3>
@@ -167,11 +170,11 @@ export default function Payments() {
                       </td>
                       <td className="py-3.5 px-5">
                         <span className="inline-block px-2 py-0.5 rounded-[4px] text-xs font-semibold uppercase bg-[#F1F5F9] text-[#334155] border border-[#E2E8F0]">
-                          {p.paymentMode || 'Unknown'}
+                          {p.paymentMode || 'CASH'}
                         </span>
                       </td>
                       <td className="py-3.5 px-5 text-xs text-[#64748B]">
-                        {p.note || (p.saleId ? `Sale #${p.saleId.substring(0, 8)}` : 'Khata repayment')}<small className='block'>Ref · {p.id}</small>
+                        {p.note || (p.saleId ? `Sale #${p.saleId.substring(0, 8)}` : 'Khata repayment')}
                       </td>
                       <td className="py-3.5 px-5 text-right font-semibold text-[#15803D]">
                         +{fmt(p.amount)}
@@ -193,7 +196,7 @@ export default function Payments() {
                   <div className="flex items-center justify-between text-xs text-[#64748B]">
                     <span>{p.createdAt ? fmtDate(new Date(p.createdAt)) : '—'}</span>
                     <span className="inline-block px-2 py-0.5 rounded-[4px] font-semibold uppercase bg-[#F1F5F9] text-[#334155] border border-[#E2E8F0]">
-                      {p.paymentMode || 'Unknown'}
+                      {p.paymentMode || 'CASH'}
                     </span>
                   </div>
                   {(p.note || p.saleId) && (
@@ -220,13 +223,13 @@ export default function Payments() {
                   No customers found. Add a customer first in Customers / Khata.
                 </div>
               ) : (
-                <select aria-label="Customer"
+                <select
                   value={selectedCustomerId}
                   onChange={(e) => setSelectedCustomerId(e.target.value)}
                   className="w-full text-sm border border-[#E2E8F0] rounded-[8px] px-3 py-2 bg-white text-[#0F172A] focus:outline-none focus:border-[#1E40AF]"
                   required
                 >
-                  <option value="">Choose a customer</option>{customers.map((c) => (
+                  {customers.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} {c.phone ? `(${c.phone})` : ''} — Outstanding: {fmt(c.balance)}
                     </option>
@@ -247,7 +250,7 @@ export default function Payments() {
                 Amount Received (₹) <span className="text-[#DC2626]">*</span>
               </label>
               <input
-                aria-label="Payment amount" type="number"
+                type="number"
                 step="0.01"
                 min="0.01"
                 value={amount}
@@ -281,7 +284,7 @@ export default function Payments() {
             <div>
               <label className="block text-xs font-medium text-[#334155] mb-1">Note / Reference (Optional)</label>
               <input
-                aria-label="Payment reference" type="text"
+                type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="e.g. GPay ref #1234 or partial repayment"

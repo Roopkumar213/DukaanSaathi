@@ -6,7 +6,7 @@ Completion requires owner review and merge, not just code.
 |---|---|
 | 0.1 Repository baseline | This PR: active app, startup, limitations, preserved local work |
 | 0.2 PR checks | This PR: frontend build/backend verify; hosted checks must pass |
-| 0.3 Test baseline | This PR documents existing isolated H2 fixtures; no cloud credentials |
+| 0.3 Test baseline | This PR documents existing isolated MongoDB fixtures; no cloud credentials |
 | 0.4 Configuration | Implemented for review: environment wiring, production validation, REST/voice endpoints |
 | 1 Reliability | Pending: save/error handling, no fabricated values, Settings/history/activity |
 | 2 Business integrity | Pending: migrations, prices, concurrency, idempotency, payment allocation, permissions |

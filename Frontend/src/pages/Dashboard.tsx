@@ -1,8 +1,9 @@
-import Reports from "./Reports"
+import RevenueTrend from '../components/RevenueTrend';
+import {DailyCollections} from '../components/CollectionChart';
 import React, { useState } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { Button, Card, KPICard, Badge, StatusBadge, Modal, EditableField, Spinner, Avatar } from '../components/ui';
-import { aiApi } from '../api/aiApi';
+import { aiApi, NaturalSaleParseResponse } from '../api/aiApi';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 
@@ -14,13 +15,13 @@ function getGreeting(t: (key: string) => string): string {
 }
 
 export default function Dashboard() {
-  const { sales, products, customers, navigate, addSale, showToast,dataError,loadingData } = useApp();
+  const { sales, products, customers, navigate, addSale, showToast } = useApp();
   const { user } = useAuth();
   const { t } = useTranslation();
   const [voiceModal, setVoiceModal] = useState(false);
   const [voiceState, setVoiceState] = useState<'idle' | 'processing' | 'review' | 'success'>('idle');
   const [voiceInput, setVoiceInput] = useState('');
-  const [paymentMode, setPaymentMode] = useState('');
+  const [parsedData, setParsedData] = useState<NaturalSaleParseResponse | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [productName, setProductName] = useState('');
   const [quantity, setQuantity] = useState('1');
@@ -51,20 +52,14 @@ export default function Dashboard() {
     setVoiceState('processing');
     try {
       const parsed = await aiApi.parseSale(voiceInput.trim());
-      if (parsed.items?.length > 1) {
-        setVoiceState('idle');
-        return showToast('error', 'Quick sale supports one product at a time. Enter each separately.');
-      }
-      const item = parsed.items?.[0];
-      const catalogue = products.find(p => p.name.toLowerCase() === item?.name?.trim().toLowerCase());
-      setCustomerName(parsed.customerName ?? '');
-      setProductName(item?.name ?? '');
-      setQuantity(String(item?.quantity ?? ''));
-      setUnit(item?.unit ?? '');
-      setTotalAmount(catalogue && item?.quantity && item.unit?.toLowerCase() === catalogue.unit.toLowerCase()
-        ? (item.quantity * catalogue.price).toFixed(2) : String(parsed.totalAmount ?? ''));
-      setReceivedAmount(String(parsed.amountPaid ?? ''));
-      setPaymentMode(parsed.paymentMode === 'UPI' ? 'upi' : parsed.paymentMode === 'CASH' ? 'cash' : '');
+      setParsedData(parsed);
+      const firstItem = parsed.items?.[0] || { name: 'Item', quantity: 1, unit: 'pcs', estimatedPrice: 0 };
+      setCustomerName(parsed.customerName || 'Walk-in Customer');
+      setProductName(firstItem.name || 'Item');
+      setQuantity(String(firstItem.quantity || 1));
+      setUnit(firstItem.unit || 'kg');
+      setTotalAmount(String(parsed.totalAmount || 0));
+      setReceivedAmount(String(parsed.amountPaid ?? parsed.totalAmount ?? 0));
       setVoiceState('review');
     } catch (err: any) {
       showToast('error', err?.response?.data?.message || 'Failed to understand sale text.');
@@ -73,33 +68,20 @@ export default function Dashboard() {
   }
 
   async function handleConfirmSale() {
-    if (confirming) return;
-    const qtyNum = Number(quantity);
-    const totalNum = Number(totalAmount);
-    const recNum = Number(receivedAmount);
-    const match = products.find(p => p.name.toLowerCase() === productName.trim().toLowerCase());
-    if (!customerName.trim() || !match || match.unit.toLowerCase() !== unit.trim().toLowerCase()) {
-      return showToast('error', 'Enter a customer, catalogue product and matching stock unit.');
-    }
-    if (![qtyNum, totalNum, recNum].every(Number.isFinite) || qtyNum <= 0 || totalNum <= 0 ||
-        !receivedAmount.trim() || recNum < 0 || recNum > totalNum || (!paymentMode && recNum > 0)) {
-      return showToast('error', 'Check quantity, total, amount received and payment mode. Enter 0 for full credit.');
-    }
-    if (qtyNum > match.quantity || totalNum !== Number((qtyNum * match.price).toFixed(2))) {
-      return showToast('error', 'Check available stock and the catalogue total.');
-    }
-    const outstandingNum = totalNum - recNum;
-    const unitPrice = match.price;
     setConfirming(true);
     try {
+      const qtyNum = parseFloat(quantity) || 1;
+      const totalNum = parseFloat(totalAmount) || 0;
+      const recNum = parseFloat(receivedAmount) || 0;
+      const outstandingNum = Math.max(0, totalNum - recNum);
+      const unitPrice = qtyNum > 0 ? totalNum / qtyNum : totalNum;
 
       const sale = await addSale({
-        customer: customerName.trim(),
+        customer: customerName.trim() || 'Walk-in Customer',
         items: [{
-          product: match.name,
-          productId: match.id,
+          product: productName.trim() || 'Item',
           quantity: qtyNum,
-          unit: match.unit,
+          unit: unit || 'kg',
           price: unitPrice,
           total: totalNum,
         }],
@@ -107,7 +89,7 @@ export default function Dashboard() {
         received: recNum,
         outstanding: outstandingNum,
         status: outstandingNum > 0 ? (recNum > 0 ? 'partial' : 'credit') : 'paid',
-        paymentMode: paymentMode === 'upi' ? 'upi' : 'cash',
+        paymentMode: parsedData?.paymentMode?.toLowerCase() === 'upi' ? 'upi' : 'cash',
       });
 
       setNewSaleId(sale?.id || null);
@@ -120,11 +102,10 @@ export default function Dashboard() {
   }
 
   function resetVoice() {
-    if (confirming) return;
     setVoiceModal(false);
     setVoiceState('idle');
     setVoiceInput('');
-    setPaymentMode('');
+    setParsedData(null);
   }
 
   const recentSales = sales.slice(0, 5);
@@ -132,13 +113,12 @@ export default function Dashboard() {
   return (
     <div className="max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
       {/* Header: time-of-day greeting */}
-      <div className="overview-banner flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="daily">
         <div>
           <h1 className="text-2xl font-semibold text-[#0F172A] tracking-tight">
-            {getGreeting(t)}{user?.shopName ? `, ${user.shopName}` : ''}
+            {user?.shopName || getGreeting(t)}
           </h1>
-          <small>{today.toLocaleDateString(undefined,{dateStyle:"full"})} · {products.length} products</small>
-          <p className="text-sm text-[#64748B] mt-0.5">{t('dashboard.subtitle')}</p>
+          <p>{today.toLocaleDateString('en-IN',{dateStyle:'full'})}</p>
         </div>
         <div className="flex items-center gap-2.5">
           <Button size="md" variant="secondary" onClick={() => navigate('inventory')}>
@@ -150,17 +130,20 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {!sales.length && <section className="setup-shop">
+        <h2>{t('setup.ready','Your shop is ready.')}</h2>
+        <button onClick={()=>navigate('add-product')}>{t('dashboard.addStock')}</button>
+        <button onClick={()=>navigate('sales')}>{t('nav.sales')}</button>
+        <button onClick={()=>navigate('khata')}>{t('nav.khata')}</button>
+        <button onClick={()=>navigate('ai-assistant')}>{t('nav.aiAssistant')}</button>
+      </section>}
       {/* KPI Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="till">
         <KPICard
           label={t('dashboard.todaySales')}
           value={fmt(todayTotalSales)}
           sub={`${todayTransactionsCount} ${todayTransactionsCount === 1 ? t('dashboard.transaction') : t('dashboard.transactions')}`}
-          icon={
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-            </svg>
-          }
+          icon={<img src="/metrics/pos-terminal.webp" alt="" width={56} height={56} />}
           accent="default"
           onClick={() => navigate('sales')}
         />
@@ -169,11 +152,7 @@ export default function Dashboard() {
           label={t('dashboard.todayTransactions')}
           value={String(todayTransactionsCount)}
           sub={t('dashboard.recordedToday')}
-          icon={
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-          }
+          icon={<img src="/metrics/receipt-printer.webp" alt="" width={56} height={56} />}
           accent="default"
           onClick={() => navigate('sales')}
         />
@@ -182,11 +161,7 @@ export default function Dashboard() {
           label={t('dashboard.outstandingKhata')}
           value={fmt(totalOutstandingKhata)}
           sub={`${customers.filter(c => c.balance > 0).length} ${t('dashboard.debtors')}`}
-          icon={
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          }
+          icon={<img src="/metrics/khata-ledger.webp" alt="" width={56} height={56} />}
           accent="warning"
           onClick={() => navigate('khata')}
         />
@@ -195,42 +170,31 @@ export default function Dashboard() {
           label={t('dashboard.lowStockItems')}
           value={`${lowStockProducts.length}`}
           sub={lowStockProducts.length > 0 ? t('dashboard.requiresReorder') : t('dashboard.adequatelyStocked')}
-          icon={
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          }
+          icon={<img src="/metrics/inventory-shelf.webp" alt="" width={56} height={56} />}
           accent={lowStockProducts.length > 0 ? 'error' : 'success'}
           onClick={() => navigate('inventory')}
         />
       </div>
 
-      {!loadingData&&!dataError&&!products.length&&<section className="panel flex items-center gap-4 flex-wrap">
-<img width="90" height="90" alt="" src="/basket.webp"/>
-<div className="flex-1"><h2>Set up your catalogue</h2><p className="text-sm">Choose your language in Settings, then add your first product or scan a stock list.</p></div>
-<Button onClick={()=>navigate('add-product')}>Add product</Button><Button variant="secondary" onClick={()=>navigate('inventory',{action:'scan'})}>Scan stock list</Button>
-</section>}
+      <DailyCollections/><RevenueTrend sales={sales}/>
       {/* Quick Actions Strip */}
-
       <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs uppercase font-semibold text-[#64748B] tracking-wider">{t('dashboard.quickActions')}</span>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="secondary" onClick={() => navigate('sales',{action:'bill'})}>
+          <Button size="sm" variant="secondary" onClick={() => navigate('sales')}>
             {t('dashboard.recordSale')}
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => navigate('add-product')}>
+          <Button size="sm" variant="secondary" onClick={() => navigate('inventory')}>
             {t('dashboard.addProduct')}
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => navigate('payments',{action:'payment'})}>
+          <Button size="sm" variant="secondary" onClick={() => navigate('payments')}>
             {t('dashboard.recordPayment')}
           </Button>
-          <Button size="sm" variant="secondary" onClick={()=>navigate('khata',{action:'customer'})}>Add customer</Button>
-          <Button size="sm" variant="secondary" onClick={()=>navigate('inventory',{action:'scan'})}>Scan stock list</Button>
           <Button size="sm" variant="secondary" onClick={() => navigate('ai-assistant')}>
             {t('dashboard.askAI')}
           </Button>
         </div>
-      </div><Reports compact/>
+      </div>
 
       {/* Main Grid: Recent Sales & Low Stock */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -413,13 +377,6 @@ export default function Dashboard() {
               </div>
 
               <div className="space-y-3 border border-[#E2E8F0] rounded-[8px] p-3 bg-white">
-                <label className="block text-sm">Payment mode
-                  <select className="ml-2 rounded border p-2" value={paymentMode} onChange={event => setPaymentMode(event.target.value)}>
-                    <option value="">Select if paid</option>
-                    <option value="cash">Cash</option>
-                    <option value="upi">UPI</option>
-                  </select>
-                </label>
                 <EditableField label={t('aiSale.customer')} value={customerName} onChange={setCustomerName} />
                 <EditableField label={t('aiSale.product')} value={productName} onChange={setProductName} />
                 <div className="grid grid-cols-2 gap-2">

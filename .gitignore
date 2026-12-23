@@ -49,3 +49,6 @@ __pycache__/
 .aws-sam/
 *.zip
 scratch/
+
+# Retired backend retained only in existing local checkouts
+/backend/legacy_aws/

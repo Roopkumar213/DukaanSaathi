@@ -8,14 +8,13 @@ import com.dukaanai.backend.dto.AiDtos.*;
 import com.dukaanai.backend.service.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
+@MongoIntegrationTest
 class DukaanAiApplicationTests {
 
     @Autowired
@@ -98,6 +97,19 @@ class DukaanAiApplicationTests {
         assertEquals(0, new BigDecimal("20.00").compareTo(saleRes.getOutstandingAmount()));
         assertEquals("PARTIAL", saleRes.getStatus());
 
+        SaleResponse stored = saleService.getSaleById(shopId, saleRes.getId());
+        assertEquals(saleRes.getId(), saleService.getSales(shopId, "today", null).getFirst().getId());
+        assertThrows(IllegalArgumentException.class, () -> saleService.getSaleById("different-shop", saleRes.getId()));
+        assertEquals(rice.getId(), stored.getItems().getFirst().getProductId());
+        assertNotNull(stored.getItems().getFirst().getId());
+        assertEquals(1, customerKhataService.searchCustomers(shopId, "ram").size());
+        assertEquals(1, customerKhataService.searchCustomers(shopId, "98765").size());
+        assertTrue(customerKhataService.searchCustomers(shopId, ".*").isEmpty());
+        SaleSummaryDto totals = saleService.getSummary(shopId);
+        assertEquals(1, totals.getTransactionCount());
+        assertEquals(0, new BigDecimal("120").compareTo(totals.getTotalSales()));
+        assertEquals(0, new BigDecimal("20").compareTo(totals.getCreditSales()));
+
         // 5. Verify Stock was deducted (25 -> 23 kg)
         List<ProductDto> products = inventoryService.getProducts(shopId);
         ProductDto updatedRice = products.stream().filter(p -> p.getName().equalsIgnoreCase("Rice")).findFirst().orElseThrow();
@@ -124,6 +136,8 @@ class DukaanAiApplicationTests {
                     .build());
         });
 
+        assertTrue(customerKhataService.searchCustomers(shopId, "Suresh").isEmpty());
+
         // 8. Record Khata repayment of Rs 20
         CustomerDto clearRamesh = customerKhataService.recordPayment(shopId, ramesh.getId(), PaymentRecordRequest.builder()
                 .amount(new BigDecimal("20.00"))
@@ -136,5 +150,25 @@ class DukaanAiApplicationTests {
         AiQueryResponse aiStock = aiQueryService.executeQuery(shopId, "How much rice is left?");
         assertNotNull(aiStock.getReply());
         assertTrue(aiStock.getReply().contains("23"));
+    }
+
+    @Test
+    void failedSaleRollsBackEarlierLinesAndNewCustomer() {
+        String shopId = authService.register(RegisterRequest.builder()
+                .email(java.util.UUID.randomUUID() + "@example.org")
+                .fullName("Mongo Test").password("password123").shopName("Rollback Shop").build()).getShopId();
+        inventoryService.createProduct(shopId, ProductRequest.builder().name("Oil")
+                .quantity(new BigDecimal("2.50")).minStock(new BigDecimal("10.00"))
+                .unit("L").price(new BigDecimal("10.25")).build());
+        assertEquals(1, inventoryService.getLowStock(shopId).size());
+        assertThrows(IllegalArgumentException.class, () -> saleService.createSale(shopId,
+                CreateSaleRequest.builder().customerName("Rollback Customer")
+                        .items(List.of(
+                                SaleItemRequest.builder().productName("Oil").quantity(BigDecimal.ONE).build(),
+                                SaleItemRequest.builder().productName("Oil").quantity(BigDecimal.TEN).build()))
+                        .build()));
+        assertEquals(0, new BigDecimal("2.50").compareTo(inventoryService.getProducts(shopId).getFirst().getQuantity()));
+        assertTrue(customerKhataService.getCustomers(shopId, false).isEmpty());
+        assertEquals(0, saleService.getSummary(shopId).getTransactionCount());
     }
 }

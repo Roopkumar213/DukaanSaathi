@@ -14,11 +14,10 @@ public class ProductionConfiguration {
         if (Arrays.stream(env.getActiveProfiles()).anyMatch(p -> !p.equals("prod"))) {
             throw new IllegalStateException("Use prod as the sole active profile");
         }
-        if (!required(env, "SPRING_DATASOURCE_URL").startsWith("jdbc:mysql:")) {
-            throw new IllegalStateException("Production requires a MySQL datasource");
+        String uri = required(env, "SPRING_DATA_MONGODB_URI");
+        if (!uri.startsWith("mongodb://") && !uri.startsWith("mongodb+srv://")) {
+            throw new IllegalStateException("Production requires MongoDB");
         }
-        required(env, "SPRING_DATASOURCE_USERNAME");
-        required(env, "SPRING_DATASOURCE_PASSWORD");
         required(env, "UPI_WEBHOOK_SECRET");
         if (required(env, "JWT_SECRET").getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("JWT_SECRET requires at least 32 bytes");

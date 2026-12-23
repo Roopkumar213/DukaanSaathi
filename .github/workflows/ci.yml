@@ -1,9 +1,9 @@
 name: CI
 on:
   pull_request:
-    branches: [main]
+    branches: [main, master]
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,6 +41,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - run: docker compose -f ../compose.yaml up -d --wait mongo
       - run: mvn --batch-mode --no-transfer-progress verify
       - name: Upload test reports
         if: always()

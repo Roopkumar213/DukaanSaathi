@@ -25,7 +25,7 @@ public class GeminiAIService implements AIService {
     @Value("${dukaanai.ai.gemini.api-key:}")
     private String apiKey;
 
-    @Value("${dukaanai.ai.gemini.model:gemini-1.5-flash}")
+    @Value("${dukaanai.ai.gemini.model:gemini-3.1-flash-lite}")
     private String model;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -93,7 +93,7 @@ public class GeminiAIService implements AIService {
                     .build();
 
         } catch (Exception e) {
-            log.error("Failed to parse via Gemini, falling back to mock: {}", e.getMessage());
+            log.warn("Gemini parsing unavailable. Using local parser.");
             return fallbackService.parseNaturalSale(text);
         }
     }
@@ -108,7 +108,7 @@ public class GeminiAIService implements AIService {
             String fullPrompt = systemInstruction != null ? systemInstruction + "\n\nUser: " + prompt : prompt;
             return callGemini(fullPrompt);
         } catch (Exception e) {
-            log.error("Gemini assistant query failed: {}", e.getMessage());
+            log.warn("Gemini assistant unavailable. Using local response.");
             return fallbackService.askAssistant(prompt, systemInstruction);
         }
     }
@@ -136,13 +136,13 @@ public class GeminiAIService implements AIService {
         try {
             return callGemini(prompt);
         } catch (Exception e) {
-            log.error("Gemini grounded response failed: {}", e.getMessage());
+            log.warn("Gemini unavailable. Using grounded shop data.");
             return null;
         }
     }
 
     private String callGemini(String promptText) throws Exception {
-        String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey;
+        String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
 
         String requestBody = objectMapper.writeValueAsString(new Object() {
             public final Object[] contents = new Object[]{
@@ -158,6 +158,7 @@ public class GeminiAIService implements AIService {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(endpoint))
+                .header("x-goog-api-key", apiKey.trim())
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                 .timeout(Duration.ofSeconds(15))
@@ -165,11 +166,16 @@ public class GeminiAIService implements AIService {
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) {
-            throw new RuntimeException("Gemini API error (" + response.statusCode() + "): " + response.body());
+            throw new java.io.IOException("Gemini HTTP " + response.statusCode());
         }
 
         JsonNode root = objectMapper.readTree(response.body());
-        return root.path("candidates").get(0).path("content").path("parts").get(0).path("text").asText();
+        StringBuilder answer = new StringBuilder();
+        for (JsonNode part : root.path("candidates").path(0).path("content").path("parts")) {
+            if (!part.path("thought").asBoolean()) answer.append(part.path("text").asText(""));
+        }
+        if (answer.toString().isBlank()) throw new java.io.IOException("No Gemini answer");
+        return answer.toString();
     }
 
     private String cleanJson(String raw) {

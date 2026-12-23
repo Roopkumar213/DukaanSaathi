@@ -1,6 +1,7 @@
-import { useState, useRef,useEffect } from 'react';
+import {StockScanner} from '../components/StockScanner';
+import { useState, useRef } from 'react';
 import { useApp, fmt } from '../store';
-import { Button, Modal, Card, Badge, SectionHeader, EmptyState, Input, Select } from '../components/ui';
+import { Button, Card, Badge, SectionHeader, EmptyState, Input, Select } from '../components/ui';
 import {
   processStockImage,
   createSampleStockSlipDataUrl,
@@ -13,18 +14,18 @@ type StockFilter = 'all' | 'low' | 'out';
 export default function Inventory() {
   const { products, navigate } = useApp();
   const [search, setSearch] = useState('');
+  const [scanning,setScanning]=useState(false);
+  const [cards,setCards]=useState(false);
   const [filter, setFilter] = useState<StockFilter>('all');
-  const {action}=useApp(); const [showUpload, setShowUpload] = useState(action==='scan');
+  const [showUpload, setShowUpload] = useState(false);
 
-  const [category,choose]=useState('')
-  const [sort,order]=useState('name')
   if (showUpload) return <UploadStock onBack={() => setShowUpload(false)} />;
 
   const filtered = products.filter(p => {
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
     const matchFilter = filter === 'all' || (filter === 'low' && p.quantity <= p.minStock && p.quantity > 0) || (filter === 'out' && p.quantity === 0);
-    return matchSearch && matchFilter && (!category||category===p.category);
-  }).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='quantity'?a.quantity-b.quantity:a.price-b.price);
+    return matchSearch && matchFilter;
+  });
 
   return (
     <div className="max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
@@ -61,7 +62,7 @@ export default function Inventory() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3"><select className="panel" aria-label="Filter category" value={category} onChange={e=>choose(e.target.value)}><option value="">All categories</option>{[...new Set(products.map(p=>p.category))].map(c=><option key={c}>{c}</option>)}</select><select className="panel" aria-label="Sort products" value={sort} onChange={e=>order(e.target.value)}><option value="name">Name A–Z</option><option value="quantity">Lowest quantity</option><option value="price">Lowest price</option></select></div>
+      {/* Search + filter */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-sm">
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]">
@@ -88,6 +89,7 @@ export default function Inventory() {
         </div>
       </div>
 
+      {scanning&&<StockScanner close={()=>setScanning(false)}/>}<div className="inventory-tools"><Button variant="secondary" onClick={()=>setScanning(true)}>Scan label</Button><button className="view-mode" aria-pressed={cards} onClick={()=>setCards(!cards)}>{cards?"Show table":"Show product cards"}</button></div>
       {/* Product list */}
       {filtered.length === 0 ? (
         <EmptyState
@@ -96,9 +98,9 @@ export default function Inventory() {
           description="Add your first product to start tracking stock."
           action={<Button onClick={() => navigate('add-product')}>Add product</Button>}
         />
-      ) : (
+      ) : cards ? <div className="product-grid">{filtered.map(p=><button key={p.id} onClick={()=>navigate('product-detail',{selectedProductId:p.id})}><strong>{p.name}</strong><span>{fmt(p.price)} / {p.unit}</span><b>{p.quantity} {p.unit}</b><small>{p.quantity<=p.minStock?'Reorder needed':'In stock'}</small></button>)}</div> : (
         <Card padding="none">
-          <div className="hidden xl:grid grid-cols-[1fr_100px_100px_100px_120px_80px] gap-4 px-5 py-3 border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B] uppercase tracking-wider">
+          <div className="hidden md:grid grid-cols-[1fr_100px_100px_100px_120px_80px] gap-4 px-5 py-3 border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B] uppercase tracking-wider">
             <span>Product</span>
             <span className="text-right">In stock</span>
             <span className="text-right">Unit</span>
@@ -118,7 +120,7 @@ export default function Inventory() {
                   onClick={() => navigate('product-detail', { selectedProductId: p.id })}
                   className="w-full hover:bg-[#F8F9FA] transition-colors text-left cursor-pointer"
                 >
-                  <div className="hidden xl:grid grid-cols-[1fr_100px_100px_100px_120px_80px] gap-4 px-5 py-3.5 items-center">
+                  <div className="hidden md:grid grid-cols-[1fr_100px_100px_100px_120px_80px] gap-4 px-5 py-3.5 items-center">
                     <div>
                       <p className="text-sm font-medium text-[#0F172A]">{p.name}</p>
                       <p className="text-xs text-[#64748B]">{p.category}</p>
@@ -134,7 +136,7 @@ export default function Inventory() {
                     </div>
                   </div>
                   {/* Mobile (Section 14) */}
-                  <div className="xl:hidden p-4 flex flex-col gap-2">
+                  <div className="md:hidden p-4 flex flex-col gap-2">
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm font-semibold text-[#0F172A]">{p.name}</p>
@@ -159,10 +161,8 @@ export default function Inventory() {
 
 // ── Product Detail ────────────────────────────────────────────────────────────
 export function ProductDetail() {
-  const { products, selectedProductId, navigate, addStockHistory, updateProduct } = useApp();
-  const product = products.find(p => p.id === selectedProductId);
-  const [editing,edit]=useState(false)
-  const [busy,lock]=useState(false)
+  const { products, selectedProductId, navigate, addStockHistory, showToast } = useApp();
+  const product = products.find(p => p.id === selectedProductId) ?? products[0];
   const [addingStock, setAddingStock] = useState(false);
   const [addQty, setAddQty] = useState('');
 
@@ -171,11 +171,9 @@ export function ProductDetail() {
   const isOut = product.quantity === 0;
 
   async function handleAddStock() {
-    if(!product)return
     const qty = parseFloat(addQty);
     if (!qty || qty <= 0) return;
-    lock(true);try {await addStockHistory(product.id, { type: 'in', quantity: qty, reason: 'Stock replenishment', date: new Date() });
-    }catch{return}finally{lock(false)}
+    try {await addStockHistory(product.id, { type: 'in', quantity: qty, reason: 'Stock replenishment', date: new Date() })} catch {return}
     setAddQty('');
     setAddingStock(false);
   }
@@ -202,8 +200,8 @@ export function ProductDetail() {
               {isOut && <p className="text-sm text-[#DC2626] mt-1.5">Out of stock</p>}
             </div>
             <div className="flex flex-col gap-2">
-              <Button variant="secondary" onClick={()=>edit(true)}>Edit product</Button><Button onClick={() => setAddingStock(true)}>Add stock</Button>
-
+              <Button onClick={() => setAddingStock(true)}>Add stock</Button>
+              <Button variant="secondary" size="sm">Edit product</Button>
             </div>
           </div>
         </Card>
@@ -227,10 +225,10 @@ export function ProductDetail() {
 
         <Card padding="none">
           <div className="px-5 pt-4 pb-3 border-b border-[#F3F4F6]">
-            <h3 className="text-sm font-semibold text-[#374151]">Recent stock out · Sales</h3>
+            <h3 className="text-sm font-semibold text-[#374151]">Recent stock activity</h3>
           </div>
           <div className="divide-y divide-[#F7F8FA]">
-            {!product.history.length&&<p className="p-5 text-sm">No linked sales yet.</p>}{[...product.history].reverse().slice(0, 6).map(event => (
+            {[...product.history].reverse().slice(0, 6).map(event => (
               <div key={event.id} className="flex items-center justify-between px-5 py-3">
                 <div>
                   <p className="text-sm text-[#111827]">{event.reason}</p>
@@ -245,25 +243,7 @@ export function ProductDetail() {
         </Card>
       </div>
 
-      <Modal open={editing} title="Edit product" onClose={()=>edit(false)}>
- <form className="grid gap-4" onSubmit={async e=>{
- e.preventDefault()
- const data=new FormData(e.currentTarget)
- const name=String(data.get('name')).trim()
- if(!name||busy)return
- lock(true)
- try{
- await updateProduct(product.id,{name,category:String(data.get('category')),price:Number(data.get('price')),minStock:Number(data.get('minStock'))})
- edit(false)
- }catch{return}finally{lock(false)}
- }}>
- <Input name="name" label="Product name" defaultValue={product.name} required/>
- <Input name="category" label="Category" defaultValue={product.category} required/>
- <Input name="price" label="Selling price" defaultValue={product.price} type="number" min=".01" step=".01" required/>
- <Input name="minStock" label="Low stock threshold" defaultValue={product.minStock} type="number" min="0" step="any" required/>
- <Button loading={busy}>Save changes</Button>
- </form></Modal>
- {/* Add stock modal */}
+      {/* Add stock modal */}
       {addingStock && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setAddingStock(false)}>
           <div className="absolute inset-0 bg-black/30" />
@@ -285,7 +265,7 @@ export function ProductDetail() {
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" className="flex-1" onClick={() => setAddingStock(false)}>Cancel</Button>
-                <Button className="flex-1" loading={busy} onClick={handleAddStock}>Add stock</Button>
+                <Button className="flex-1" onClick={handleAddStock}>Add stock</Button>
               </div>
             </div>
           </div>
@@ -313,7 +293,6 @@ export function AddProduct() {
 
   async function handleSave() {
     if (!validate()) return;
-    if (saving) return;
     setSaving(true);
     try {
       await addProduct({
@@ -325,11 +304,7 @@ export function AddProduct() {
         minStock: parseFloat(form.minStock || '5'),
       });
       navigate('inventory');
-    } catch {
-      // The store reports the error. Keep the form open for correction or retry.
-    } finally {
-      setSaving(false);
-    }
+    } catch { /* The store reports the API error. */ } finally {setSaving(false)}
   }
 
   return (
@@ -383,8 +358,6 @@ function UploadStock({ onBack }: { onBack: () => void }) {
   const { products, addProduct, addStockHistory, showToast } = useApp();
   const [state, setState] = useState<UploadScannerState>('idle');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [sample,previewSample]=useState(false)
-  useEffect(()=>()=>{if(imagePreview?.startsWith('blob:'))URL.revokeObjectURL(imagePreview)},[imagePreview])
   const [imageMeta, setImageMeta] = useState<{ name: string; size: string } | null>(null);
   const [progress, setProgress] = useState<OCRProgress>({ progress: 0, status: '' });
   const [rawText, setRawText] = useState<string>('');
@@ -398,14 +371,12 @@ function UploadStock({ onBack }: { onBack: () => void }) {
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   // Process selected file or camera image
-
   async function handleFile(file: File) {
     if (!file.type.startsWith('image/')) {
       showToast('error', 'Please select a valid image file (PNG, JPG, WebP)');
       return;
     }
 
-    previewSample(false)
     const objectUrl = URL.createObjectURL(file);
     setImagePreview(objectUrl);
     setImageMeta({
@@ -426,8 +397,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
           {
             id: 'item_manual_1',
             product: '',
-            quantity: 0,
-            unit: '',
+            quantity: 1,
+            unit: 'kg',
             price: undefined,
             confidence: 50,
             needsReview: true,
@@ -447,7 +418,6 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
   // Load sample stock slip for 1-click test
   async function handleSampleSlip() {
-    previewSample(true)
     const sampleDataUrl = createSampleStockSlipDataUrl();
     setImagePreview(sampleDataUrl);
     setImageMeta({
@@ -487,8 +457,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
       {
         id: 'item_' + Math.random().toString(36).substring(2, 9),
         product: '',
-        quantity: 0,
-        unit: '',
+        quantity: 1,
+        unit: 'kg',
         price: undefined,
         confidence: 100,
         needsReview: false,
@@ -506,17 +476,14 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
   // Commit extracted items to store & backend
   async function handleCommit() {
-    if (sample || isCommitting) return;
-    const validItems = items.filter(i => i.product.trim() && i.unit.trim() && Number.isFinite(i.quantity) && i.quantity > 0);
-    if (new Set(validItems.map(i=>i.product.trim().toLowerCase())).size!==validItems.length){showToast('error','Combine duplicate products before importing.');return}
- if (!validItems.length||validItems.length!==items.length||validItems.some(i=>{
- const existing=products.find(p=>p.name.toLowerCase()===i.product.trim().toLowerCase())
- return existing ? existing.unit!==i.unit : !(Number(i.price)>0)
- })) {
-      showToast('error', 'Check every row. Enter a name, positive quantity and new product price. Match existing units.');
+    const validItems = items.filter(i => i.product.trim().length > 0 && i.quantity > 0);
+    if (validItems.length === 0) {
+      showToast('error', 'Please ensure at least one valid product name and quantity is filled');
       return;
     }
 
+    const missingPrice=validItems.find(item=>!products.some(p=>p.name.toLowerCase()===item.product.trim().toLowerCase()) && !(Number(item.price)>0));
+    if(missingPrice){showToast('error','Enter a selling price for '+missingPrice.product);return}
     setIsCommitting(true);
     let addedCount = 0;
     let updatedCount = 0;
@@ -537,21 +504,19 @@ function UploadStock({ onBack }: { onBack: () => void }) {
             reason: 'Stock Inward (Photo OCR)',
           });
           updatedCount++;
-        } else if (item.price !== undefined && item.price > 0) {
+        } else {
           // Register new product into catalog
           await addProduct({
             name: trimmedName,
             category: item.category || 'Grains & Staples',
             quantity: item.quantity,
             unit: item.unit,
-            price: item.price,
+            price: Number(item.price),
             minStock: 5,
           });
           addedCount++;
-        } else {
-          showToast('error', `Enter a selling price for ${trimmedName} before adding it`);
-          continue;
         }
+        setItems(rows=>rows.filter(row=>row.id!==item.id));
       }
 
       showToast(
@@ -561,7 +526,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
       onBack();
     } catch (err: any) {
       console.error('Error committing stock:', err);
-      setItems(validItems.slice(addedCount+updatedCount)); showToast('error', `${addedCount+updatedCount} rows saved. Check stock before retrying remaining rows.`);
+      showToast('error', 'Error occurred while saving items to inventory');
     } finally {
       setIsCommitting(false);
     }
@@ -753,7 +718,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                 {/* Document Controls */}
                 <div className="flex items-center justify-between pt-1 text-xs">
                   <span className="text-[#64748B]">
-                    {ocrConfidence > 0 ? `OCR engine score: ${ocrConfidence}%` : 'Image ready'}
+                    {ocrConfidence > 0 ? `OCR Confidence: ${ocrConfidence}%` : 'Image ready'}
                   </span>
                   <div className="flex items-center gap-2">
                     {rawText && (
@@ -856,7 +821,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                     Extracted Line Items ({items.length})
                   </h3>
                   <p className="text-xs text-[#64748B] mt-0.5">
-                    Check units and enter selling prices for new items. Receipt totals are never used as selling prices.
+                    Review and adjust product details before committing to inventory.
                   </p>
                 </div>
                 <button
@@ -874,7 +839,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
               {/* Items Table */}
               <Card padding="none" className="overflow-hidden border border-[#E2E8F0]">
-                <div className="hidden xl:grid xl:grid-cols-[1.8fr_90px_100px_100px_140px_40px] gap-2 px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
+                <div className="hidden md:grid md:grid-cols-[1.8fr_90px_100px_100px_140px_40px] gap-2 px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
                   <span>Product Name</span>
                   <span className="text-right">Quantity</span>
                   <span>Unit</span>
@@ -892,7 +857,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                     return (
                       <div
                         key={item.id}
-                        className={`p-3 md:px-4 md:py-2.5 grid grid-cols-1 xl:grid-cols-[1.8fr_90px_100px_100px_140px_40px] gap-2 items-center text-xs ${
+                        className={`p-3 md:px-4 md:py-2.5 grid grid-cols-1 md:grid-cols-[1.8fr_90px_100px_100px_140px_40px] gap-2 items-center text-xs ${
                           item.needsReview ? 'bg-[#FFFBEB]/50' : 'hover:bg-[#F8FAFC]'
                         }`}
                       >
@@ -918,7 +883,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             type="number"
                             step="any"
                             min="0"
-                            value={item.quantity || ''}
+                            value={item.quantity}
                             onChange={e =>
                               handleUpdateItem(item.id, {
                                 quantity: parseFloat(e.target.value) || 0,
@@ -936,8 +901,6 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             onChange={e => handleUpdateItem(item.id, { unit: e.target.value })}
                             className="w-full px-2 py-1 text-xs font-medium text-[#0F172A] border border-[#CBD5E1] rounded-[6px] focus:border-[#1E40AF] outline-none bg-white"
                           >
-                            <option value="">Select unit</option>
-                            <option value="tins">tins</option>
                             <option value="kg">kg</option>
                             <option value="g">g</option>
                             <option value="L">L</option>
@@ -957,8 +920,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             type="number"
                             min="0"
                             placeholder="Price"
-                            disabled={!!matched}
-                            value={matched?.price ?? (item.price || '')}
+                            value={item.price || ''}
                             onChange={e =>
                               handleUpdateItem(item.id, {
                                 price: parseFloat(e.target.value) || 0,
@@ -1010,7 +972,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                     Total {items.length} items ready to sync
                   </p>
                   <p className="mt-0.5">
-                    Existing quantities increase without changing the catalogue price. Check each new product price before confirming.
+                    Existing stock will be incremented; new products will be added to your Dukaan catalog.
                   </p>
                 </div>
 
@@ -1019,11 +981,11 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                     Clear / Rescan
                   </Button>
                   <Button
-                    disabled={sample} onClick={handleCommit}
+                    onClick={handleCommit}
                     loading={isCommitting}
                     className="flex-1 sm:flex-none bg-[#1E40AF] hover:bg-[#1D4ED8]"
                   >
-                    {sample?'Sample · preview only':'Confirm import to inventory'}
+                    Commit to Inventory
                   </Button>
                 </div>
               </div>

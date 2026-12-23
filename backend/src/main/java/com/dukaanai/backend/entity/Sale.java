@@ -1,14 +1,18 @@
 package com.dukaanai.backend.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-@Entity
-@Table(name = "sales")
+@Document("sales")
+@CompoundIndex(def = "{'shopId': 1, 'createdAt': -1}")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -16,30 +20,24 @@ import java.util.List;
 @Builder
 public class Sale {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "shop_id", nullable = false)
-    private Shop shop;
+    private String shopId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_id")
-    private Customer customer;
+    private String customerId;
 
-    @Column(nullable = false)
     private String customerName;
 
     @Builder.Default
-    @Column(precision = 12, scale = 2, nullable = false)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal totalAmount = BigDecimal.ZERO;
 
     @Builder.Default
-    @Column(precision = 12, scale = 2, nullable = false)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal receivedAmount = BigDecimal.ZERO;
 
     @Builder.Default
-    @Column(precision = 12, scale = 2, nullable = false)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal outstandingAmount = BigDecimal.ZERO;
 
     @Builder.Default
@@ -48,11 +46,9 @@ public class Sale {
     @Builder.Default
     private String status = "PAID"; // PAID, PARTIAL, CREDIT
 
-    @Column(columnDefinition = "TEXT")
     private String rawInput;
 
     @Builder.Default
-    @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SaleItem> items = new ArrayList<>();
 
     @Builder.Default
@@ -60,6 +56,5 @@ public class Sale {
 
     public void addItem(SaleItem item) {
         items.add(item);
-        item.setSale(this);
     }
 }

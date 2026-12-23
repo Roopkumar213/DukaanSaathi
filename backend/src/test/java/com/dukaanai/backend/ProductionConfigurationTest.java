@@ -9,9 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ProductionConfigurationTest {
     private MockEnvironment configured() {
-        return new MockEnvironment().withProperty("SPRING_DATASOURCE_URL", "jdbc:mysql://localhost/test")
-                .withProperty("SPRING_DATASOURCE_USERNAME", "test")
-                .withProperty("SPRING_DATASOURCE_PASSWORD", "test")
+        return new MockEnvironment().withProperty("SPRING_DATA_MONGODB_URI", "mongodb://localhost/test")
                 .withProperty("JWT_SECRET", "x".repeat(32))
                 .withProperty("UPI_WEBHOOK_SECRET", "test")
                 .withProperty("dukaanai.ai.provider", "mock")
@@ -19,8 +17,7 @@ class ProductionConfigurationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"JWT_SECRET", "SPRING_DATASOURCE_URL", "SPRING_DATASOURCE_USERNAME",
-            "SPRING_DATASOURCE_PASSWORD", "UPI_WEBHOOK_SECRET"})
+    @ValueSource(strings = {"JWT_SECRET", "SPRING_DATA_MONGODB_URI", "UPI_WEBHOOK_SECRET"})
     void rejectsBlankRequiredSetting(String key) {
         assertThrows(IllegalStateException.class, () -> new ProductionConfiguration(configured().withProperty(key, " ")));
     }

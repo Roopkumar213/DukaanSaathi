@@ -1,14 +1,17 @@
 package com.dukaanai.backend.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "products", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"shop_id", "name"})
-})
+@Document("products")
+@CompoundIndex(def = "{'shopId': 1, 'name': 1}", unique = true)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -16,42 +19,34 @@ import java.time.LocalDateTime;
 @Builder
 public class Product {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "shop_id", nullable = false)
-    private Shop shop;
+    private String shopId;
 
-    @Column(nullable = false)
     private String name;
 
     @Builder.Default
     private String category = "General";
 
     @Builder.Default
-    @Column(precision = 12, scale = 2)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal quantity = BigDecimal.ZERO;
 
     @Builder.Default
     private String unit = "kg";
 
     @Builder.Default
-    @Column(precision = 12, scale = 2)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal price = BigDecimal.ZERO;
 
     @Builder.Default
-    @Column(precision = 12, scale = 2)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal minStock = new BigDecimal("5.00");
 
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 
     @Builder.Default
+    @LastModifiedDate
     private LocalDateTime updatedAt = LocalDateTime.now();
-
-    @PreUpdate
-    public void preUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
 }

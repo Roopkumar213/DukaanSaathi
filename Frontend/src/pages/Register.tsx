@@ -13,8 +13,9 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
   const [shopName, setShopName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [visible,setVisible]=useState(false);
   const [password, setPassword] = useState('');
-  const [visible,show]=useState(false); const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -54,7 +55,7 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
       <header><h1>Register your shop</h1><p>Create your DukaanSaathi account.</p></header>
 
         {error && (
-          <div role="alert" className="p-3 bg-[#FEE2E2] border border-[#FCA5A5] rounded-[8px] text-xs text-[#DC2626]">
+          <div className="p-3 bg-[#FEE2E2] border border-[#FCA5A5] rounded-[8px] text-xs text-[#DC2626]">
             {error}
           </div>
         )}
@@ -96,14 +97,15 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
 
           <Input
             label="Password *"
-            type={visible?"text":"password"} autoComplete="new-password" minLength={6}
+            type={visible?"text":"password"} autoComplete="new-password"
             placeholder="Minimum 6 characters"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
 
-<label><input type="checkbox" checked={visible} onChange={e=>show(e.target.checked)}/> Show password</label><div className="flex flex-col gap-2 pt-1">
+          <button type="button" aria-pressed={visible} onClick={()=>setVisible(!visible)}>{visible?"Hide password":"Show password"}</button>
+          <div className="flex flex-col gap-2 pt-1">
             <Button type="submit" size="md" variant="primary" loading={loading} className="w-full">
               Create Store &amp; Start
             </Button>

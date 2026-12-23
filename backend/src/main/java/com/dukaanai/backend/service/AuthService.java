@@ -42,7 +42,7 @@ public class AuthService {
         user = userRepository.save(user);
 
         Shop shop = Shop.builder()
-                .owner(user)
+                .ownerId(user.getId())
                 .name(req.getShopName().trim())
                 .address(req.getShopAddress())
                 .phone(req.getPhone())

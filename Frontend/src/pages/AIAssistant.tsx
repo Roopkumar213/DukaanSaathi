@@ -1,7 +1,8 @@
-import {SUPPORTED_LANGUAGES} from '../i18n/i18n'
+import { ShopMark } from "../components/ShopMark";
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../store';
+import {Scene3D} from '../components/Aurora';
 import { useVoiceSession, VoiceState } from '../hooks/useVoiceSession';
 
 interface SuggestedPrompt {
@@ -45,11 +46,12 @@ const LANGUAGE_PROMPTS: Record<string, SuggestedPrompt[]> = {
 
 export default function AIAssistant() {
   const { t, i18n } = useTranslation();
-  const { navigate,refreshData } = useApp();
+  const { navigate, refreshData } = useApp();
   const currentLang = i18n.language ? i18n.language.substring(0, 2) : 'en';
 
   const {
-    analyser,disconnect,state,
+    state,
+    energy,playbackLevel,
     transcript,
     spokenReply,
     pendingSale,
@@ -65,31 +67,17 @@ export default function AIAssistant() {
     interruptSpeaking,
   } = useVoiceSession();
 
+  const [immersive,setImmersive]=useState(false);
   const [textInput, setTextInput] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState(currentLang);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const wave=useRef<HTMLCanvasElement>(null)
-  useEffect(()=>{if(saleSuccessMessage)void refreshData()},[saleSuccessMessage,refreshData])
-  useEffect(()=>{
-    const el=wave.current,ctx=el?.getContext('2d')
-    if(!ctx||!el)return
-    ctx.clearRect(0,0,240,36)
-    if(!['LISTENING','SPEAKING'].includes(state)||matchMedia('(prefers-reduced-motion: reduce)').matches)return
-    let frame=0
-    const data=new Uint8Array(64)
-    function draw(){
-      if(!ctx||!analyser.current)return
-      analyser.current.getByteFrequencyData(data)
-      ctx.clearRect(0,0,240,36)
-      ctx.fillStyle='#07966b'
-      for(let i=0;i<40;i++){const h=data[i]/8;ctx.fillRect(i*6,18-h/2,4,h)}
-      frame=requestAnimationFrame(draw)
+  useEffect(() => {
+    if (saleSuccessMessage) {
+      refreshData();
     }
-    const observer=new IntersectionObserver(([entry])=>{cancelAnimationFrame(frame);if(entry.isIntersecting)draw()})
-    observer.observe(el)
-    return ()=>{observer.disconnect();cancelAnimationFrame(frame)}
-  },[state,analyser])
+  }, [saleSuccessMessage, refreshData]);
+
   const prompts = LANGUAGE_PROMPTS[selectedLanguage] || LANGUAGE_PROMPTS.en;
 
   const handleMicClick = () => {
@@ -100,7 +88,7 @@ export default function AIAssistant() {
     if (state === 'LISTENING') {
       stopListening();
     } else {
-      startListening(selectedLanguage);
+      startListening();
     }
   };
 
@@ -116,21 +104,15 @@ export default function AIAssistant() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#F8FAFC]">
+    <div className={"flex flex-col h-full bg-[#F8FAFC] "+(immersive?"immersive-assistant":"")}>
       {/* Top Bar / Header */}
       <div className="border-b border-[#E2E8F0] bg-white px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-[#0F172A] flex items-center justify-center text-white">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-              <line x1="12" y1="19" x2="12" y2="22" />
-            </svg>
-          </div>
+          <ShopMark />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold text-[#0F172A]">DukaanSaathi</h1>
-              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#E7FAF4] text-[#00786C] border border-[#ACE4D6]">
+              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]">
                 Voice Operating Assistant
               </span>
             </div>
@@ -138,6 +120,7 @@ export default function AIAssistant() {
           </div>
         </div>
 
+        <button className="voice-expand" aria-pressed={immersive} onClick={()=>setImmersive(!immersive)}>{immersive?"Exit full screen":"Full screen"}</button>
         {/* State Indicator Badge */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-[#F1F5F9] text-xs">
@@ -168,8 +151,7 @@ export default function AIAssistant() {
             </span>
           </div>
 
-          {state!=='DISCONNECTED'&&<button onClick={disconnect} className="text-sm">End session</button>}
-          {state === 'DISCONNECTED' && (
+          {(state === 'DISCONNECTED'||state==='ERROR') && (
             <button
               onClick={connect}
               className="text-xs font-semibold px-3 py-1.5 rounded bg-[#0F172A] text-white hover:bg-[#1E293B]"
@@ -185,7 +167,13 @@ export default function AIAssistant() {
         {/* Language Selection Pills */}
         <div className="flex flex-wrap items-center gap-1.5 bg-white p-2 rounded-lg border border-[#E2E8F0]">
           <span className="text-xs font-medium text-[#64748B] px-2">Spoken Language:</span>
-          {SUPPORTED_LANGUAGES.map((lang) => (
+          {[
+            { code: 'te', label: 'తెలుగు' },
+            { code: 'hi', label: 'हिन्दी' },
+            { code: 'en', label: 'English' },
+            { code: 'ta', label: 'தமிழ்' },
+            { code: 'kn', label: 'ಕನ್ನಡ' },
+          ].map((lang) => (
             <button
               key={lang.code}
               onClick={() => setSelectedLanguage(lang.code)}
@@ -195,7 +183,7 @@ export default function AIAssistant() {
                   : 'bg-transparent text-[#475569] hover:bg-[#F1F5F9]'
               }`}
             >
-              {lang.nativeLabel}
+              {lang.label}
             </button>
           ))}
         </div>
@@ -213,8 +201,19 @@ export default function AIAssistant() {
             </span>
           </p>
 
-          <div className="voice-core" data-success={Boolean(saleSuccessMessage)} data-state={pendingSale?'CONFIRMATION_REQUIRED':errorMessage?'ERROR':state}>
-            <button className="orb" disabled={!!pendingSale||state==='PROCESSING'||state==='CONNECTING'} onClick={handleMicClick} aria-label={state==='LISTENING'?'Stop listening':state==='SPEAKING'?'Interrupt playback':'Start speaking'}>
+          <Scene3D orb state={state==="READY"&&saleSuccessMessage?"SUCCESS":state} energy={energy} playbackLevel={playbackLevel}/>
+          <div className="relative flex items-center justify-center mb-4">
+            <button
+              onClick={handleMicClick}
+              aria-label={state === 'LISTENING' ? 'Stop listening' : 'Start speaking'}
+              className={`w-20 h-20 rounded-full flex items-center justify-center transition-all ${
+                state === 'LISTENING'
+                  ? 'bg-[#EF4444] text-white shadow-lg ring-4 ring-red-100 scale-105'
+                  : state === 'SPEAKING'
+                  ? 'bg-[#3B82F6] text-white ring-4 ring-blue-100'
+                  : 'bg-[#0F172A] text-white hover:bg-[#1E293B] shadow-sm'
+              }`}
+            >
               {state === 'LISTENING' ? (
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <rect x="6" y="6" width="12" height="12" rx="2" fill="white" />
@@ -232,7 +231,7 @@ export default function AIAssistant() {
                 </svg>
               )}
             </button>
-          </div><canvas ref={wave} width="240" height="36" aria-hidden/>
+          </div>
 
           <p className="text-xs font-semibold text-[#334155]">
             {state === 'LISTENING' && 'Tap to stop & process'}
@@ -301,7 +300,7 @@ export default function AIAssistant() {
                 <tbody className="divide-y divide-[#E2E8F0]">
                   {pendingSale.items.map((item, idx) => (
                     <tr key={idx} className="hover:bg-[#F8FAFC]">
-                      <td className="px-3 py-2 font-medium text-[#0F172A]">{item.productName}<br/>Stock · {item.availableStock??"Unavailable"} {item.unit}</td>
+                      <td className="px-3 py-2 font-medium text-[#0F172A]">{item.productName}</td>
                       <td className="px-3 py-2 text-right">{item.quantity} {item.unit}</td>
                       <td className="px-3 py-2 text-right font-mono">₹{item.unitPrice.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right font-bold font-mono">₹{item.subtotal.toFixed(2)}</td>
@@ -337,7 +336,7 @@ export default function AIAssistant() {
                 Edit in Sales
               </button>
               <button
-                disabled={state==="PROCESSING"} onClick={() => confirmSale(pendingSale.draftId)}
+                onClick={() => confirmSale(pendingSale.draftId)}
                 className="text-xs font-bold px-5 py-2 rounded-lg bg-[#0F172A] text-white hover:bg-[#1E293B] shadow"
               >
                 Confirm Sale (Avunu / Yes)

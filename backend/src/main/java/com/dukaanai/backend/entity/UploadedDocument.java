@@ -1,11 +1,13 @@
 package com.dukaanai.backend.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "uploaded_documents")
+@Document("uploaded_documents")
+@CompoundIndex(def = "{'shopId': 1, 'createdAt': -1}")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -13,17 +15,12 @@ import java.time.LocalDateTime;
 @Builder
 public class UploadedDocument {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "shop_id", nullable = false)
-    private Shop shop;
+    private String shopId;
 
-    @Column(nullable = false)
     private String fileName;
 
-    @Column(nullable = false)
     private String filePath;
 
     private String contentType;

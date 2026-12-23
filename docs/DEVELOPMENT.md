@@ -15,7 +15,7 @@ In `Frontend`: `npm ci`, then `npm run dev`.
 Open http://localhost:5173; health is http://localhost:8080/api/health.
 PowerShell users can use `npm.cmd` if script execution policy blocks npm.ps1.
 
-Default backend: persistent H2 in `backend/data`, port 8080, mock AI and manual
+Default backend: MongoDB (run `docker compose up -d --wait mongo` from the repository root first), port 8080, mock AI and manual
 payments. Health reports the selected AI provider. Mock is not live Gemini.
 Backend settings come from process environment variables: copying the root
 `.env.example` does NOT load it into Spring Boot. Never commit real secrets.
@@ -28,10 +28,10 @@ REST URL. Voice uses the REST origin by default. Set VITE_VOICE_WS_URL for a dif
 From Frontend: `npm ci` then `npm run build`.
 From backend: `mvn --batch-mode --no-transfer-progress verify`.
 
-Tests use `src/test/resources/application.yml`: in-memory H2, create/drop schema,
+Tests use `src/test/resources/application.yml`: a dedicated MongoDB test database,
 mock AI and test payment settings. Existing transactional tests create isolated
 fixtures. Never inject cloud datasource credentials into these jobs. These
-tests do not verify MySQL, browser audio or live provider interoperability.
+tests do not verify production MongoDB, browser audio or live provider interoperability.
 
 Manual smoke test with a disposable shop: register, add a product, create a
 partial-payment sale, verify stock/debt, record repayment, reload and compare.
@@ -59,10 +59,9 @@ of production readiness.
 
 ## Production profile
 
-Set SPRING_PROFILES_ACTIVE=prod alone and provide SPRING_DATASOURCE_URL
-(MySQL JDBC URL), SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD,
+Set SPRING_PROFILES_ACTIVE=prod alone and provide SPRING_DATA_MONGODB_URI (replica set or Atlas),
 JWT_SECRET (a random secret of at least 32 UTF-8 bytes) and UPI_WEBHOOK_SECRET.
-Provision the schema first. Production validates the schema at startup.
+Use a separate database for tests.
 JWT_EXPIRATION_MS defaults to 86400000. Explicitly select AI_PROVIDER (mock or
 gemini) and UPI_VERIFICATION_PROVIDER (manual, unavailable or upi). Gemini
 requires AI_API_KEY. The health endpoint reports the configured providers.

@@ -1,217 +1,251 @@
-import Turntable from '../components/Turntable';
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  CirclePlay,
   AudioLines,
-  ReceiptText,
-  Package,
+  ScanLine,
+  Boxes,
   BookOpen,
   Wallet,
-} from 'lucide-react';
-import { Brand, Theme } from '../components/Brand';
-import { SUPPORTED_LANGUAGES } from '../i18n/i18n';
-const modules = [
-  [
-    'Billing',
-    'basket',
-    'Build a bill from your shelves',
-    'Pick products, check quantities and review the total before saving.',
-    'Add rice to my bill',
-    ReceiptText,
-  ],
-  [
-    'Inventory',
-    'stock',
-    'Know what needs restocking',
-    'Review low stock or scan a supplier list and correct each line before import.',
-    'How much rice is left?',
-    Package,
-  ],
-  [
-    'Khata',
-    'ledger',
-    'Keep credit clear',
-    'See who owes you money and record repayments against each customer.',
-    'Who owes me money?',
-    BookOpen,
-  ],
-  [
-    'Payments',
-    'terminal',
-    'Follow your collections',
-    'Review cash and UPI entries. A manual entry alone does not verify a transfer.',
-    'How much did I sell today?',
-    Wallet,
-  ],
-] as const;
-export default function Landing() {
-  const scene = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => {
-      scene.current?.classList.toggle('paused', !entry.isIntersecting);
-    });
-    if (scene.current) observer.observe(scene.current);
-    return () => observer.disconnect();
-  }, []);
-  const [tab, set] = useState(0);
+  Rotate3D,
+  Play,
+} from "lucide-react";
+import { LanguageMap } from "../components/LanguageMap";
+import { Brand, Scene3D, ThemeSwitcher } from "../components/Aurora";
 
-  const [, model, title, description, example] = modules[tab];
+const workflows = [
+  {
+    title: "Smart billing",
+    icon: ScanLine,
+    body: "Say what you sold. Review each item and its price before recording the sale.",
+    action: "Review a bill",
+    lines: ["Items and quantities", "Shop prices", "Confirm sale"],
+  },
+  {
+    title: "Intelligent inventory",
+    icon: Boxes,
+    body: "Keep shelf quantities, incoming stock and low-stock alerts together.",
+    action: "Explore stock",
+    lines: ["Product catalogue", "Stock on hand", "Reorder level"],
+  },
+  {
+    title: "Digital khata",
+    icon: BookOpen,
+    body: "Open a customer ledger to follow credit sales and repayments.",
+    action: "Open ledger",
+    lines: ["Customer account", "Credit entries", "Balance due"],
+  },
+  {
+    title: "Instant payments",
+    icon: Wallet,
+    body: "Follow cash and UPI collections, with verification status visible at a glance.",
+    action: "See payment journey",
+    lines: [
+      "Choose payment method",
+      "Review payment details",
+      "Check verification status",
+    ],
+  },
+];
+const languages = [
+  "English",
+  "हिन्दी",
+  "తెలుగు",
+  "தமிழ்",
+  "ಕನ್ನಡ",
+  "മലയാളം",
+  "मराठी",
+  "ગુજરાતી",
+  "বাংলা",
+  "ਪੰਜਾਬੀ",
+  "ଓଡ଼ିଆ",
+];
+export default function Landing() {
+  const [feature, setFeature] = useState(0),
+    [language, setLanguage] = useState(0),
+    [sample, setSample] = useState(false);
+
+  const current = workflows[feature];
   return (
-    <div className="site">
-      <header>
-        <Brand />
+    <main className="landing">
+      <header className="land-nav">
+        <a href="#top">
+          <Brand />
+        </a>
         <nav>
-          <a href="#tour">Product tour</a>
-          <a href="#steps">How it works</a>
-          <a href="#faq">FAQ</a>
+          {[
+            ["Features", "features"],
+            ["How it works", "workflow"],
+            ["AI Assistant", "assistant"],
+            ["Languages", "languages"],
+          ].map(([text, id]) => (
+            <a key={id} href={"#" + id}>
+              {text}
+            </a>
+          ))}
         </nav>
         <div>
-          <Theme />
-          <Link to="/login">Sign in</Link>
-          <Link className="cta" to="/register">
-            Get started <ArrowRight />
+          <ThemeSwitcher />
+          <Link to="/login">Sign In</Link>
+          <Link className="small-cta" to="/register">
+            Get Started
           </Link>
         </div>
       </header>
-      <main>
-        <section className="hero">
-          <div>
-            <a className="pill" href="#languages">
-              <AudioLines /> Voice AI in {SUPPORTED_LANGUAGES.length} languages
+      <section id="top" className="land-hero">
+        <div className="hero-copy">
+          <div className="hero-kicker">
+            <AudioLines size={18} /> Voice-first retail assistant
+          </div>
+          <h1>
+            Your Shop.
+            <br />
+            Your Voice.
+            <br />
+            <em>Your AI Saathi.</em>
+          </h1>
+          <p>
+            Manage billing, inventory, payments and khata with the power of your
+            voice. Built for India's local retailers.
+          </p>
+          <div className="cta-row">
+            <Link className="main-cta" to="/register">
+              Get Started Free <ArrowRight size={18} />
+            </Link>
+            <a className="demo-link" href="#assistant">
+              <Play size={15} /> Explore AI Demo
             </a>
-            <h1>
-              Your Shop.
-              <br />
-              <em>Your Voice.</em>
-              <br />
-              Your Business.
-            </h1>
-            <p>
-              Manage billing, inventory, Khata and payments effortlessly with your multilingual AI
-              business assistant.
+          </div>
+        </div>
+        <div className="hero-art">
+          <div className="orbit-grid" />
+          <Scene3D />
+          <div className="scene-caption">
+            <Rotate3D size={16} /> Interactive storefront
+          </div>
+        </div>
+      </section>
+      <section id="assistant" className="orb-story">
+        <Scene3D orb state={sample ? "PROCESSING" : "IDLE"} />
+        <div>
+          <small>Illustrative voice demo</small>
+          <h2>Meet your AI Saathi.</h2>
+          <p>Try a shop question to preview the conversation.</p>
+          <button className="demo-link" onClick={() => setSample(!sample)}>
+            <AudioLines size={17} /> How much rice is left?
+          </button>
+          {sample && (
+            <p role="status">
+              In your shop, Saathi looks up rice in your inventory and reads the
+              current quantity.
             </p>
-            <div className="actions">
-              <Link className="cta" to="/register">
-                Get started <ArrowRight />
-              </Link>
-              <a href="#tour" className="outline">
-                <CirclePlay /> Explore demo
+          )}
+        </div>
+      </section>
+      <section id="features" className="story">
+        <h2>Inside your shop.</h2>
+        <div className="feature-grid">
+          {workflows.map(({ title, icon: Icon, body, action }, i) => (
+            <article key={title}>
+              <Icon />
+              <h3>{title}</h3>
+              <p>{body}</p>
+              <a href="#workflow" onClick={() => setFeature(i)}>
+                {action} <ArrowRight size={15} />
               </a>
-            </div>
-          </div>
-          <div
-            ref={scene}
-            className="diorama"
-            onPointerMove={(e) => {
-              if (e.pointerType === 'mouse')
-                e.currentTarget.style.setProperty(
-                  '--tilt',
-                  ((e.nativeEvent.clientX - e.currentTarget.getBoundingClientRect().left) /
-                    e.currentTarget.clientWidth -
-                    0.5) *
-                    8 +
-                    'deg',
-                );
-            }}
-            onPointerLeave={(e) => e.currentTarget.style.removeProperty('--tilt')}
+            </article>
+          ))}
+        </div>
+      </section>
+      <section id="workflow" className="workflow story">
+        <div>
+          <small>Illustrative walkthrough</small>
+          <h2>How it works.</h2>
+          <select
+            aria-label="Workflow"
+            value={feature}
+            onChange={(e) => setFeature(+e.target.value)}
           >
-            <Turntable />
-            <a className="token" href="#tour" onClick={() => set(0)}>
-              <img src="/terminal.webp" alt="" />
-              Billing
-            </a>
-            <a className="token" href="#tour" onClick={() => set(1)}>
-              <img src="/stock.webp" alt="" />
-              Inventory
-            </a>
-            <a className="sonic" href="#tour" aria-label="Voice examples">
-              <i className="orb" />
-              <AudioLines />
-            </a>
-          </div>
-        </section>
-        <section id="tour">
-          <h2>One assistant for your whole shop.</h2>
-          <div className="choices">
-            {modules.map(([label, , , , , Icon], i) => (
-              <button key={label} aria-pressed={i === tab} onClick={() => set(i)}>
-                <Icon />
-                {label}
+            {workflows.map((w, i) => (
+              <option key={w.title} value={i}>
+                {w.title}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="workflow-view">
+          <Scene3D workflow={feature} />
+          <ol key={feature}>
+            {current.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ol>
+        </div>
+      </section>
+      <section id="languages" className="story language-story">
+        <LanguageMap
+          active={language}
+          names={languages}
+          onChange={setLanguage}
+        />
+        <div>
+          <h2>Your shop's language.</h2>
+          <div className="language-grid">
+            {languages.map((lang, i) => (
+              <button
+                key={lang}
+                aria-pressed={language === i}
+                onClick={() => setLanguage(i)}
+              >
+                {lang}
               </button>
             ))}
           </div>
-          <article key={tab} aria-live="polite">
-            <img loading="lazy" width="330" height="330" src={'/' + model + '.webp'} alt="" />
-            <div>
-              <h3>{title}</h3>
-              <p>{description}</p>
-              <small>Example voice request</small>
-              <blockquote>
-                <AudioLines /> “{example}”
-              </blockquote>
-              <Link to="/login">Try in your shop →</Link>
-            </div>
-          </article>
-        </section>
-        <section id="steps">
-          <h2>From voice to bill</h2>
-          <div>
-            {[
-              'Register your shop and choose your language.',
-              'Add products or scan a stock list.',
-              'Speak a sale, check the details and confirm.',
-            ].map((s, i) => (
-              <div key={s}>
-                <b>0{i + 1}</b>
-                <p>{s}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section id="languages">
-          <h2>Speak your language</h2>
-          {SUPPORTED_LANGUAGES.map((l) => (
-            <span lang={l.code} key={l.code}>
-              {l.nativeLabel}
-            </span>
-          ))}
-        </section>
-        <section id="faq">
-          <h2>Common questions</h2>
-          {[
-            [
-              'Can I use it without a microphone?',
-              'Yes. Use manual billing, product search and text commands.',
-            ],
-            [
-              'Does scanning change stock immediately?',
-              'No. Check the extracted products, quantities and prices before importing.',
-            ],
-            [
-              'Do I need to use English?',
-              'Choose a supported interface language in Settings. Voice availability depends on your configured provider.',
-            ],
-          ].map(([q, a]) => (
-            <details key={q}>
-              <summary>{q}</summary>
-              <p>{a}</p>
-            </details>
-          ))}
-        </section>
-        <section className="final">
-          <h2>Ready to open your shop?</h2>
-          <Link className="cta" to="/register">
-            Get started <ArrowRight />
+          <p aria-live="polite">
+            {
+              [
+                "English",
+                "Hindi",
+                "Telugu",
+                "Tamil",
+                "Kannada",
+                "Malayalam",
+                "Marathi",
+                "Gujarati",
+                "Bengali",
+                "Punjabi",
+                "Odia",
+              ][language]
+            }{" "}
+            interface available in the shop workspace.
+          </p>
+        </div>
+      </section>
+      <section className="story preview-section">
+        <div>
+          <small>Product preview</small>
+          <h2>Step inside DukaanSaathi.</h2>
+          <p>
+            A new shop opens with an empty ledger. See where your sales, stock alerts and collections appear.
+          </p>
+          <Link className="demo-link" to="/login">
+            Open sign in <ArrowRight size={16} />
           </Link>
-        </section>
-      </main>
-      <footer>
+        </div>
+        <div className="device-preview">
+          <a href="/shop-preview.webp" target="_blank" rel="noreferrer" aria-label="Enlarge the illustrative shop dashboard"><img loading="lazy" src="/shop-preview.webp" alt="Actual dashboard of an empty demonstration shop" width="1360" height="830"/></a>
+        </div>
+      </section>
+      <footer className="closing">
+        <div className="closing-shop">
+          <Scene3D />
+        </div>
         <Brand />
-        <Link to="/terms-of-service">Terms of Service</Link>
-        <Link to="/privacy-policy">Privacy Policy</Link>
+        <h2>Open your storefront.</h2>
+        <Link className="main-cta" to="/register">
+          Get Started Free <ArrowRight size={18} />
+        </Link>
       </footer>
-    </div>
+    </main>
   );
 }

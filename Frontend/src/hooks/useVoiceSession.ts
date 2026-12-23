@@ -1,6 +1,6 @@
+import { API_BASE_URL } from '../api/client';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { API_BASE_URL } from '../api/client';
 import { aiApi } from '../api/aiApi';
 
 export type VoiceState =
@@ -36,7 +36,8 @@ export interface PendingSaleDraftData {
 }
 
 export interface VoiceSessionHook {
-  analyser: React.RefObject<AnalyserNode | null>;
+  energy: {current:number};
+  playbackLevel:()=>number;
   state: VoiceState;
   transcript: string;
   spokenReply: string;
@@ -47,7 +48,7 @@ export interface VoiceSessionHook {
   shopVocabulary: string[];
   connect: () => void;
   disconnect: () => void;
-  startListening: (language?: string) => Promise<void>;
+  startListening: () => Promise<void>;
   stopListening: () => void;
   sendTextCommand: (text: string, language?: string) => Promise<void>;
   confirmSale: (draftId: string) => void;
@@ -56,8 +57,6 @@ export interface VoiceSessionHook {
 }
 
 export function useVoiceSession(): VoiceSessionHook {
-  const analyser = useRef<AnalyserNode | null>(null);
-  const recognitionRef = useRef<{ stop: () => void; abort: () => void } | null>(null);
   const { token } = useAuth();
   const [state, setState] = useState<VoiceState>('DISCONNECTED');
   const [transcript, setTranscript] = useState<string>('');
@@ -75,6 +74,15 @@ export function useVoiceSession(): VoiceSessionHook {
   isMutedRef.current = isMuted;
 
   const wsRef = useRef<WebSocket | null>(null);
+  const energy = useRef(0);
+  const analyser=useRef<AnalyserNode|null>(null);
+  const samples=useRef(new Uint8Array(256));
+  const playbackLevel=useCallback(()=>{
+    if(!analyser.current)return 0;
+    analyser.current.getByteTimeDomainData(samples.current);
+    const power=samples.current.reduce((sum,v)=>sum+((v-128)/128)**2,0);
+    return Math.sqrt(power/samples.current.length)
+  },[]);
   const audioContextRef = useRef<AudioContext | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
@@ -97,9 +105,6 @@ export function useVoiceSession(): VoiceSessionHook {
   }, []);
 
   const disconnect = useCallback(() => {
-    recognitionRef.current?.abort();
-    recognitionRef.current = null;
-    analyser.current = null;
     if (processorRef.current) {
       processorRef.current.disconnect();
       processorRef.current = null;
@@ -115,6 +120,7 @@ export function useVoiceSession(): VoiceSessionHook {
         source?.disconnect();
       } catch (_) {}
     }
+    analyser.current?.disconnect();analyser.current=null;
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
       audioContextRef.current.close().catch(() => {});
       audioContextRef.current = null;
@@ -145,25 +151,22 @@ export function useVoiceSession(): VoiceSessionHook {
       }
 
       if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
-        audioContextRef.current = new (
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-        )({
+        audioContextRef.current = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)({
           sampleRate: 24000,
         });
       }
 
       const ctx = audioContextRef.current;
       const buffer = ctx.createBuffer(1, float32Array.length, 24000);
+
       buffer.copyToChannel(float32Array, 0);
 
       const source = ctx.createBufferSource();
       source.buffer = buffer;
-      const meter = ctx.createAnalyser();
-      meter.fftSize = 128;
-      analyser.current = meter;
-      source.connect(meter).connect(ctx.destination);
-      setState('SPEAKING');
+      if(!analyser.current||analyser.current.context!==ctx){
+        analyser.current?.disconnect();analyser.current=ctx.createAnalyser();analyser.current.fftSize=256;analyser.current.connect(ctx.destination);
+      }
+      source.connect(analyser.current);
       source.onended = () => {
         audioQueueRef.current = audioQueueRef.current.filter((s) => s !== source);
         setState((curr) => (curr === 'SPEAKING' && audioQueueRef.current.length === 0 ? 'READY' : curr));
@@ -231,7 +234,7 @@ export function useVoiceSession(): VoiceSessionHook {
 
             case 'state':
               if (msg.state) {
-                if (!['LISTENING', 'SPEAKING'].includes(msg.state)) setState(msg.state as VoiceState);
+                setState(msg.state as VoiceState);
               }
               break;
 
@@ -254,7 +257,7 @@ export function useVoiceSession(): VoiceSessionHook {
             case 'reply':
               if (msg.spokenReply) {
                 setSpokenReply(msg.spokenReply);
-                if (!audioQueueRef.current.length) setState('READY');
+                setState('SPEAKING');
               }
               break;
 
@@ -303,124 +306,108 @@ export function useVoiceSession(): VoiceSessionHook {
     }
   }, [playBase64Audio]);
 
-  const startListening = useCallback(
-    async (language = 'en') => {
-      interruptSpeaking();
-      setErrorMessage(null);
-      setSaleSuccessMessage(null);
+  const startListening = useCallback(async () => {
+    interruptSpeaking();
+    setErrorMessage(null);
+    setSaleSuccessMessage(null);
 
-      // If browser Web Speech API is supported, use it for immediate accurate speech recognition
-      const windowWithSpeech = window as unknown as {
-        SpeechRecognition?: new () => any;
-        webkitSpeechRecognition?: new () => any;
-      };
-      const SpeechClass = windowWithSpeech.SpeechRecognition || windowWithSpeech.webkitSpeechRecognition;
+    // If browser Web Speech API is supported, use it for immediate accurate speech recognition
+    const windowWithSpeech = window as unknown as {
+      SpeechRecognition?: new () => any;
+      webkitSpeechRecognition?: new () => any;
+    };
+    const SpeechClass = windowWithSpeech.SpeechRecognition || windowWithSpeech.webkitSpeechRecognition;
 
-      if (SpeechClass) {
-        try {
-          const recognition = new SpeechClass();
-          recognition.continuous = false;
-          recognition.interimResults = false;
-          recognition.lang = language + '-IN';
-
-          recognition.onstart = () => {
-            setState('LISTENING');
-          };
-
-          recognition.onresult = (event: any) => {
-            const spokenText = event.results?.[0]?.[0]?.transcript;
-            if (spokenText) {
-              setTranscript(spokenText);
-              sendTextCommand(spokenText, language);
-            }
-          };
-
-          recognition.onerror = () => {
-            setErrorMessage('Speech unavailable. Check microphone access or type a request.');
-            setState('ERROR');
-          };
-
-          recognition.onend = () => {
-            recognitionRef.current = null;
-            setState((curr) => (curr === 'LISTENING' ? 'READY' : curr));
-          };
-
-          analyser.current = null;
-          recognitionRef.current = recognition;
-          recognition.start();
-          return;
-        } catch (e) {
-          console.warn('SpeechRecognition failed, falling back to audio stream', e);
-        }
-      }
-
+    if (SpeechClass) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            channelCount: 1,
-            sampleRate: 16000,
-            echoCancellation: true,
-            noiseSuppression: true,
-          },
-        });
-        mediaStreamRef.current = stream;
+        const recognition = new SpeechClass();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-IN';
 
-        const audioContext = new (
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-        )({
-          sampleRate: 16000,
-        });
-        audioContextRef.current = audioContext;
-
-        const source = audioContext.createMediaStreamSource(stream);
-        const processor = audioContext.createScriptProcessor(4096, 1, 1);
-        processorRef.current = processor;
-
-        processor.onaudioprocess = (e) => {
-          if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
-          const inputData = e.inputBuffer.getChannelData(0);
-          const pcm16 = new Int16Array(inputData.length);
-          for (let i = 0; i < inputData.length; i++) {
-            const s = Math.max(-1, Math.min(1, inputData[i]));
-            pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-          }
-
-          const uint8 = new Uint8Array(pcm16.buffer);
-          let binary = '';
-          for (let i = 0; i < uint8.length; i++) {
-            binary += String.fromCharCode(uint8[i]);
-          }
-          const base64Audio = btoa(binary);
-
-          wsRef.current.send(
-            JSON.stringify({
-              type: 'audio',
-              data: base64Audio,
-            }),
-          );
+        recognition.onstart = () => {
+          setState('LISTENING');
         };
 
-        const meter = audioContext.createAnalyser();
-        meter.fftSize = 128;
-        analyser.current = meter;
-        source.connect(meter).connect(processor);
-        processor.connect(audioContext.destination);
-        setState('LISTENING');
-      } catch (err) {
-        console.error('Microphone access denied:', err);
-        setErrorMessage('Microphone access required to speak with DukaanSaathi.');
-        setState('READY');
+        recognition.onresult = (event: any) => {
+          const spokenText = event.results?.[0]?.[0]?.transcript;
+          if (spokenText) {
+            setTranscript(spokenText);
+            sendTextCommand(spokenText);
+          }
+        };
+
+        recognition.onerror = () => {
+          setState('READY');
+        };
+
+        recognition.onend = () => {
+          setState((curr) => (curr === 'LISTENING' ? 'PROCESSING' : curr));
+        };
+
+        recognition.start();
+        return;
+      } catch (e) {
+        console.warn('SpeechRecognition failed, falling back to audio stream', e);
       }
-    },
-    [interruptSpeaking],
-  );
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          sampleRate: 16000,
+          echoCancellation: true,
+          noiseSuppression: true,
+        },
+      });
+      mediaStreamRef.current = stream;
+
+      const audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)({
+        sampleRate: 16000,
+      });
+      audioContextRef.current = audioContext;
+
+      const source = audioContext.createMediaStreamSource(stream);
+      const processor = audioContext.createScriptProcessor(4096, 1, 1);
+      processorRef.current = processor;
+
+      processor.onaudioprocess = (e) => {
+        if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+        const inputData = e.inputBuffer.getChannelData(0);
+        energy.current = Math.sqrt(inputData.reduce((sum,v)=>sum+v*v,0)/Math.max(1,inputData.length));
+        const pcm16 = new Int16Array(inputData.length);
+        for (let i = 0; i < inputData.length; i++) {
+          const s = Math.max(-1, Math.min(1, inputData[i]));
+          pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+        }
+
+        const uint8 = new Uint8Array(pcm16.buffer);
+        let binary = '';
+        for (let i = 0; i < uint8.length; i++) {
+          binary += String.fromCharCode(uint8[i]);
+        }
+        const base64Audio = btoa(binary);
+
+        wsRef.current.send(
+          JSON.stringify({
+            type: 'audio',
+            data: base64Audio,
+          })
+        );
+      };
+
+      source.connect(processor);
+      processor.connect(audioContext.destination);
+      setState('LISTENING');
+    } catch (err) {
+      console.error('Microphone access denied:', err);
+      setErrorMessage('Microphone access required to speak with DukaanSaathi.');
+      setState('READY');
+    }
+  }, [interruptSpeaking]);
 
   const stopListening = useCallback(() => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-      return;
-    }
     if (processorRef.current) {
       processorRef.current.disconnect();
       processorRef.current = null;
@@ -448,7 +435,7 @@ export function useVoiceSession(): VoiceSessionHook {
             type: 'text_query',
             text,
             language,
-          }),
+          })
         );
         return;
       }
@@ -457,10 +444,10 @@ export function useVoiceSession(): VoiceSessionHook {
       try {
         const res = await aiApi.query(text, language);
         if (res.queryType === 'CREATE_SALE' && res.data) {
-          setErrorMessage(
-            'A live session is required to verify the stock and prices. Reconnect or use manual billing. No sale saved.',
-          );
-          setState('DISCONNECTED');
+          setPendingSale(null);
+          setSaleSuccessMessage(null);
+          setErrorMessage('A live connection is required to review this sale. Reconnect and repeat the command, or use manual billing.');
+          setState('ERROR');
         } else {
           setSpokenReply(res.reply);
           setState('READY');
@@ -471,24 +458,27 @@ export function useVoiceSession(): VoiceSessionHook {
         setState('READY');
       }
     },
-    [interruptSpeaking],
+    [interruptSpeaking]
   );
 
-  const confirmSale = useCallback((draftId: string) => {
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      setState('PROCESSING');
-      wsRef.current.send(
-        JSON.stringify({
-          type: 'confirm_sale',
-          draftId,
-        }),
-      );
-      return;
-    }
+  const confirmSale = useCallback(
+    (draftId: string) => {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.send(
+          JSON.stringify({
+            type: 'confirm_sale',
+            draftId,
+          })
+        );
+        return;
+      }
 
-    setErrorMessage('Connection lost. Reconnect and check sales before retrying.');
-    setState('DISCONNECTED');
-  }, []);
+      setSaleSuccessMessage(null);
+      setErrorMessage('The connection closed before confirmation. Reconnect and review your sales before retrying.');
+      setState('ERROR');
+    },
+    []
+  );
 
   const cancelSale = useCallback((draftId: string) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -496,7 +486,7 @@ export function useVoiceSession(): VoiceSessionHook {
         JSON.stringify({
           type: 'cancel_sale',
           draftId,
-        }),
+        })
       );
     }
     setPendingSale(null);
@@ -514,7 +504,7 @@ export function useVoiceSession(): VoiceSessionHook {
   }, [token, connect, disconnect]);
 
   return {
-    analyser,
+    energy,playbackLevel,
     state,
     transcript,
     spokenReply,

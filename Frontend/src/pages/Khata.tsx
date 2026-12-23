@@ -1,5 +1,3 @@
-import {customersApi,type CustomerDetailDto} from '../api/customersApi'
-import {useEffect} from 'react'
 import { useState } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { Button, Card, SectionHeader, Badge, EmptyState, Input, Modal, ConfirmModal } from '../components/ui';
@@ -9,7 +7,7 @@ export default function Khata() {
   const { customers, navigate } = useApp();
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
-  const {action}=useApp(); const [showAdd, setShowAdd] = useState(action==='customer');
+  const [showAdd, setShowAdd] = useState(false);
   const [newName, setNewName] = useState('');
   const { addCustomer, showToast } = useApp();
 
@@ -19,8 +17,7 @@ export default function Khata() {
 
   async function handleAddCustomer() {
     if (!newName.trim()) return;
-    try{await addCustomer(newName.trim())}catch{return}
-
+    try {await addCustomer(newName.trim())} catch {return}
     setNewName('');
     setShowAdd(false);
   }
@@ -147,37 +144,23 @@ export default function Khata() {
 // ── Customer Detail ───────────────────────────────────────────────────────────
 export function CustomerDetail() {
   const { customers, selectedCustomerId, navigate, recordPayment, showToast } = useApp();
-  const customer = customers.find(c => c.id === selectedCustomerId);
+  const customer = customers.find(c => c.id === selectedCustomerId) ?? customers[0];
   const [showPayment, setShowPayment] = useState(false);
   const [payAmount, setPayAmount] = useState('');
   const [payMode, setPayMode] = useState<'cash' | 'upi' | 'card'>('cash');
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [detail,load]=useState<CustomerDetailDto>()
- const [failed,fail]=useState(false)
- useEffect(()=>{
- let active=true
- if(!customer)return
- load(undefined);fail(false)
- customersApi.getCustomerDetail(customer.id).then(d=>{if(active)load(d)}).catch(()=>{if(active)fail(true)})
- return ()=>{active=false}
- },[customer])
- if (!customer) return <p>Customer unavailable</p>;
+  if (!customer) return null;
 
   async function handleRecord() {
-    if (!customer || saving) return;
+    if(saving)return;
     setSaving(true);
     try {
-      await recordPayment(customer.id, parseFloat(payAmount), payMode);
-      setShowPayment(false);
-      setConfirming(false);
-      setPayAmount('');
-    } catch {
-      // The store reports the error. Keep the form open for correction or retry.
-    } finally {
-      setSaving(false);
-    }
+      await recordPayment(customer.id, Number(payAmount), payMode);
+      setShowPayment(false);setConfirming(false);setPayAmount('');
+    } catch { /* The store reports the API error. */ }
+    finally {setSaving(false)}
   }
 
   return (
@@ -214,18 +197,18 @@ export function CustomerDetail() {
             <h3 className="text-sm font-semibold text-[#0F172A]">Transaction history</h3>
           </div>
           <div className="divide-y divide-[#F1F5F9]">
-            {detail?.transactions.map(t => (
+            {[...customer.transactions].reverse().map(t => (
               <div key={t.id} className="flex items-center justify-between px-5 py-3">
                 <div>
-                  <p className="text-sm font-medium text-[#0F172A]">{t.type==='DEBIT'?'Repayment':'Credit'} · {t.note}</p>
-                  <p className="text-xs text-[#64748B]">{fmtDate(new Date(t.createdAt))}</p>
+                  <p className="text-sm font-medium text-[#0F172A]">{t.note}</p>
+                  <p className="text-xs text-[#64748B]">{fmtDate(t.date)}</p>
                 </div>
-                <span className={`text-sm font-semibold ${t.type === 'DEBIT' ? 'text-[#15803D]' : 'text-[#DC2626]'}`}>
-                  {t.type === 'DEBIT' ? '−' : '+'}{fmt(t.amount)}
+                <span className={`text-sm font-semibold ${t.type === 'debit' ? 'text-[#15803D]' : 'text-[#DC2626]'}`}>
+                  {t.type === 'debit' ? '−' : '+'}{fmt(t.amount)}
                 </span>
               </div>
             ))}
-            {failed?<p role="alert">History unavailable</p>:!detail?<progress aria-label="Loading history"/>:<p className="p-4">Credit limit · {fmt(detail.creditLimit)}</p>}{detail?.transactions.length === 0 && (
+            {customer.transactions.length === 0 && (
               <p className="px-5 py-6 text-sm text-[#64748B] text-center">No transactions yet</p>
             )}
           </div>
