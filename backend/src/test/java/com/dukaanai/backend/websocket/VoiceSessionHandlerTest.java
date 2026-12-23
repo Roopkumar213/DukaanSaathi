@@ -180,7 +180,8 @@ class VoiceSessionHandlerTest {
                         "name": "calculateSale",
                         "args": {
                           "customerName": "Ramesh",
-                          "items": [ { "productName": "Rice", "quantity": 2 } ]
+                          "paymentMode": "CASH", "claimedAmount": 340,
+                          "items": [ { "productName": "Rice", "quantity": 2, "unit": "kg" } ]
                         }
                       }
                     ]

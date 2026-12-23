@@ -14,135 +14,56 @@ import java.util.regex.Pattern;
 @Service("mockAIService")
 public class MockAIService implements AIService {
 
+    // Extract explicit fields only. Unknown values stay blank in the review form.
+    private static final Pattern CUSTOMER = Pattern.compile("(?iu)(?:^([\\p{L}\\p{M}]+)\\s+(?:ki|ko|bought)\\b|\\bto\\s+([\\p{L}\\p{M}]+))");
+    private static final Pattern ITEM = Pattern.compile(
+            "(?iu)(?<![\\d.\\-])(\\d+(?:\\.\\d+)?)\\s*(kg|kilo|litre|liter|l|pcs|pieces|packets?|g|ml)\\s+"
+            + "([\\p{L}\\p{M}]+(?:\\s+[\\p{L}\\p{M}]+)*?)(?=\\s*(?:$|[,₹\\d]|\\b(?:and|icha|ammanu|to|given|for|paid|cash|upi|credit|khata|total|rs)\\b))");
+    private static final Pattern PAID = Pattern.compile(
+            "(?iu)(?:\\b(?:paid|received)\\s*(?:₹|rs\\.?)?\\s*(\\d+(?:\\.\\d+)?)|(?<![\\d.\\-])(\\d+(?:\\.\\d+)?)\\s*(?:paid|received|de diya|mil gaye)\\b)");
+    private static final Pattern TOTAL = Pattern.compile(
+            "(?iu)(?:total\\s*(?:₹|rs\\.?)?\\s*|₹\\s*|\\brs\\.?\\s+)(\\d+(?:\\.\\d+)?)|(?<![\\d.\\-])(\\d+(?:\\.\\d+)?)\\s*(?:rupees|rs|rupaye)\\b");
+
+    private static String capture(Matcher matcher) {
+        return matcher.group(1) == null ? matcher.group(2) : matcher.group(1);
+    }
+
+    private static BigDecimal amount(Pattern pattern, String text) {
+        Matcher matcher = pattern.matcher(text);
+        if (!matcher.find()) return null;
+        String value = capture(matcher);
+        return matcher.find() ? null : new BigDecimal(value);
+    }
+
     @Override
     public NaturalSaleParseResponse parseNaturalSale(String text) {
-        String lower = text.toLowerCase();
-        String customerName = "Walk-in Customer";
-        BigDecimal totalAmount = BigDecimal.ZERO;
-        BigDecimal amountPaid = BigDecimal.ZERO;
-        String paymentMode = "CASH";
-
-        // Known customer names
-        String[] sampleCustomers = {"ramesh", "lakshmi", "suresh", "priya", "ganesh", "meena", "raju", "kavya", "mohan", "sunita", "anita", "vijay", "ravi"};
-        for (String c : sampleCustomers) {
-            if (lower.contains(c)) {
-                customerName = Character.toUpperCase(c.charAt(0)) + c.substring(1);
-                break;
-            }
-        }
-
-        // Extract numbers and currencies: e.g. "340 rupees", "rs 340", "₹340", "340"
-        Pattern pricePattern = Pattern.compile("(?:rs\\.?|₹)?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:rupees|rs|rupiah|rupaye)?");
-        Matcher priceMatcher = pricePattern.matcher(lower);
-        List<BigDecimal> foundNumbers = new ArrayList<>();
-        while (priceMatcher.find()) {
-            try {
-                String val = priceMatcher.group(1);
-                foundNumbers.add(new BigDecimal(val));
-            } catch (Exception ignored) {}
-        }
-
-        // Known items and quantities
+        Matcher customer = CUSTOMER.matcher(text.trim());
         List<ParsedSaleItem> items = new ArrayList<>();
-        String[] productKeywords = {"rice", "chawal", "sugar", "cheeni", "dal", "surf", "surf excel", "oil", "tel", "atta", "wheat", "milk", "tea", "chai", "biscuit", "soap"};
-
-        for (String pk : productKeywords) {
-            if (lower.contains(pk)) {
-                String prodName = Character.toUpperCase(pk.charAt(0)) + pk.substring(1);
-                if (pk.equals("chawal")) prodName = "Rice";
-                if (pk.equals("cheeni")) prodName = "Sugar";
-                if (pk.equals("tel")) prodName = "Oil";
-
-                // Look for quantity before product name: e.g. "2 kilo", "2 kg", "1 packet", "1 liter", "2 l"
-                Pattern qtyPattern = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*(kilo|kg|packet|pack|packets|l|liter|litre|litres|pcs|pieces)?\\s*" + pk);
-                Matcher qtyMatcher = qtyPattern.matcher(lower);
-                BigDecimal qty = BigDecimal.ONE;
-                String unit = "kg";
-                if (qtyMatcher.find()) {
-                    try {
-                        qty = new BigDecimal(qtyMatcher.group(1));
-                    } catch (Exception ignored) {}
-                    if (qtyMatcher.group(2) != null) {
-                        unit = qtyMatcher.group(2);
-                        if (unit.startsWith("kilo")) unit = "kg";
-                        if (unit.startsWith("lit")) unit = "L";
-                        if (unit.startsWith("pack")) unit = "packets";
-                    }
-                }
-
-                items.add(ParsedSaleItem.builder()
-                        .name(prodName)
-                        .quantity(qty)
-                        .unit(unit)
-                        .estimatedPrice(BigDecimal.ZERO)
-                        .build());
-            }
-        }
-
-        // Default item if none detected
-        if (items.isEmpty()) {
+        Matcher item = ITEM.matcher(text);
+        while (item.find()) {
+            String name = item.group(3);
+            String unit = switch (item.group(2).toLowerCase(java.util.Locale.ROOT)) {
+                case "kilo" -> "kg";
+                case "liter", "litre", "l" -> "L";
+                case "pieces" -> "pcs";
+                case "packet" -> "packets";
+                default -> item.group(2);
+            };
             items.add(ParsedSaleItem.builder()
-                    .name("General Item")
-                    .quantity(BigDecimal.ONE)
-                    .unit("pcs")
-                    .estimatedPrice(BigDecimal.ZERO)
-                    .build());
+                    .name(Character.toUpperCase(name.charAt(0)) + name.substring(1))
+                    .quantity(new BigDecimal(item.group(1))).unit(unit).build());
         }
 
-        // Extract total amount & paid amount
-        // If query specifies e.g. "340 rupees" and "300 paid"
-        Pattern paidPattern = Pattern.compile("(\\d+)\\s*(?:paid|de diya|received|mil gaye)");
-        Matcher paidMatcher = paidPattern.matcher(lower);
-        if (paidMatcher.find()) {
-            amountPaid = new BigDecimal(paidMatcher.group(1));
-        }
-
-        // Look for largest number as total amount if not explicitly assigned
-        for (BigDecimal n : foundNumbers) {
-            if (n.compareTo(new BigDecimal("10")) >= 0 && n.compareTo(totalAmount) > 0) {
-                totalAmount = n;
-            }
-        }
-
-        // Fallback default amount if none found
-        if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-            totalAmount = new BigDecimal("100.00");
-        }
-
-        // Payment mode & credit detection
-        if (lower.contains("khata") || lower.contains("udhar") || lower.contains("credit") || lower.contains("baki") || lower.contains("baaki")) {
-            paymentMode = "KHATA";
-            if (amountPaid.compareTo(BigDecimal.ZERO) == 0 && !lower.contains("paid")) {
-                amountPaid = BigDecimal.ZERO;
-            }
-        } else if (lower.contains("upi") || lower.contains("phonepe") || lower.contains("gpay") || lower.contains("paytm")) {
-            paymentMode = "UPI";
-            if (amountPaid.compareTo(BigDecimal.ZERO) == 0) {
-                amountPaid = totalAmount;
-            }
-        } else {
-            // Default cash
-            paymentMode = "CASH";
-            if (amountPaid.compareTo(BigDecimal.ZERO) == 0 && !lower.contains("credit") && !lower.contains("khata")) {
-                amountPaid = totalAmount;
-            }
-        }
-
-        BigDecimal amountCredit = totalAmount.subtract(amountPaid);
-        if (amountCredit.compareTo(BigDecimal.ZERO) < 0) {
-            amountCredit = BigDecimal.ZERO;
-        }
-
+        BigDecimal paid = amount(PAID, text);
+        BigDecimal total = amount(TOTAL, PAID.matcher(text).replaceAll(" "));
+        String mode = text.matches("(?iu).*\\b(khata|udhar|credit)\\b.*") ? "KHATA"
+                : text.matches("(?iu).*\\b(upi|gpay|paytm|phonepe)\\b.*") ? "UPI"
+                : text.matches("(?iu).*\\bcash\\b.*") ? "CASH" : null;
         return NaturalSaleParseResponse.builder()
-                .customerName(customerName)
-                .items(items)
-                .totalAmount(totalAmount)
-                .amountPaid(amountPaid)
-                .amountCredit(amountCredit)
-                .paymentMode(paymentMode)
-                .confidenceScore(0.96)
-                .rawText(text)
-                .build();
+                .customerName(customer.find() ? capture(customer) : null)
+                .items(items).totalAmount(total).amountPaid(paid)
+                .amountCredit(total == null || paid == null ? null : total.subtract(paid))
+                .paymentMode(mode).rawText(text).build();
     }
 
     @Override

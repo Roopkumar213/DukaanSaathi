@@ -263,6 +263,11 @@ public class GeminiToolDispatcher {
             Map<String, Object> mappedItem = new HashMap<>();
             mappedItem.put("name", nameNode.asText().trim());
             mappedItem.put("quantity", quantity);
+            JsonNode unit = itemNode.path("unit");
+            if (!unit.isTextual() || unit.asText().isBlank()) {
+                return errorOutcome("CLARIFY_ITEM", "Specify the stock unit for " + nameNode.asText().trim());
+            }
+            mappedItem.put("unit", unit.asText().trim());
             requestedItems.add(mappedItem);
         }
 
@@ -277,7 +282,7 @@ public class GeminiToolDispatcher {
             }
         }
 
-        String paymentMode = "CASH";
+        String paymentMode = null;
         if (args.has("paymentMode") && !args.get("paymentMode").isNull()) {
             if (!args.get("paymentMode").isTextual()) {
                 return errorOutcome("INVALID_ARGUMENT_TYPE", "Argument 'paymentMode' must be a string.");
@@ -302,6 +307,10 @@ public class GeminiToolDispatcher {
             }
         }
 
+        if (customerName == null || paymentMode == null ||
+                (claimedAmount == null && !"KHATA".equals(paymentMode) && !"CREDIT".equals(paymentMode))) {
+            return errorOutcome("CLARIFY_PAYMENT", "Specify customer, payment mode and amount received, or full Khata credit.");
+        }
         ToolExecutionResult res = voiceBusinessTools.calculateSale(
                 shopId,
                 customerName,
