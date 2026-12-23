@@ -15,7 +15,7 @@ export function MobileNav() {
           aria-current={page === id ? "page" : undefined}
           onClick={() => navigate(id)}
         >
-          <img width="32" height="32" src={`/navigation/${id}.png`} alt="" />
+          <img width="32" height="32" src={`/navigation/${id}.png?v=prosperity`} alt="" />
         </button>
       ))}
     </nav>

@@ -47,7 +47,7 @@ export default function Sidebar() {
         <div className="mx-3 mb-4 px-3 py-2.5 rounded-[9px]" style={{ background: 'rgba(255,255,255,0.05)' }}>
           <p className="text-white text-xs font-medium truncate">{shopDisplay}</p>
           <div className="flex items-center gap-1.5 mt-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] flex-shrink-0" aria-hidden="true" />
+            <img className="shrink-0" width="20" height="20" src="/navigation/online.png" alt="" />
             <span className="text-[#9DBBB9] text-[11px]">{t('common.online')}</span>
           </div>
         </div>
@@ -66,7 +66,7 @@ export default function Sidebar() {
                 : 'text-[#94A3B8] hover:bg-white/5 hover:text-white'
               }`}
           >
-            <img className="shop-icon" width="32" height="32" alt="" src={`/navigation/${item.id}.png`} />
+            <img className="shop-icon" width="32" height="32" alt="" src={`/navigation/${item.id}.png?v=prosperity`} />
             {t(item.key)}
           </button>
         ))}
@@ -81,7 +81,7 @@ export default function Sidebar() {
           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-medium transition-all duration-150 cursor-pointer text-left
             ${page === 'settings' ? 'bg-[#1E3A5F] text-white' : 'text-[#94A3B8] hover:bg-white/5 hover:text-white'}`}
         >
-          <img className="shop-icon" width="32" height="32" alt="" src="/navigation/settings.png" />
+          <img className="shop-icon" width="32" height="32" alt="" src="/navigation/settings.png?v=prosperity" />
           {t('nav.settings')}
         </button>
         <div className="mt-2 px-3 py-2 flex items-center justify-between gap-2 rounded-[9px]" style={{ background: 'rgba(255,255,255,0.05)' }}>
