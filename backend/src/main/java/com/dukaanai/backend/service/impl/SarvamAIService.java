@@ -26,12 +26,25 @@ public class SarvamAIService implements AIService {
     private final RestClient client;
     private final String model;
     private final boolean configured;
+    private final String subscriptionKey;
+
+    private String speechHints() {
+        return mapper.createArrayNode().add("rice").add("dal").add("atta")
+                .add("sugar").add("kilogram").add("khata").add("UPI").toString();
+    }
+
+    public SarvamRealtime stream(String language, java.util.function.Consumer<String> partial) {
+        var stream = new SarvamRealtime(mapper, partial);
+        stream.connect(subscriptionKey, language, speechHints());
+        return stream;
+    }
 
     public SarvamAIService(ObjectMapper mapper, RestClient.Builder builder,
             @Value("${dukaanai.ai.sarvam.api-key:}") String key,
             @Value("${dukaanai.ai.sarvam.model:sarvam-105b-conversations}") String model) {
         this.mapper = mapper;
         this.model = model;
+        this.subscriptionKey = key.trim();
         this.configured = !key.isBlank();
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(8000);
@@ -162,8 +175,7 @@ public class SarvamAIService implements AIService {
         form.add("mode", "transcribe");
         form.add("language_code", locale(language));
         // Generic terms only. Do not send a merchant's customer list as speech hints.
-        form.add("keyterms", mapper.createArrayNode().add("rice").add("dal").add("atta")
-                .add("sugar").add("kilogram").add("khata").add("UPI").toString());
+        form.add("keyterms", speechHints());
         form.add("file", new ByteArrayResource(wav.array()) {
             @Override public String getFilename() { return "voice.wav"; }
         });

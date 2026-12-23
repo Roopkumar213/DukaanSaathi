@@ -9,6 +9,7 @@ import com.dukaanai.backend.repository.UserRepository;
 import com.dukaanai.backend.security.JwtTokenProvider;
 import com.dukaanai.backend.security.UserPrincipal;
 import com.dukaanai.backend.service.impl.SarvamAIService;
+import com.dukaanai.backend.service.impl.SarvamRealtime;
 import com.dukaanai.backend.service.AiQueryService;
 import com.dukaanai.backend.service.InventoryService;
 import com.dukaanai.backend.service.VoiceBusinessTools;
@@ -135,6 +136,53 @@ class VoiceSessionHandlerTest {
         verify(session, atLeast(4)).sendMessage(sent.capture());
         assertTrue(sent.getAllValues().stream().anyMatch(m -> m.getPayload().contains("availableStock")));
         assertTrue(sent.getAllValues().stream().anyMatch(m -> m.getPayload().contains("audio_out")));
+    }
+
+    private TextMessage microphoneChunk() {
+        return new TextMessage(objectMapper.createObjectNode().put("type", "audio")
+                .put("turn", 7).put("language", "en").put("data", new byte[2048]).toString());
+    }
+
+    @Test
+    void partialIsDisplayOnlyAndOnlyTheFinalCanSelectATool() throws Exception {
+        var session = connect();
+        var live = mock(SarvamRealtime.class);
+        when(sarvam.stream(eq("en"), any())).thenAnswer(call -> {
+            call.<java.util.function.Consumer<String>>getArgument(1).accept("Sold rice");
+            return live;
+        });
+        when(live.finish()).thenReturn("Rice stock?");
+        when(sarvam.selectTool(eq("Rice stock?"), any())).thenReturn(
+                tool("checkInventoryAndPrice", "{\"productName\":\"Rice\"}"));
+        handler.handleTextMessage(session, microphoneChunk());
+        handler.handleTextMessage(session, microphoneChunk());
+        verify(live, times(2)).audio(any());
+        verify(session).sendMessage(argThat(m -> m.getPayload().toString().contains("transcript_partial")));
+        verify(sarvam, never()).selectTool(anyString(), any());
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio_end\"}"));
+        verify(sarvam).selectTool(eq("Rice stock?"), any());
+        verify(sarvam, never()).transcribe(any(), anyString());
+        verify(live).close();
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test
+    void interruptionDiscardsAudioAndFailedStreamFallsBackOnce() throws Exception {
+        var session = connect();
+        var first = mock(SarvamRealtime.class);
+        var second = mock(SarvamRealtime.class);
+        when(sarvam.stream(eq("en"), any())).thenReturn(first, second);
+        handler.handleTextMessage(session, microphoneChunk());
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"interrupt\"}"));
+        verify(first).close();
+        verify(first, never()).finish();
+        handler.handleTextMessage(session, microphoneChunk());
+        handler.handleTextMessage(session, microphoneChunk());
+        when(sarvam.transcribe(any(), anyString())).thenReturn("");
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio_end\"}"));
+        verify(second).finish();
+        verify(sarvam).transcribe(argThat(bytes -> bytes.length == 4096), eq("en"));
+        verify(sarvam, never()).selectTool(anyString(), any());
     }
 
     @Test
