@@ -35,7 +35,18 @@ export interface PendingSaleDraftData {
   verificationNotes?: string;
 }
 
+export type AssistantResult =
+  | { kind: 'report'; count: number; total: number; received: number; due: number;
+      top: {name: string; sales: number}[]; lowCount: number; low: string[] }
+  | { kind: 'stock'; draft: {id: string; name: string; quantity: number; unit: string;
+      price: number | null; previousPrice: number | null} }
+  | { kind: 'stock_saved'; product: {name: string; quantity: number; unit: string; price: number} }
+  | { kind: 'payment'; mode: string; paid: number }
+  | { kind: 'bill'; bill: import('../api/salesApi').SaleResponse };
+
 export interface VoiceSessionHook {
+  result: AssistantResult | null;
+  decideStock: (id: string, confirm: boolean) => void;
   energy: {current:number};
   playbackLevel:()=>number;
   state: VoiceState;
@@ -51,13 +62,15 @@ export interface VoiceSessionHook {
   startListening: (language?: string) => Promise<void>;
   stopListening: () => void;
   sendTextCommand: (text: string, language?: string) => Promise<void>;
-  confirmSale: (draftId: string, paymentMode?: string) => void;
+  confirmSale: (draftId: string, paymentMode?: string, amount?: number) => void;
   cancelSale: (draftId: string) => void;
   interruptSpeaking: () => void;
 }
 
-export function useVoiceSession(): VoiceSessionHook {
+export function useVoiceSession(handsFree = false): VoiceSessionHook {
+  const followUp = useRef<(() => void) | null>(null);
   const { token } = useAuth();
+  const [result, setResult] = useState<AssistantResult | null>(null);
   const [state, setState] = useState<VoiceState>('DISCONNECTED');
   const [transcript, setTranscript] = useState<string>('');
   const [spokenReply, setSpokenReply] = useState<string>('');
@@ -150,7 +163,7 @@ export function useVoiceSession(): VoiceSessionHook {
     setState('DISCONNECTED');
   }, [releaseMic]);
 
-  const playBase64Audio = useCallback(async (base64: string) => {
+  const playBase64Audio = useCallback(async (base64: string, resume: boolean) => {
     const turn = generation.current;
     try {
       const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
@@ -167,6 +180,7 @@ export function useVoiceSession(): VoiceSessionHook {
       source.connect(analyser.current);
       source.onended = () => {
         audioQueueRef.current = audioQueueRef.current.filter((s) => s !== source);
+        if (resume && turn === generation.current && !document.hidden) followUp.current?.();
         setState((curr) => (curr === 'SPEAKING' && audioQueueRef.current.length === 0 ? 'READY' : curr));
       };
       audioQueueRef.current.push(source);
@@ -252,6 +266,7 @@ export function useVoiceSession(): VoiceSessionHook {
               break;
 
             case 'confirmation_card':
+              setResult(null);
               if (msg.data) {
                 activeDraft.current = msg.data.draftId;
                 setPendingSale(msg.data as PendingSaleDraftData);
@@ -263,6 +278,8 @@ export function useVoiceSession(): VoiceSessionHook {
               break;
 
             case 'reply':
+              saving.current = false;
+              setResult(['report', 'stock', 'stock_saved', 'payment'].includes(msg.data?.kind) ? msg.data : null);
               if (msg.spokenReply) {
                 setSpokenReply(msg.spokenReply);
                 setState('SPEAKING');
@@ -270,6 +287,7 @@ export function useVoiceSession(): VoiceSessionHook {
               break;
 
             case 'sale_finalized':
+              setResult(msg.data?.bill ? {kind:'bill', bill:msg.data.bill} : null);
               saving.current = false;
               setErrorMessage(null);
               setPendingSale(null);
@@ -279,6 +297,8 @@ export function useVoiceSession(): VoiceSessionHook {
               break;
 
             case 'sale_cancelled':
+              setResult(null);
+              setSpokenReply('Sale cancelled. Nothing was saved.');
               setPendingSale(null);
               setState('READY');
               break;
@@ -287,7 +307,10 @@ export function useVoiceSession(): VoiceSessionHook {
               if (msg.errorCode === 'NO_SPEECH' || msg.errorCode === 'AUDIO_LIMIT') setTranscript('');
               releaseMic();
               saving.current = false;
-              if (msg.errorCode !== 'CLARIFY_PAYMENT') setPendingSale(null);
+              if (!['CLARIFY_PAYMENT','NO_SPEECH','AUDIO_LIMIT','VOICE_UNAVAILABLE'].includes(msg.errorCode)) {
+                setPendingSale(null);
+                setResult(null);
+              }
               setErrorMessage(msg.message || 'An error occurred while processing voice request.');
               setState('ERROR');
               break;
@@ -296,7 +319,7 @@ export function useVoiceSession(): VoiceSessionHook {
               if (msg.draftId && msg.draftId !== activeDraft.current) break;
               if (msg.data && expectAudio.current && !isMutedRef.current) {
                 expectAudio.current = false;
-                playBase64Audio(msg.data);
+                playBase64Audio(msg.data, msg.followUp === true);
               } else if (isMutedRef.current) {
                 setState(curr => curr === 'SPEAKING' ? 'READY' : curr);
               }
@@ -320,6 +343,7 @@ export function useVoiceSession(): VoiceSessionHook {
         if (saving.current) setErrorMessage('Connection lost while saving. Check Sales before retrying.');
         saving.current = false;
         setPendingSale(null);
+        setResult(old => old?.kind === 'stock' || old?.kind === 'payment' ? null : old);
         isConnectingRef.current = false;
         wsRef.current = null;
         setState('DISCONNECTED');
@@ -429,9 +453,18 @@ export function useVoiceSession(): VoiceSessionHook {
     }
   }, [interruptSpeaking, releaseMic, stopListening]);
 
+  useEffect(() => {
+    followUp.current = handsFree ? () => {
+      if (!saving.current && wsRef.current?.readyState === WebSocket.OPEN) {
+        void startListening(recordingLanguage.current);
+      }
+    } : null;
+    return () => { followUp.current = null; };
+  }, [handsFree, startListening]);
+
   const sendTextCommand = useCallback(
     async (text: string, language = 'en') => {
-      if (!text.trim() || pendingSale || state === 'PROCESSING') return;
+      if (!text.trim() || state === 'LISTENING' || state === 'PROCESSING') return;
       releaseMic();
       interruptSpeaking();
       setErrorMessage(null);
@@ -473,7 +506,7 @@ export function useVoiceSession(): VoiceSessionHook {
   );
 
   const confirmSale = useCallback(
-    (draftId: string, paymentMode?: string) => {
+    (draftId: string, paymentMode?: string, amount?: number) => {
       if (saving.current) return;
       interruptSpeaking();
       setErrorMessage(null);
@@ -485,6 +518,7 @@ export function useVoiceSession(): VoiceSessionHook {
           JSON.stringify({
             type: 'confirm_sale',
             paymentMode,
+            amount,
             draftId,
           })
         );
@@ -497,6 +531,15 @@ export function useVoiceSession(): VoiceSessionHook {
     },
     [interruptSpeaking]
   );
+
+  const decideStock = useCallback((id: string, confirm: boolean) => {
+    const socket = wsRef.current;
+    if (saving.current || socket?.readyState !== WebSocket.OPEN) return;
+    interruptSpeaking();
+    saving.current = true;
+    setState('PROCESSING');
+    socket.send(JSON.stringify({type: 'stock_decision', id, confirm}));
+  }, [interruptSpeaking]);
 
   const cancelSale = useCallback((draftId: string) => {
     activeDraft.current = null;
@@ -524,6 +567,7 @@ export function useVoiceSession(): VoiceSessionHook {
   }, [token, connect, disconnect]);
 
   return {
+    result, decideStock,
     energy,playbackLevel,
     state,
     transcript,

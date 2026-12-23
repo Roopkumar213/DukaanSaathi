@@ -4,6 +4,7 @@ import com.dukaanai.backend.dto.CustomerDtos.CustomerDto;
 import com.dukaanai.backend.dto.PaymentVerificationDtos.PaymentClaim;
 import com.dukaanai.backend.dto.PaymentVerificationDtos.PaymentVerificationResult;
 import com.dukaanai.backend.dto.ProductDtos.ProductDto;
+import com.dukaanai.backend.dto.ProductDtos.ProductRequest;
 import com.dukaanai.backend.dto.SaleDtos.CreateSaleRequest;
 import com.dukaanai.backend.dto.SaleDtos.SaleItemRequest;
 import com.dukaanai.backend.dto.SaleDtos.SaleResponse;
@@ -421,6 +422,11 @@ public class VoiceBusinessTools {
 
     @Transactional
     public ToolExecutionResult finalizeSale(String shopId, String userId, String draftId, String selection) {
+        return finalizeSale(shopId, userId, draftId, selection, null);
+    }
+
+    @Transactional
+    public ToolExecutionResult finalizeSale(String shopId, String userId, String draftId, String selection, BigDecimal amount) {
         if (draftId == null || draftId.trim().isEmpty()) {
             return ToolExecutionResult.builder()
                     .success(false)
@@ -451,12 +457,17 @@ public class VoiceBusinessTools {
         String mode = draft.getPaymentMode();
         BigDecimal received = draft.getAmountPaid();
         if ("PENDING".equals(mode)) {
-            if (!"CASH".equals(selection) && !"KHATA".equals(selection)) {
+            if (!Set.of("CASH", "UPI", "KHATA").contains(selection)
+                    || amount != null && (amount.signum() <= 0 || amount.scale() > 2
+                    || amount.compareTo(draft.getTotalAmount()) > 0 || "KHATA".equals(selection))) {
                 return ToolExecutionResult.builder().success(false).toolName("finalize_sale")
                         .errorCode("CLARIFY_PAYMENT").message("Choose payment before saving.").build();
             }
             mode = selection;
-            received = "KHATA".equals(mode) ? BigDecimal.ZERO : draft.getTotalAmount();
+            received = "KHATA".equals(mode) ? BigDecimal.ZERO : amount == null ? draft.getTotalAmount() : amount;
+            paymentVerificationService.verifyClaim(PaymentClaim.builder().shopId(shopId)
+                    .customerName(draft.getCustomerName()).billAmount(draft.getTotalAmount())
+                    .claimedAmount(received).paymentMode(mode).build());
         }
 
         // Atomic consume so concurrent confirm clicks / voice confirms execute at most once
@@ -507,6 +518,7 @@ public class VoiceBusinessTools {
 
             Map<String, Object> data = new HashMap<>();
             data.put("saleId", savedSale.getId());
+            data.put("bill", savedSale);
             data.put("totalAmount", savedSale.getTotalAmount());
             data.put("customerName", savedSale.getCustomerName());
             data.put("amountPaid", savedSale.getReceivedAmount());
@@ -596,6 +608,61 @@ public class VoiceBusinessTools {
     // ─────────────────────────────────────────────────────────────────────────────
     // 7. QUERY SALES & METRICS
     // ─────────────────────────────────────────────────────────────────────────────
+    public Map<String, Object> todayReport(String shopId) {
+        var sales = saleService.getSales(shopId, "today", null);
+        var revenue = new TreeMap<String, BigDecimal>(String.CASE_INSENSITIVE_ORDER);
+        BigDecimal total = BigDecimal.ZERO, received = BigDecimal.ZERO, due = BigDecimal.ZERO;
+        for (var sale : sales) {
+            total = total.add(sale.getTotalAmount());
+            received = received.add(sale.getReceivedAmount());
+            due = due.add(sale.getOutstandingAmount());
+            for (var item : sale.getItems()) {
+                revenue.merge(item.getProductName(), item.getTotalPrice(), BigDecimal::add);
+            }
+        }
+        var top = revenue.entrySet().stream().sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
+                .limit(5).map(e -> Map.of("name", e.getKey(), "sales", e.getValue())).toList();
+        var low = inventoryService.getLowStock(shopId);
+        return Map.of("kind", "report", "count", sales.size(), "total", total, "received", received,
+                "due", due, "top", top, "lowCount", low.size(),
+                "low", low.stream().limit(5).map(ProductDto::getName).toList());
+    }
+
+    public record StockDraft(String id, String name, String unit, BigDecimal quantity, BigDecimal price,
+                             String productId, BigDecimal previousPrice, long expires) {}
+
+    public StockDraft prepareStock(String shopId, String name, String unit, BigDecimal quantity, BigDecimal price) {
+        if (name.isBlank() || name.length() > 100 || unit.isBlank() || unit.length() > 24
+                || quantity == null || quantity.signum() <= 0 || quantity.scale() > 3 || quantity.precision() > 12
+                || (price != null && (price.signum() <= 0 || price.scale() > 2 || price.precision() > 12))) {
+            throw new IllegalArgumentException("Specify a product, positive quantity, unit and selling price per unit.");
+        }
+        var matches = inventoryService.assistantMatches(shopId, name);
+        var product = matches.stream().filter(p -> p.getName().equalsIgnoreCase(name)
+                || p.getName().equalsIgnoreCase(ProductAliases.canonical(name))).findFirst().orElse(null);
+        if (product == null && !matches.isEmpty()) throw new IllegalArgumentException("Please specify the exact inventory name.");
+        if (product != null && !product.getUnit().equalsIgnoreCase(unit))
+            throw new IllegalArgumentException("Please give the quantity in " + product.getUnit() + ".");
+        return new StockDraft(UUID.randomUUID().toString(), product == null ? name : product.getName(),
+                product == null ? unit : product.getUnit(), quantity, price, product == null ? null : product.getId(),
+                product == null ? null : product.getPrice(), System.currentTimeMillis() + DRAFT_TTL_MILLIS);
+    }
+
+    @Transactional
+    public ProductDto addStock(String shopId, StockDraft draft) {
+        if (draft.price() == null || draft.expires() < System.currentTimeMillis())
+            throw new IllegalArgumentException("Stock review expired or missing price. Please repeat the request.");
+        var existing = productRepository.findByShopIdAndNameIgnoreCase(shopId, draft.name()).orElse(null);
+        if (!Objects.equals(draft.productId(), existing == null ? null : existing.getId())
+                || existing != null && (!existing.getUnit().equalsIgnoreCase(draft.unit())
+                || existing.getPrice().compareTo(draft.previousPrice()) != 0))
+            throw new IllegalArgumentException("Inventory changed. Review the stock request again.");
+        var request = ProductRequest.builder().name(draft.name()).quantity(draft.quantity())
+                .unit(draft.unit()).price(draft.price());
+        if (existing != null) request.category(existing.getCategory()).minStock(existing.getMinStock());
+        return inventoryService.createProduct(shopId, request.build());
+    }
+
     public ToolExecutionResult querySalesSummary(String shopId) {
         SaleSummaryDto summary = saleService.getSummary(shopId);
         if (summary.getTransactionCount() == 0) {

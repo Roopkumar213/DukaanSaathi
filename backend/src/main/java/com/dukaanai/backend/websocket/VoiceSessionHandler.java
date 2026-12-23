@@ -21,6 +21,8 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.math.BigDecimal;
+import com.dukaanai.backend.service.VoiceBusinessTools.StockDraft;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -48,6 +50,11 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         String userId;
         WebSocketSession webSocketSession;
         volatile String activeDraftId;
+        StockDraft stock;
+        ObjectNode saleCard;
+        BigDecimal paid;
+        String mode;
+        boolean partial;
         String language = "en";
         volatile SarvamRealtime stream;
         void resetAudio() {
@@ -123,12 +130,21 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     sendError(session, "INVALID_DRAFT", "Review the current sale before confirming.");
                     return;
                 }
-                if ("confirm_sale".equals(type)) handleSaleConfirmation(ctx, id, node.path("paymentMode").asText(""));
+                if ("confirm_sale".equals(type)) {
+                    if (node.has("amount") && !node.path("amount").isNumber()) {
+                        sendError(session, "CLARIFY_PAYMENT", "Enter a valid payment amount.");
+                        return;
+                    }
+                    handleSaleConfirmation(ctx, id, node.path("paymentMode").asText(""),
+                            node.has("amount") ? node.path("amount").decimalValue() : null);
+                }
                 else handleSaleCancellation(ctx, id);
                 return;
             }
-            if (ctx.activeDraftId != null) {
-                sendState(session, "CONFIRMATION_REQUIRED");
+            if ("stock_decision".equals(type)) {
+                if (ctx.stock != null && ctx.stock.id().equals(node.path("id").asText())) {
+                    stockTurn(ctx, node.path("confirm").asBoolean() ? "confirm" : "cancel", false);
+                } else reply(ctx, "Stock review expired. Check inventory before retrying.", null, false);
                 return;
             }
             if ("audio".equals(type)) {
@@ -179,6 +195,10 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             process(ctx, text, voice);
         } catch (Exception ex) {
             ctx.resetAudio();
+            if (ctx.activeDraftId != null) {
+                sendError(session, "CLARIFY_PAYMENT", "Could not process this step. Check Sales before retrying.");
+                return;
+            }
             log.warn("Assistant request failed: {}", ex.getClass().getSimpleName());
             sendError(session, "ASSISTANT_ERROR", "Unable to process this request. Check your records before retrying.");
         }
@@ -191,6 +211,19 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     private void process(ClientSessionContext ctx, String text, boolean voice) throws IOException {
         if (enabled()) {
             String command = sarvam.normalizeCommand(text);
+            String answerText = command.trim().toLowerCase(Locale.ROOT).replaceFirst("[.!]+$", "").trim();
+            if (ctx.activeDraftId != null) {
+                paymentTurn(ctx, answerText, voice);
+                return;
+            }
+            if (ctx.stock != null) {
+                stockTurn(ctx, answerText, voice);
+                return;
+            }
+            if (!answerText.contains("yesterday") && answerText.contains("today") && (answerText.contains("report") || answerText.contains("overview"))) {
+                report(ctx, voice);
+                return;
+            }
             JsonNode calls = sarvam.selectTool(command, sarvamToolRegistry.buildToolsArray());
             // A direct sale can be transcribed correctly even when the model omits its tool call.
             if (calls.isEmpty() && command.matches("(?i)^\\s*(?:I +)?sold +.+ +to +.+")) {
@@ -223,14 +256,58 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             if (calls.size() > 0) {
                 JsonNode selected = drafts.isEmpty() ? calls.get(0) : drafts.getFirst();
                 JsonNode fn = selected.path("function");
+                JsonNode arguments = objectMapper.readTree(fn.path("arguments").asText());
+                if ("prepareStock".equals(fn.path("name").asText())) {
+                    try {
+                        var quantity = arguments.path("quantity");
+                        var price = arguments.path("price");
+                        ctx.stock = voiceBusinessTools.prepareStock(ctx.shopId, arguments.path("name").asText("").trim(),
+                                arguments.path("unit").asText("").trim(), quantity.isNumber() ? quantity.decimalValue() : null,
+                                price.isNumber() ? price.decimalValue() : null);
+                        showStock(ctx, voice);
+                    } catch (IllegalArgumentException bad) {
+                        reply(ctx, bad.getMessage(), null, voice);
+                    }
+                    return;
+                }
+                if ("querySalesSummary".equals(fn.path("name").asText())
+                        && "today".equalsIgnoreCase(arguments.path("period").asText("today"))) {
+                    report(ctx, voice);
+                    return;
+                }
+                // Keep an incomplete payment inside the review conversation.
+                BigDecimal offered = null;
+                if (SarvamToolRegistry.FN_CALCULATE_SALE.equals(fn.path("name").asText())
+                        && arguments instanceof ObjectNode args) {
+                    String mode = args.path("paymentMode").asText("");
+                    if (mode.isBlank() && args.path("claimedAmount").isNumber()) {
+                        offered = args.remove("claimedAmount").decimalValue();
+                    } else if (("CASH".equalsIgnoreCase(mode) || "UPI".equalsIgnoreCase(mode))
+                            && !args.hasNonNull("claimedAmount")) {
+                        args.remove("paymentMode");
+                    }
+                }
                 ObjectNode turn = objectMapper.createObjectNode();
                 turn.putArray("functionCalls").addObject().put("id", selected.path("id").asText())
                         .put("name", fn.path("name").asText())
-                        .set("args", objectMapper.readTree(fn.path("arguments").asText()));
+                        .set("args", arguments);
                 var result = sarvamToolDispatcher.dispatchToolCalls(ctx.shopId, ctx.userId, turn, text);
                 for (ObjectNode event : result.getFrontendEvents()) {
                     if ("confirmation_card".equals(event.path("type").asText())) {
                         ctx.activeDraftId = event.at("/data/draftId").asText();
+                        ctx.saleCard = event;
+                        ctx.paid = offered != null && offered.signum() > 0 && offered.scale() <= 2
+                                && offered.compareTo(event.at("/data/totalAmount").decimalValue()) <= 0 ? offered : null;
+                        ctx.mode = null;
+                        ctx.partial = false;
+                        if ("PENDING".equals(event.at("/data/paymentMode").asText())) {
+                            event.put("spokenReply", "Bill for " + event.at("/data/customerName").asText()
+                                    + " is " + event.at("/data/totalAmount").asText()
+                                    + " rupees. Paid fully, partially, or on Khata? Say full cash, full UPI, or the amount paid and method.");
+                        }
+                        if (ctx.paid != null) {
+                            event.put("spokenReply", "Received " + ctx.paid + " rupees. Was that cash or UPI?");
+                        }
                         sendMessage(ctx.webSocketSession, event);
                         // Confirmation must not queue behind localization or speech synthesis.
                         if (voice) speakDraft(ctx, text, event.path("spokenReply").asText());
@@ -259,6 +336,102 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         reply(ctx, query.getReply(), query.getData(), voice);
     }
 
+    private void report(ClientSessionContext ctx, boolean voice) {
+        var data = voiceBusinessTools.todayReport(ctx.shopId);
+        reply(ctx, "Today: " + data.get("count") + " bills, " + data.get("total") + " rupees in sales, "
+                + data.get("received") + " received and " + data.get("due") + " due.", data, voice);
+    }
+
+    private void showStock(ClientSessionContext ctx, boolean voice) {
+        var d = ctx.stock;
+        String prompt = d.price() == null ? "What is the selling price per " + d.unit() + " for " + d.name() + "?"
+                : "Add " + d.quantity() + " " + d.unit() + " of " + d.name() + " at " + d.price()
+                  + " rupees per " + d.unit() + "? Say confirm or cancel.";
+        reply(ctx, prompt, Map.of("kind", "stock", "draft", d), voice);
+    }
+
+    private void stockTurn(ClientSessionContext ctx, String answer, boolean voice) {
+        var d = ctx.stock;
+        if (answer.equals("cancel") || d.expires() < System.currentTimeMillis()) {
+            ctx.stock = null;
+            reply(ctx, "No stock added.", Map.of("kind", "cancelled"), voice);
+        } else if (d.price() == null && answer.matches("(?:rs\\.? *|\\u20b9 *)?[0-9]{1,8}(?:\\.[0-9]{1,2})?(?: rupees)?")) {
+            var price = new BigDecimal(answer.replaceAll("[^0-9.]", "").replaceFirst("^\\.", ""));
+            if (price.signum() > 0) ctx.stock = new StockDraft(d.id(), d.name(), d.unit(), d.quantity(),
+                    price, d.productId(), d.previousPrice(), d.expires());
+            showStock(ctx, voice);
+        } else if (d.price() != null && answer.matches("confirm( stock)?")) {
+            ctx.stock = null;
+            try {
+                var saved = voiceBusinessTools.addStock(ctx.shopId, d);
+                reply(ctx, saved.getName() + " updated. Stock is now " + saved.getQuantity() + " " + saved.getUnit()
+                        + ".", Map.of("kind", "stock_saved", "product", saved), voice);
+            } catch (IllegalArgumentException invalid) {
+                reply(ctx, invalid.getMessage(), Map.of("kind", "cancelled"), voice);
+            }
+        } else showStock(ctx, voice);
+    }
+
+    private void paymentTurn(ClientSessionContext ctx, String answer, boolean voice) {
+        if (answer.matches("cancel( sale)?")) {
+            handleSaleCancellation(ctx, ctx.activeDraftId);
+            return;
+        }
+        boolean pending = "PENDING".equals(ctx.saleCard.at("/data/paymentMode").asText());
+        if (answer.matches("confirm( sale)?") && (!pending || ctx.mode != null)) {
+            handleSaleConfirmation(ctx, ctx.activeDraftId, ctx.mode == null ? "" : ctx.mode, ctx.paid);
+            return;
+        }
+        if (!pending) {
+            reply(ctx, "Review the bill and say confirm sale or cancel.", null, voice);
+            return;
+        }
+        BigDecimal total = ctx.saleCard.at("/data/totalAmount").decimalValue();
+        ctx.mode = null;
+        if (answer.matches(".*\\b(not|no|never|didn't|don't|without)\\b.*")) {
+            ctx.paid = null;
+            reply(ctx, "Please clarify the amount received or say Khata for full credit.", null, voice);
+            return;
+        }
+        String words = answer.replaceAll("(?<=\\d),(?=\\d{3}\\b)", "").replaceAll("[,\\u20b9]", " ").replaceAll("\\s+", " ").trim();
+        if (words.matches("(on |full )?(khata|credit)|unpaid")) {
+            ctx.mode = "KHATA";
+            ctx.paid = null;
+        } else {
+            var amount = java.util.regex.Pattern.compile("(?<![\\w.-])[0-9]+(?:\\.[0-9]{1,2})?(?![\\w.])").matcher(words);
+            if (amount.find()) {
+                var value = new BigDecimal(amount.group());
+                if (amount.find() || value.signum() <= 0 || value.compareTo(total) > 0) {
+                    ctx.paid = null;
+                    reply(ctx, "Give one amount received up to " + total + " rupees.", null, voice);
+                    return;
+                }
+                ctx.paid = value;
+                ctx.partial = value.compareTo(total) < 0;
+            } else if (words.contains("partial")) {
+                ctx.paid = null;
+                ctx.partial = true;
+            } else if (words.contains("full")) {
+                ctx.paid = total;
+                ctx.partial = false;
+            }
+            if (ctx.paid == null) {
+                reply(ctx, ctx.partial ? "How much did they pay? Say the amount and cash or UPI."
+                        : "Did they pay fully, partially or on Khata?", null, voice);
+                return;
+            }
+            boolean cash = words.matches(".*\\bcash\\b.*"), upi = words.matches(".*\\bupi\\b.*");
+            if (cash == upi) {
+                reply(ctx, "Was the payment by cash or UPI?", null, voice);
+                return;
+            }
+            ctx.mode = cash ? "CASH" : "UPI";
+        }
+        var received = ctx.paid == null ? BigDecimal.ZERO : ctx.paid;
+        reply(ctx, ctx.mode + ". Received " + received + " rupees, " + total.subtract(received)
+                + " due. Say confirm sale or cancel.", Map.of("kind", "payment", "mode", ctx.mode, "paid", received), voice);
+    }
+
     private void reply(ClientSessionContext ctx, String text, Object data, boolean voice) {
         ObjectNode reply = objectMapper.createObjectNode().put("type", "reply").put("spokenReply", text);
         reply.set("data", objectMapper.valueToTree(data));
@@ -278,7 +451,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 String audio = sarvam.synthesize(translated == null ? summary : translated, language);
                 if (id.equals(ctx.activeDraftId) && audio != null && !audio.isBlank()) {
                     sendMessage(ctx.webSocketSession, objectMapper.createObjectNode()
-                            .put("type", "audio_out").put("draftId", id).put("data", audio));
+                            .put("type", "audio_out").put("followUp", true).put("draftId", id).put("data", audio));
                 }
             } catch (RuntimeException ex) {
                 log.warn("Draft audio unavailable, keeping the review card");
@@ -290,16 +463,16 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         try {
             String audio = sarvam.synthesize(text, ctx.language);
             if (audio.isBlank()) throw new IllegalStateException();
-            sendMessage(ctx.webSocketSession, objectMapper.createObjectNode().put("type", "audio_out").put("data", audio));
+            sendMessage(ctx.webSocketSession, objectMapper.createObjectNode().put("type", "audio_out").put("followUp", ctx.activeDraftId != null || ctx.stock != null).put("data", audio));
         } catch (RuntimeException ex) {
             log.warn("Sarvam audio unavailable, keeping the text reply");
             sendState(ctx.webSocketSession, ctx.activeDraftId == null ? "READY" : "CONFIRMATION_REQUIRED");
         }
     }
 
-    private void handleSaleConfirmation(ClientSessionContext ctx, String draftId, String paymentMode) {
+    private void handleSaleConfirmation(ClientSessionContext ctx, String draftId, String paymentMode, BigDecimal amount) {
         sendState(ctx.webSocketSession, "PROCESSING");
-        ToolExecutionResult result = voiceBusinessTools.finalizeSale(ctx.shopId, ctx.userId, draftId, paymentMode);
+        ToolExecutionResult result = voiceBusinessTools.finalizeSale(ctx.shopId, ctx.userId, draftId, paymentMode, amount);
 
         if (result.isSuccess()) {
             ctx.activeDraftId = null;

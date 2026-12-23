@@ -27,7 +27,11 @@ public class SarvamToolRegistry {
 
     public ArrayNode buildToolsArray() {
         ArrayNode tools = objectMapper.createArrayNode();
-        for (ObjectNode fn : List.of(buildSearchProductsDeclaration(), buildCheckInventoryAndPriceDeclaration(),
+        for (ObjectNode fn : List.of(functionDeclaration("prepareStock",
+                "Review an explicit stock addition. Price is selling price per unit in INR. Omit unknown price. Never save.",
+                Map.of("name", stringProp("Product name"), "quantity", numberProp("Positive quantity added"),
+                       "unit", stringProp("Stock unit, e.g. kg"), "price", numberProp("Explicit selling price per unit")),
+                List.of("name", "quantity", "unit")), buildSearchProductsDeclaration(), buildCheckInventoryAndPriceDeclaration(),
                 buildSearchCustomerAndLedgerDeclaration(), buildCalculateSaleDeclaration(), buildQuerySalesSummaryDeclaration())) {
             tools.addObject().put("type", "function").set("function", fn);
         }

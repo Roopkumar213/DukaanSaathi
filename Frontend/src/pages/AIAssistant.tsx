@@ -1,3 +1,4 @@
+import AssistantCard from '../components/AssistantCard';
 import { ShopMark } from "../components/ShopMark";
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -47,10 +48,12 @@ const LANGUAGE_PROMPTS: Record<string, SuggestedPrompt[]> = {
 export default function AIAssistant() {
   const { t, i18n } = useTranslation();
   const { navigate, refreshData } = useApp();
+  const [handsFree, setHandsFree] = useState(false);
   const currentLang = i18n.language ? i18n.language.substring(0, 2) : 'en';
 
   const {
     state,
+    result, decideStock,
     energy,playbackLevel,
     transcript,
     spokenReply,
@@ -65,25 +68,36 @@ export default function AIAssistant() {
     confirmSale,
     cancelSale,
     interruptSpeaking,
-  } = useVoiceSession();
+  } = useVoiceSession(handsFree);
 
   const [immersive,setImmersive]=useState(false);
   const [textInput, setTextInput] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState(currentLang);
   const reviewRef = useRef<HTMLDivElement>(null);
   const [payment, setPayment] = useState('');
+  const [received, setReceived] = useState('');
+  const busy = state === 'PROCESSING' || state === 'LISTENING';
   const needsPayment = pendingSale?.paymentMode === 'PENDING';
   useEffect(() => {
     setPayment('');
+    setReceived('');
     if (pendingSale) reviewRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [pendingSale]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (saleSuccessMessage) {
+    if (result === null && needsPayment) {
+      setPayment('');
+      setReceived('');
+    }
+    if (result?.kind === 'payment') {
+      setPayment(result.mode);
+      setReceived(String(result.paid));
+    }
+    if (result?.kind === 'stock_saved' || result?.kind === 'bill') {
       refreshData();
     }
-  }, [saleSuccessMessage, refreshData]);
+  }, [result, refreshData, needsPayment]);
 
   const prompts = LANGUAGE_PROMPTS[selectedLanguage] || LANGUAGE_PROMPTS.en;
 
@@ -101,7 +115,7 @@ export default function AIAssistant() {
 
   const handleSendText = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!textInput.trim()) return;
+    if (busy || !textInput.trim()) return;
     sendTextCommand(textInput.trim(), selectedLanguage);
     setTextInput('');
   };
@@ -212,7 +226,7 @@ export default function AIAssistant() {
           <div className="relative flex items-center justify-center mb-4">
             <button
               onClick={handleMicClick}
-              disabled={state === 'CONNECTING' || state === 'PROCESSING' || !!pendingSale}
+              disabled={state === 'CONNECTING' || state === 'PROCESSING'}
               aria-label={state === 'LISTENING' ? 'Stop listening' : 'Start speaking'}
               className={`w-20 h-20 rounded-full flex items-center justify-center transition-all ${
                 state === 'LISTENING'
@@ -248,6 +262,10 @@ export default function AIAssistant() {
             {state === 'READY' && 'Tap microphone to speak'}
           </p>
 
+          <label className="mt-3 flex gap-2 items-center text-xs text-slate-600">
+            <input type="checkbox" checked={handsFree} onChange={e=>setHandsFree(e.target.checked)} />
+            Hands-free follow-ups (reopen mic after spoken questions)
+          </label>
           {/* Active Transcript */}
           {transcript && (
             <div className="mt-4 w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3 text-left">
@@ -266,6 +284,7 @@ export default function AIAssistant() {
         </div>
 
         {/* Section 19: Visual Confirmation Card */}
+        {result && <AssistantCard result={result} busy={busy} decide={decideStock} />}
         {pendingSale && (
           <div ref={reviewRef} className="bg-white rounded-xl border-2 border-[#F97316] shadow-sm p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between border-b border-[#FED7AA] pb-3">
@@ -332,28 +351,41 @@ export default function AIAssistant() {
             {needsPayment && (
               <fieldset className="flex flex-wrap gap-4 text-sm">
                 <legend className="font-semibold mb-2">How did {pendingSale.customerName} pay?</legend>
-                {['CASH', 'KHATA'].map(mode => (
+                {['CASH', 'UPI', 'KHATA'].map(mode => (
                   <label key={mode} className="flex items-center gap-2 cursor-pointer">
-                    <input type="radio" name="sale-payment" disabled={state === 'PROCESSING'}
-                      checked={payment === mode} onChange={() => setPayment(mode)} />
-                    {mode === 'CASH' ? 'Paid in full by cash' : 'Full credit on Khata'}
+                    <input type="radio" name="sale-payment" disabled={busy}
+                      checked={payment === mode} onChange={() => {
+                        setPayment(mode);
+                        setReceived(mode === 'KHATA' ? '0' : String(pendingSale.totalAmount));
+                      }} />
+                    {mode === 'KHATA' ? 'Full Khata credit' : mode}
                   </label>
                 ))}
-                <p className="w-full text-xs">For UPI or partial payment, cancel and include the amount received in your command.</p>
+                {payment && payment !== 'KHATA' && (
+                  <label className="w-full">Received (INR)
+                    <input className="ml-2 border p-2 rounded-lg w-32" type="number" min="0.01" step="0.01"
+                      disabled={busy} max={pendingSale.totalAmount} value={received}
+                      onChange={e => setReceived(e.target.value)} />
+                    <span className="ml-2">Khata due &#8377;{Math.max(0, pendingSale.totalAmount - Number(received)).toFixed(2)}</span>
+                  </label>
+                )}
+                <p className="w-full text-xs">Tap the mic and say &ldquo;full cash&rdquo;, &ldquo;80 by UPI&rdquo; or &ldquo;on Khata&rdquo;. Review, then say &ldquo;confirm sale&rdquo;.</p>
               </fieldset>
             )}
             {/* Confirmation Buttons */}
             <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
               <button
-                disabled={state === 'PROCESSING'}
+                disabled={busy}
                 onClick={() => cancelSale(pendingSale.draftId)}
                 className="text-xs font-semibold px-4 py-2 rounded-lg border border-[#CBD5E1] text-[#475569] hover:bg-[#F1F5F9]"
               >
                 Cancel
               </button>
               <button
-                disabled={state === 'PROCESSING' || (needsPayment && !payment)}
-                onClick={() => confirmSale(pendingSale.draftId, needsPayment ? payment : undefined)}
+                disabled={busy || (needsPayment && (!payment || (payment !== 'KHATA' &&
+                  (!/^\d+(\.\d{1,2})?$/.test(received) || Number(received) <= 0 || Number(received) > pendingSale.totalAmount))))}
+                onClick={() => confirmSale(pendingSale.draftId, needsPayment ? payment : undefined,
+                  needsPayment && payment !== 'KHATA' ? Number(received) : undefined)}
                 className="text-xs font-bold px-5 py-2 rounded-lg bg-[#0F172A] text-white hover:bg-[#1E293B] shadow"
               >
                 {state === 'PROCESSING' ? 'Saving...' : 'Confirm and save sale'}
@@ -402,7 +434,10 @@ export default function AIAssistant() {
             Try speaking or tapping these shop queries:
           </span>
           <div className="flex flex-wrap gap-2">
-            {prompts.map((p, idx) => (
+            {!pendingSale && result?.kind !== 'stock' && ["Show today's overall report", 'Add 10 kg rice to inventory at 60 rupees per kg'].map(query =>
+              <button key={query} className="rounded-lg bg-teal-50 p-3 text-xs font-semibold text-teal-900"
+                disabled={busy} onClick={()=>handlePromptClick(query)}>{query}</button>)}
+            {!pendingSale && result?.kind !== 'stock' && prompts.map((p, idx) => (
               <button
                 key={idx}
                 onClick={() => handlePromptClick(p.query)}
@@ -445,7 +480,7 @@ export default function AIAssistant() {
           />
           <button
             type="submit"
-            disabled={!textInput.trim()}
+            disabled={busy || !textInput.trim()}
             className="px-5 py-2.5 text-xs font-semibold rounded-lg bg-[#0F172A] text-white hover:bg-[#1E293B] disabled:opacity-50"
           >
             Send
