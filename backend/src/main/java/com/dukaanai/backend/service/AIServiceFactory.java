@@ -1,7 +1,7 @@
 package com.dukaanai.backend.service;
 
 import com.dukaanai.backend.dto.AiDtos.NaturalSaleParseResponse;
-import com.dukaanai.backend.service.impl.GeminiAIService;
+import com.dukaanai.backend.service.impl.SarvamAIService;
 import com.dukaanai.backend.service.impl.MockAIService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
@@ -15,16 +15,16 @@ public class AIServiceFactory implements AIService {
     private String provider;
 
     private final MockAIService mockAIService;
-    private final GeminiAIService geminiAIService;
+    private final SarvamAIService sarvamAIService;
 
-    public AIServiceFactory(MockAIService mockAIService, GeminiAIService geminiAIService) {
+    public AIServiceFactory(MockAIService mockAIService, SarvamAIService sarvamAIService) {
         this.mockAIService = mockAIService;
-        this.geminiAIService = geminiAIService;
+        this.sarvamAIService = sarvamAIService;
     }
 
     private AIService getService() {
-        if ("gemini".equalsIgnoreCase(provider)) {
-            return geminiAIService;
+        if ("sarvam".equalsIgnoreCase(provider)) {
+            return sarvamAIService;
         }
         return mockAIService;
     }

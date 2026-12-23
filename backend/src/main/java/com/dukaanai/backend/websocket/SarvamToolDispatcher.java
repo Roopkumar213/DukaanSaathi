@@ -17,13 +17,13 @@ import java.math.BigDecimal;
 import java.util.*;
 
 /**
- * Parses Gemini Live `toolCall` payloads, validates arguments, dispatches to {@link VoiceBusinessTools}
- * under the authenticated shop context, and formats Gemini Live `toolResponse` and frontend events.
+ * Parses Sarvam `toolCall` payloads, validates arguments, dispatches to {@link VoiceBusinessTools}
+ * under the authenticated shop context, and formats Sarvam `toolResponse` and frontend events.
  */
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class GeminiToolDispatcher {
+public class SarvamToolDispatcher {
 
     private static final Set<String> ALLOWED_PAYMENT_MODES = Set.of("CASH", "UPI", "KHATA", "CREDIT", "SPLIT");
 
@@ -33,7 +33,7 @@ public class GeminiToolDispatcher {
     @Getter
     @Builder
     public static class DispatchResult {
-        private final ObjectNode geminiToolResponse;
+        private final ObjectNode sarvamToolResponse;
         private final List<ObjectNode> frontendEvents;
     }
 
@@ -52,16 +52,16 @@ public class GeminiToolDispatcher {
             log.error("Attempted tool dispatch without authenticated shopId");
             frontendEvents.add(buildFrontendError("UNAUTHORIZED", "Authenticated shop context is missing."));
             return DispatchResult.builder()
-                    .geminiToolResponse(toolResponseRoot)
+                    .sarvamToolResponse(toolResponseRoot)
                     .frontendEvents(frontendEvents)
                     .build();
         }
 
         if (toolCallNode == null || !toolCallNode.has("functionCalls") || !toolCallNode.get("functionCalls").isArray()) {
-            log.warn("Malformed Gemini toolCall payload: missing functionCalls array");
+            log.warn("Malformed Sarvam toolCall payload: missing functionCalls array");
             frontendEvents.add(buildFrontendError("MALFORMED_TOOL_CALL", "Received malformed tool call from AI assistant."));
             return DispatchResult.builder()
-                    .geminiToolResponse(toolResponseRoot)
+                    .sarvamToolResponse(toolResponseRoot)
                     .frontendEvents(frontendEvents)
                     .build();
         }
@@ -69,7 +69,7 @@ public class GeminiToolDispatcher {
         JsonNode functionCalls = toolCallNode.get("functionCalls");
         for (JsonNode fc : functionCalls) {
             if (fc == null || !fc.isObject()) {
-                log.warn("Skipping non-object functionCall entry in Gemini toolCall");
+                log.warn("Skipping non-object functionCall entry in Sarvam toolCall");
                 continue;
             }
 
@@ -78,7 +78,7 @@ public class GeminiToolDispatcher {
             JsonNode argsNode = fc.get("args");
 
             if (callId.isEmpty()) {
-                log.warn("Received Gemini functionCall without id for tool '{}'", toolName);
+                log.warn("Received Sarvam functionCall without id for tool '{}'", toolName);
             }
 
             SingleCallOutcome outcome = executeSingleCall(shopId, userId, toolName, argsNode, spokenTranscript);
@@ -86,23 +86,23 @@ public class GeminiToolDispatcher {
             ObjectNode fnResp = functionResponses.addObject();
             fnResp.put("id", callId);
             fnResp.put("name", toolName);
-            fnResp.set("response", outcome.geminiResponse);
+            fnResp.set("response", outcome.sarvamResponse);
 
             frontendEvents.addAll(outcome.frontendEvents);
         }
 
         return DispatchResult.builder()
-                .geminiToolResponse(toolResponseRoot)
+                .sarvamToolResponse(toolResponseRoot)
                 .frontendEvents(frontendEvents)
                 .build();
     }
 
     private static class SingleCallOutcome {
-        final ObjectNode geminiResponse;
+        final ObjectNode sarvamResponse;
         final List<ObjectNode> frontendEvents;
 
-        SingleCallOutcome(ObjectNode geminiResponse, List<ObjectNode> frontendEvents) {
-            this.geminiResponse = geminiResponse;
+        SingleCallOutcome(ObjectNode sarvamResponse, List<ObjectNode> frontendEvents) {
+            this.sarvamResponse = sarvamResponse;
             this.frontendEvents = frontendEvents;
         }
     }
@@ -127,19 +127,18 @@ public class GeminiToolDispatcher {
 
         try {
             return switch (toolName) {
-                case GeminiLiveToolRegistry.FN_SEARCH_PRODUCTS -> handleSearchProducts(shopId, args);
-                case GeminiLiveToolRegistry.FN_CHECK_INVENTORY_AND_PRICE -> handleCheckInventoryAndPrice(shopId, args);
-                case GeminiLiveToolRegistry.FN_SEARCH_CUSTOMER_AND_LEDGER -> handleSearchCustomerAndLedger(shopId, args);
-                case GeminiLiveToolRegistry.FN_CALCULATE_SALE -> handleCalculateSale(shopId, args, spokenTranscript);
-                case GeminiLiveToolRegistry.FN_FINALIZE_SALE -> handleFinalizeSale(shopId, userId, args);
-                case GeminiLiveToolRegistry.FN_QUERY_SALES_SUMMARY -> handleQuerySalesSummary(shopId, args);
+                case SarvamToolRegistry.FN_SEARCH_PRODUCTS -> handleSearchProducts(shopId, args);
+                case SarvamToolRegistry.FN_CHECK_INVENTORY_AND_PRICE -> handleCheckInventoryAndPrice(shopId, args);
+                case SarvamToolRegistry.FN_SEARCH_CUSTOMER_AND_LEDGER -> handleSearchCustomerAndLedger(shopId, args);
+                case SarvamToolRegistry.FN_CALCULATE_SALE -> handleCalculateSale(shopId, args, spokenTranscript);
+                case SarvamToolRegistry.FN_QUERY_SALES_SUMMARY -> handleQuerySalesSummary(shopId, args);
                 default -> {
-                    log.warn("Rejected unknown Gemini function call: {}", toolName);
+                    log.warn("Rejected unknown Sarvam function call: {}", toolName);
                     yield errorOutcome("UNKNOWN_FUNCTION", "Unsupported function '" + toolName + "'.");
                 }
             };
         } catch (Exception ex) {
-            log.error("Unexpected error executing Gemini tool '{}': {}", toolName, ex.getMessage(), ex);
+            log.error("Unexpected error executing Sarvam tool '{}': {}", toolName, ex.getMessage(), ex);
             return errorOutcome("TOOL_EXECUTION_ERROR", "Unable to complete shop operation due to an internal error.");
         }
     }
@@ -308,7 +307,7 @@ public class GeminiToolDispatcher {
                 requestedItems,
                 paymentMode,
                 claimedAmount,
-                spokenTranscript != null ? spokenTranscript : "Gemini Live voice sale"
+                spokenTranscript != null ? spokenTranscript : "Sarvam voice sale"
         );
 
         if (!res.isSuccess()) {
@@ -341,42 +340,6 @@ public class GeminiToolDispatcher {
         cardMsg.put("spokenReply", res.getMessage());
         cardMsg.set("data", objectMapper.valueToTree(res.getData()));
         events.add(cardMsg);
-
-        return new SingleCallOutcome(response, events);
-    }
-
-    private SingleCallOutcome handleFinalizeSale(String shopId, String userId, ObjectNode args) {
-        String draftId = extractRequiredNonBlankString(args, "draftId");
-        if (draftId == null) {
-            return invalidStringArgOutcome(args, "draftId");
-        }
-
-        ToolExecutionResult res = voiceBusinessTools.finalizeSale(shopId, userId, draftId);
-        if (!res.isSuccess()) {
-            return toolFailureOutcome(res, true);
-        }
-
-        ObjectNode response = objectMapper.createObjectNode();
-        response.put("success", true);
-        response.put("message", res.getMessage());
-        if (res.getData() instanceof Map<?, ?> data) {
-            copyField(data, "saleId", response, "saleId");
-            copyField(data, "totalAmount", response, "finalAmount");
-            copyField(data, "totalAmount", response, "totalAmount");
-            copyField(data, "customerName", response, "customerName");
-            copyField(data, "amountPaid", response, "amountPaid");
-            copyField(data, "amountCredit", response, "amountCredit");
-            copyField(data, "paymentMode", response, "paymentMode");
-            copyField(data, "paymentStatus", response, "paymentStatus");
-            copyField(data, "transactionStatus", response, "transactionStatus");
-        }
-
-        List<ObjectNode> events = new ArrayList<>();
-        ObjectNode finalizedMsg = objectMapper.createObjectNode();
-        finalizedMsg.put("type", "sale_finalized");
-        finalizedMsg.put("spokenReply", res.getMessage());
-        finalizedMsg.set("data", objectMapper.valueToTree(res.getData()));
-        events.add(finalizedMsg);
 
         return new SingleCallOutcome(response, events);
     }

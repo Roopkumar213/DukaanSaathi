@@ -3,7 +3,7 @@ package com.dukaanai.backend.websocket;
 import com.dukaanai.backend.dto.ProductDtos.ProductDto;
 import com.dukaanai.backend.service.VoiceBusinessTools;
 import com.dukaanai.backend.service.VoiceBusinessTools.ToolExecutionResult;
-import com.dukaanai.backend.websocket.GeminiToolDispatcher.DispatchResult;
+import com.dukaanai.backend.websocket.SarvamToolDispatcher.DispatchResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -23,17 +23,17 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class GeminiToolDispatcherTest {
+class SarvamToolDispatcherTest {
 
     @Mock
     private VoiceBusinessTools voiceBusinessTools;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private GeminiToolDispatcher dispatcher;
+    private SarvamToolDispatcher dispatcher;
 
     @BeforeEach
     void setUp() {
-        dispatcher = new GeminiToolDispatcher(voiceBusinessTools, objectMapper);
+        dispatcher = new SarvamToolDispatcher(voiceBusinessTools, objectMapper);
     }
 
     @Test
@@ -65,7 +65,7 @@ class GeminiToolDispatcherTest {
                 """);
 
         DispatchResult result = dispatcher.dispatchToolCalls("shop-A", "user-1", toolCall, "search rice");
-        JsonNode fnResp = result.getGeminiToolResponse().path("toolResponse").path("functionResponses").get(0);
+        JsonNode fnResp = result.getSarvamToolResponse().path("toolResponse").path("functionResponses").get(0);
 
         assertEquals("call-1", fnResp.path("id").asText());
         assertEquals("searchProducts", fnResp.path("name").asText());
@@ -110,7 +110,7 @@ class GeminiToolDispatcherTest {
         verify(voiceBusinessTools).checkInventoryAndPrice("shop-auth", "Rice");
         verify(voiceBusinessTools, never()).checkInventoryAndPrice(eq("shop-evil"), anyString());
 
-        JsonNode resp = result.getGeminiToolResponse().path("toolResponse").path("functionResponses").get(0).path("response");
+        JsonNode resp = result.getSarvamToolResponse().path("toolResponse").path("functionResponses").get(0).path("response");
         assertTrue(resp.path("success").asBoolean());
         assertEquals("Rice", resp.path("productName").asText());
         assertEquals(25, resp.path("availableStock").asInt());
@@ -142,7 +142,7 @@ class GeminiToolDispatcherTest {
                 """);
 
         DispatchResult result = dispatcher.dispatchToolCalls("shop-1", "user-1", toolCall, null);
-        JsonNode resp = result.getGeminiToolResponse().path("toolResponse").path("functionResponses").get(0).path("response");
+        JsonNode resp = result.getSarvamToolResponse().path("toolResponse").path("functionResponses").get(0).path("response");
         assertEquals("Ramesh", resp.path("customerName").asText());
         assertEquals(240.00, resp.path("outstandingBalance").asDouble(), 0.01);
     }
@@ -191,7 +191,7 @@ class GeminiToolDispatcherTest {
         assertEquals("Rice", itemsCaptor.getValue().get(0).get("name"));
         assertEquals(0, new BigDecimal("2").compareTo((BigDecimal) itemsCaptor.getValue().get(0).get("quantity")));
 
-        JsonNode resp = result.getGeminiToolResponse().path("toolResponse").path("functionResponses").get(0).path("response");
+        JsonNode resp = result.getSarvamToolResponse().path("toolResponse").path("functionResponses").get(0).path("response");
         assertTrue(resp.path("success").asBoolean());
         assertTrue(resp.path("confirmationRequired").asBoolean());
         assertEquals("draft-123", resp.path("draftId").asText());
@@ -205,42 +205,13 @@ class GeminiToolDispatcherTest {
     }
 
     @Test
-    void dispatchesFinalizeSaleAndEmitsSaleFinalizedEvent() throws Exception {
-        when(voiceBusinessTools.finalizeSale("shop-1", "user-1", "draft-123"))
-                .thenReturn(ToolExecutionResult.builder()
-                        .success(true)
-                        .toolName("finalize_sale")
-                        .message("Sale recorded successfully for ₹340.00.")
-                        .data(Map.of(
-                                "saleId", "sale-999",
-                                "totalAmount", new BigDecimal("340.00"),
-                                "customerName", "Ramesh",
-                                "amountPaid", new BigDecimal("340.00"),
-                                "amountCredit", BigDecimal.ZERO,
-                                "paymentMode", "CASH",
-                                "paymentStatus", "PAID",
-                                "transactionStatus", "CONFIRMED"
-                        ))
-                        .build());
-
-        JsonNode toolCall = objectMapper.readTree("""
-                {
-                  "functionCalls": [
-                    { "id": "call-fin-1", "name": "finalizeSale", "args": { "draftId": "draft-123" } }
-                  ]
-                }
+    void cannotFinalizeSalesFromModelOutput() throws Exception {
+        JsonNode call = objectMapper.readTree("""
+                {"functionCalls":[{"id":"x","name":"finalizeSale","args":{"draftId":"fake"}}]}
                 """);
-
-        DispatchResult result = dispatcher.dispatchToolCalls("shop-1", "user-1", toolCall, "Yes confirm");
-        JsonNode resp = result.getGeminiToolResponse().path("toolResponse").path("functionResponses").get(0).path("response");
-        assertTrue(resp.path("success").asBoolean());
-        assertEquals("sale-999", resp.path("saleId").asText());
-        assertEquals("PAID", resp.path("paymentStatus").asText());
-        assertEquals("CONFIRMED", resp.path("transactionStatus").asText());
-        assertEquals(340.00, resp.path("finalAmount").asDouble(), 0.01);
-
-        assertEquals(1, result.getFrontendEvents().size());
-        assertEquals("sale_finalized", result.getFrontendEvents().get(0).path("type").asText());
+        var result = dispatcher.dispatchToolCalls("shop-1", "user-1", call, null);
+        assertEquals("error", result.getFrontendEvents().getFirst().path("type").asText());
+        verifyNoInteractions(voiceBusinessTools);
     }
 
     @Test
@@ -268,7 +239,7 @@ class GeminiToolDispatcherTest {
                 """);
 
         DispatchResult result = dispatcher.dispatchToolCalls("shop-1", "user-1", toolCall, null);
-        JsonNode resp = result.getGeminiToolResponse().path("toolResponse").path("functionResponses").get(0).path("response");
+        JsonNode resp = result.getSarvamToolResponse().path("toolResponse").path("functionResponses").get(0).path("response");
         assertTrue(resp.path("success").asBoolean());
         assertEquals("today", resp.path("period").asText());
         assertEquals(3L, resp.path("transactionCount").asLong());
@@ -286,7 +257,7 @@ class GeminiToolDispatcherTest {
                 """);
 
         DispatchResult result = dispatcher.dispatchToolCalls("shop-1", "user-1", toolCall, null);
-        JsonNode fnResp = result.getGeminiToolResponse().path("toolResponse").path("functionResponses").get(0);
+        JsonNode fnResp = result.getSarvamToolResponse().path("toolResponse").path("functionResponses").get(0);
         assertEquals("call-bad-1", fnResp.path("id").asText());
         assertEquals("dropAllTables", fnResp.path("name").asText());
         assertFalse(fnResp.path("response").path("success").asBoolean());
@@ -308,11 +279,11 @@ class GeminiToolDispatcherTest {
                 """);
 
         DispatchResult result = dispatcher.dispatchToolCalls("shop-1", "user-1", toolCall, null);
-        JsonNode responses = result.getGeminiToolResponse().path("toolResponse").path("functionResponses");
+        JsonNode responses = result.getSarvamToolResponse().path("toolResponse").path("functionResponses");
         assertEquals(3, responses.size());
         assertEquals("INVALID_ARGUMENT_TYPE", responses.get(0).path("response").path("errorCode").asText());
         assertEquals("INVALID_QUANTITY", responses.get(1).path("response").path("errorCode").asText());
-        assertEquals("MISSING_ARGUMENT", responses.get(2).path("response").path("errorCode").asText());
+        assertEquals("UNKNOWN_FUNCTION", responses.get(2).path("response").path("errorCode").asText());
         verifyNoInteractions(voiceBusinessTools);
     }
 
@@ -343,7 +314,7 @@ class GeminiToolDispatcherTest {
                 """);
 
         DispatchResult result = dispatcher.dispatchToolCalls("shop-1", "user-1", toolCall, null);
-        JsonNode responses = result.getGeminiToolResponse().path("toolResponse").path("functionResponses");
+        JsonNode responses = result.getSarvamToolResponse().path("toolResponse").path("functionResponses");
         assertEquals(2, responses.size());
         assertEquals("multi-1", responses.get(0).path("id").asText());
         assertEquals("checkInventoryAndPrice", responses.get(0).path("name").asText());

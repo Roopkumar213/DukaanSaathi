@@ -2,6 +2,8 @@ server:
   port: ${PORT:8080}
 
 spring:
+  config:
+    import: optional:file:../.env[.properties],optional:file:./.env[.properties]
   application:
     name: dukaanai-backend
   data:
@@ -20,11 +22,10 @@ dukaanai:
   storage:
     upload-dir: ${UPLOAD_DIR:uploads}
   ai:
-    provider: ${AI_PROVIDER:mock} # 'mock' or 'gemini'
-    gemini:
-      api-key: ${AI_API_KEY:}
-      model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
-      live-model: ${GEMINI_LIVE_MODEL:gemini-live-1}
+    provider: ${AI_PROVIDER:sarvam}
+    sarvam:
+      api-key: ${SARVAM_API_KEY:}
+      model: ${SARVAM_MODEL:sarvam-105b-conversations}
   payment:
     webhook-secret: ${UPI_WEBHOOK_SECRET:dukaansaathi-upi-webhook-test-secret}
     verification-provider: ${UPI_VERIFICATION_PROVIDER:manual}

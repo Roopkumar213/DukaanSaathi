@@ -44,6 +44,17 @@ public class InventoryService {
                 .collect(Collectors.toList());
     }
 
+    public List<ProductDto> assistantMatches(String shopId, String name) {
+        List<ProductDto> matches = searchProducts(shopId, name);
+        if (name == null || name.isBlank()) return matches;
+        String canonical = ProductAliases.canonical(name);
+        if (matches.isEmpty() && !canonical.equalsIgnoreCase(name.trim())) {
+            return productRepository.findByShopIdAndNameIgnoreCase(shopId, canonical)
+                    .map(this::mapToDto).stream().toList();
+        }
+        return matches;
+    }
+
     @Transactional
     public ProductDto createProduct(String shopId, ProductRequest req) {
         Shop shop = shopRepository.findById(shopId)

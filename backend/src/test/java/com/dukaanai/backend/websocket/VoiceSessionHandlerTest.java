@@ -8,11 +8,10 @@ import com.dukaanai.backend.repository.ShopRepository;
 import com.dukaanai.backend.repository.UserRepository;
 import com.dukaanai.backend.security.JwtTokenProvider;
 import com.dukaanai.backend.security.UserPrincipal;
-import com.dukaanai.backend.service.AIService;
+import com.dukaanai.backend.service.impl.SarvamAIService;
 import com.dukaanai.backend.service.AiQueryService;
 import com.dukaanai.backend.service.InventoryService;
 import com.dukaanai.backend.service.VoiceBusinessTools;
-import com.dukaanai.backend.websocket.VoiceSessionHandler.ClientSessionContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,9 +25,7 @@ import org.springframework.web.socket.WebSocketSession;
 
 import java.math.BigDecimal;
 import java.net.URI;
-import java.net.http.WebSocket;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -44,17 +41,16 @@ class VoiceSessionHandlerTest {
     @Autowired
     private VoiceBusinessTools voiceBusinessTools;
 
-    @Autowired
-    private AIService aiService;
+    private final SarvamAIService sarvam = mock(SarvamAIService.class);
 
     @Autowired
     private AiQueryService aiQueryService;
 
     @Autowired
-    private GeminiLiveToolRegistry geminiLiveToolRegistry;
+    private SarvamToolRegistry sarvamToolRegistry;
 
     @Autowired
-    private GeminiToolDispatcher geminiToolDispatcher;
+    private SarvamToolDispatcher sarvamToolDispatcher;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -80,16 +76,12 @@ class VoiceSessionHandlerTest {
         handler = new VoiceSessionHandler(
                 jwtTokenProvider,
                 voiceBusinessTools,
-                aiService,
+                sarvam,
                 aiQueryService,
-                geminiLiveToolRegistry,
-                geminiToolDispatcher,
+                sarvamToolRegistry,
+                sarvamToolDispatcher,
                 objectMapper
         );
-        // Execute tool calls synchronously inside unit tests for deterministic assertions
-        handler.setToolExecutor(Runnable::run);
-        handler.configureGeminiSettings("gemini", "", "gemini-2.0-flash-exp");
-
         owner = userRepository.save(User.builder()
                 .email("ws-owner-" + System.nanoTime() + "@dukaansaathi.test")
                 .password("hashed")
@@ -111,123 +103,60 @@ class VoiceSessionHandlerTest {
                 .build());
     }
 
-    @Test
-    void setupPayloadIncludesAllSixFunctionDeclarationsAndShopVocabulary() {
-        ClientSessionContext ctx = new ClientSessionContext();
-        ctx.shopId = shop.getId();
-        ctx.userId = owner.getId();
-        ctx.merchantName = owner.getFullName();
-        ctx.vocabulary = voiceBusinessTools.getShopContextVocabulary(shop.getId());
+    private WebSocketSession connect() throws Exception {
+        var session = mock(WebSocketSession.class);
+        when(session.getId()).thenReturn("test");
+        when(session.isOpen()).thenReturn(true);
+        String token = jwtTokenProvider.generateToken(UserPrincipal.create(owner, shop));
+        when(session.getUri()).thenReturn(URI.create("ws://localhost/ws?token=" + token));
+        when(sarvam.configured()).thenReturn(true);
+        when(sarvam.normalizeCommand(anyString())).thenAnswer(call -> call.getArgument(0));
+        handler.afterConnectionEstablished(session);
+        return session;
+    }
 
-        JsonNode setup = handler.buildGeminiLiveSetupPayload(ctx);
-        JsonNode setupObj = setup.path("setup");
-        assertEquals("models/gemini-2.0-flash-exp", setupObj.path("model").asText());
-        assertEquals("AUDIO", setupObj.path("generationConfig").path("responseModalities").get(0).asText());
-
-        String sysText = setupObj.path("systemInstruction").path("parts").get(0).path("text").asText();
-        assertTrue(sysText.contains("Lakshmi Kirana"));
-        assertTrue(sysText.contains("Rice"));
-
-        JsonNode declarations = setupObj.path("tools").get(0).path("functionDeclarations");
-        assertEquals(6, declarations.size());
+    private JsonNode tool(String name, String arguments) {
+        var calls = objectMapper.createArrayNode();
+        calls.addObject().put("id", "id").putObject("function").put("name", name).put("arguments", arguments);
+        return calls;
     }
 
     @Test
-    void endToEndGeminiLiveToolCallsCheckInventoryAndExecuteSaleConfirmationLifecycle() throws Exception {
-        WebSocketSession frontendSession = mock(WebSocketSession.class);
-        when(frontendSession.getId()).thenReturn("fe-sess-1");
-        when(frontendSession.isOpen()).thenReturn(true);
+    void audioRoundTripUsesShopInventoryAndSelectedLanguage() throws Exception {
+        var session = connect();
+        when(sarvam.transcribe(any())).thenReturn("Rice stock?");
+        when(sarvam.selectTool(anyString(), any())).thenReturn(tool("checkInventoryAndPrice", "{\"productName\":\"Rice\"}"));
+        when(sarvam.synthesize(anyString(), eq("te"))).thenReturn("audio");
+        String chunk = java.util.Base64.getEncoder().encodeToString(new byte[4096]);
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio\",\"data\":\"" + chunk + "\"}"));
+        verify(sarvam, never()).transcribe(any());
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio_end\",\"language\":\"te\"}"));
+        var sent = ArgumentCaptor.forClass(TextMessage.class);
+        verify(session, atLeast(4)).sendMessage(sent.capture());
+        assertTrue(sent.getAllValues().stream().anyMatch(m -> m.getPayload().contains("availableStock")));
+        assertTrue(sent.getAllValues().stream().anyMatch(m -> m.getPayload().contains("audio_out")));
+    }
 
-        WebSocket geminiSocket = mock(WebSocket.class);
-        when(geminiSocket.sendText(anyString(), anyBoolean()))
-                .thenReturn(CompletableFuture.completedFuture(geminiSocket));
-
-        ClientSessionContext ctx = new ClientSessionContext();
-        ctx.shopId = shop.getId();
-        ctx.userId = owner.getId();
-        ctx.merchantName = owner.getFullName();
-        ctx.webSocketSession = frontendSession;
-        ctx.geminiLiveSocket = geminiSocket;
-        ctx.lastTranscript = "Sell 2 kg rice to Ramesh";
-
-        // 1. Gemini invokes checkInventoryAndPrice("Rice")
-        String checkInventoryMsg = """
-                {
-                  "toolCall": {
-                    "functionCalls": [
-                      { "id": "gc-1", "name": "checkInventoryAndPrice", "args": { "productName": "Rice" } }
-                    ]
-                  }
-                }
-                """;
-        handler.handleGeminiLiveResponse(ctx, checkInventoryMsg);
-
-        ArgumentCaptor<CharSequence> geminiOutCaptor = ArgumentCaptor.forClass(CharSequence.class);
-        verify(geminiSocket, times(1)).sendText(geminiOutCaptor.capture(), eq(true));
-        JsonNode invToolResp = objectMapper.readTree(geminiOutCaptor.getValue().toString());
-        JsonNode invFnResp = invToolResp.path("toolResponse").path("functionResponses").get(0);
-        assertEquals("gc-1", invFnResp.path("id").asText());
-        assertEquals(25, invFnResp.path("response").path("availableStock").asInt());
-        assertEquals(170, invFnResp.path("response").path("unitPrice").asInt());
-
-        // 2. Gemini invokes calculateSale -> must create draft & emit confirmation_card, NOT commit sale yet
-        String calcSaleMsg = """
-                {
-                  "toolCall": {
-                    "functionCalls": [
-                      {
-                        "id": "gc-2",
-                        "name": "calculateSale",
-                        "args": {
-                          "customerName": "Ramesh",
-                          "items": [ { "productName": "Rice", "quantity": 2 } ]
-                        }
-                      }
-                    ]
-                  }
-                }
-                """;
-        handler.handleGeminiLiveResponse(ctx, calcSaleMsg);
-
-        assertEquals(0, saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).size(),
-                "calculateSale must NOT commit a sale before merchant confirmation");
-
-        verify(geminiSocket, times(2)).sendText(geminiOutCaptor.capture(), eq(true));
-        JsonNode calcToolResp = objectMapper.readTree(geminiOutCaptor.getValue().toString())
-                .path("toolResponse").path("functionResponses").get(0).path("response");
-        String draftId = calcToolResp.path("draftId").asText();
-        assertFalse(draftId.isBlank());
-        assertEquals(340.00, calcToolResp.path("totalAmount").asDouble(), 0.01);
-        assertTrue(ctx.awaitingConfirmation);
-
-        ArgumentCaptor<TextMessage> feCaptor = ArgumentCaptor.forClass(TextMessage.class);
-        verify(frontendSession, atLeast(2)).sendMessage(feCaptor.capture());
-        List<TextMessage> feMessages = feCaptor.getAllValues();
-        assertTrue(feMessages.stream().anyMatch(m -> m.getPayload().contains("\"type\":\"confirmation_card\"")
-                && m.getPayload().contains(draftId)));
-
-        // 3. Gemini invokes finalizeSale after explicit confirmation
-        String finalizeMsg = """
-                {
-                  "toolCall": {
-                    "functionCalls": [
-                      { "id": "gc-3", "name": "finalizeSale", "args": { "draftId": "%s" } }
-                    ]
-                  }
-                }
-                """.formatted(draftId);
-        handler.handleGeminiLiveResponse(ctx, finalizeMsg);
-
-        verify(geminiSocket, times(3)).sendText(geminiOutCaptor.capture(), eq(true));
-        JsonNode finToolResp = objectMapper.readTree(geminiOutCaptor.getValue().toString())
-                .path("toolResponse").path("functionResponses").get(0).path("response");
-        assertTrue(finToolResp.path("success").asBoolean());
-        assertEquals("CONFIRMED", finToolResp.path("transactionStatus").asText());
+    @Test
+    void onlyCurrentDraftCanBeConfirmedOnce() throws Exception {
+        var session = connect();
+        var saleCalls = (com.fasterxml.jackson.databind.node.ArrayNode) tool("calculateSale", """
+                {"items":[{"productName":"Rice","quantity":2}],"customerName":"Ramesh","paymentMode":"KHATA"}
+                """);
+        saleCalls.insert(0, tool("checkInventoryAndPrice", "{\"productName\":\"Rice\"}").get(0));
+        when(sarvam.selectTool(anyString(), any())).thenReturn(saleCalls);
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"text_query\",\"text\":\"Sold rice\"}"));
+        var sent = ArgumentCaptor.forClass(TextMessage.class);
+        verify(session, atLeast(3)).sendMessage(sent.capture());
+        var card = objectMapper.readTree(sent.getAllValues().getLast().getPayload());
+        assertEquals("confirmation_card", card.path("type").asText());
+        assertEquals(340, card.at("/data/totalAmount").asInt());
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"confirm_sale\",\"draftId\":\"wrong\"}"));
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        var confirm = new TextMessage("{\"type\":\"confirm_sale\",\"draftId\":\"" + card.at("/data/draftId").asText() + "\"}");
+        handler.handleTextMessage(session, confirm);
+        handler.handleTextMessage(session, confirm);
         assertEquals(1, saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).size());
-        assertFalse(ctx.awaitingConfirmation);
-
-        verify(frontendSession, atLeast(3)).sendMessage(feCaptor.capture());
-        assertTrue(feCaptor.getAllValues().stream().anyMatch(m -> m.getPayload().contains("\"type\":\"sale_finalized\"")));
     }
 
     @Test

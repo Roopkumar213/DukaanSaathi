@@ -88,7 +88,7 @@ export default function AIAssistant() {
     if (state === 'LISTENING') {
       stopListening();
     } else {
-      startListening();
+      startListening(selectedLanguage);
     }
   };
 
@@ -205,6 +205,7 @@ export default function AIAssistant() {
           <div className="relative flex items-center justify-center mb-4">
             <button
               onClick={handleMicClick}
+              disabled={state === 'PROCESSING' || !!pendingSale}
               aria-label={state === 'LISTENING' ? 'Stop listening' : 'Start speaking'}
               className={`w-20 h-20 rounded-full flex items-center justify-center transition-all ${
                 state === 'LISTENING'

@@ -7,16 +7,12 @@ import com.dukaanai.backend.dto.CustomerDtos.PaymentDto;
 import com.dukaanai.backend.dto.ProductDtos.ProductDto;
 import com.dukaanai.backend.dto.SaleDtos.SaleResponse;
 import com.dukaanai.backend.dto.SaleDtos.SaleSummaryDto;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -28,7 +24,33 @@ public class AiQueryService {
     private final CustomerKhataService customerKhataService;
     private final SaleService saleService;
     private final AIService aiService;
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+
+    /** The model extracts quantities and names. The catalog supplies every price. */
+    public NaturalSaleParseResponse parseSale(String shopId, String text) {
+        var sale = aiService.parseNaturalSale(text);
+        BigDecimal total = BigDecimal.ZERO;
+        for (var item : sale.getItems()) {
+            var product = inventoryService.assistantMatches(shopId, item.getName()).stream()
+                    .filter(p -> p.getName().equalsIgnoreCase(item.getName().trim())
+                            || p.getName().equalsIgnoreCase(ProductAliases.canonical(item.getName())))
+                    .findFirst().orElseThrow(() -> new IllegalArgumentException("Check the item name against inventory."));
+            if (item.getQuantity().compareTo(product.getQuantity()) > 0) {
+                throw new IllegalArgumentException("Insufficient stock for " + product.getName());
+            }
+            item.setName(product.getName());
+            item.setUnit(product.getUnit());
+            item.setEstimatedPrice(product.getPrice());
+            total = total.add(product.getPrice().multiply(item.getQuantity()));
+        }
+        BigDecimal paid = sale.getAmountPaid() == null ? BigDecimal.ZERO : sale.getAmountPaid();
+        if (paid.signum() < 0 || paid.compareTo(total) > 0) {
+            throw new IllegalArgumentException("Check the payment against the catalog total.");
+        }
+        sale.setTotalAmount(total);
+        sale.setAmountPaid(paid);
+        sale.setAmountCredit(total.subtract(paid));
+        return sale;
+    }
 
     public AiQueryResponse executeQuery(String shopId, String question) {
         return executeQuery(shopId, question, "en");
@@ -43,7 +65,7 @@ public class AiQueryService {
         // ─────────────────────────────────────────────────────────────────────────────
         if (isSaleDictationIntent(q)) {
             try {
-                NaturalSaleParseResponse parsed = aiService.parseNaturalSale(question);
+                NaturalSaleParseResponse parsed = parseSale(shopId, question);
                 if (parsed != null && parsed.getItems() != null && !parsed.getItems().isEmpty()) {
                     String itemsSummary = parsed.getItems().stream()
                             .map(i -> i.getQuantity() + " " + i.getUnit() + " " + i.getName())
@@ -66,7 +88,7 @@ public class AiQueryService {
                             .build();
                 }
             } catch (Exception e) {
-                log.warn("Failed to parse sale dictation: {}", e.getMessage());
+                log.warn("Could not parse sale dictation");
             }
         }
 
@@ -90,7 +112,7 @@ public class AiQueryService {
                 reply = "You have " + lowStock.size() + " product(s) running low in stock: " + itemsList + ".";
             }
 
-            String groundedReply = tryGenerateGroundedResponse(question, "LOW_STOCK_QUERY", lowStock, reply, language);
+            String groundedReply = tryGenerateGroundedResponse(question, "LOW_STOCK_QUERY", reply, language);
             return AiQueryResponse.builder()
                     .queryType("LOW_STOCK_LIST")
                     .reply(groundedReply)
@@ -104,7 +126,7 @@ public class AiQueryService {
         // 3. INVENTORY & STOCK INQUIRY
         // E.g.: "How much rice is left?", "Sugar stock", "బియ్యం ఎంత ఉంది?", "चामल कितना है"
         // ─────────────────────────────────────────────────────────────────────────────
-        String targetProductKey = extractProductKeyword(q);
+        String targetProductKey = ProductAliases.inQuestion(q);
         if (targetProductKey != null || isGeneralInventoryIntent(q)) {
             List<ProductDto> products = inventoryService.getProducts(shopId);
 
@@ -131,7 +153,7 @@ public class AiQueryService {
                     reply = standardName + " is not currently available in your inventory.";
                 }
 
-                String groundedReply = tryGenerateGroundedResponse(question, "INVENTORY_QUERY", matched, reply, language);
+                String groundedReply = tryGenerateGroundedResponse(question, "INVENTORY_QUERY", reply, language);
                 return AiQueryResponse.builder()
                         .queryType("INVENTORY_CHECK")
                         .reply(groundedReply)
@@ -149,7 +171,7 @@ public class AiQueryService {
                 reply = "Your shop inventory currently has " + products.size() + " active product item(s).";
             }
 
-            String groundedReply = tryGenerateGroundedResponse(question, "INVENTORY_QUERY", products, reply, language);
+            String groundedReply = tryGenerateGroundedResponse(question, "INVENTORY_QUERY", reply, language);
             return AiQueryResponse.builder()
                     .queryType("INVENTORY_LIST")
                     .reply(groundedReply)
@@ -176,7 +198,7 @@ public class AiQueryService {
                     reply = matchedCustomer.getName() + " has no outstanding balance. Their Khata account is completely clear.";
                 }
 
-                String groundedReply = tryGenerateGroundedResponse(question, "KHATA_QUERY", matchedCustomer, reply, language);
+                String groundedReply = tryGenerateGroundedResponse(question, "KHATA_QUERY", reply, language);
                 return AiQueryResponse.builder()
                         .queryType("CUSTOMER_KHATA")
                         .reply(groundedReply)
@@ -204,7 +226,7 @@ public class AiQueryService {
                 reply = debtors.size() + " customer(s) currently owe you a total of ₹" + totalDebt + ". Outstanding balances: " + debtorListStr + ".";
             }
 
-            String groundedReply = tryGenerateGroundedResponse(question, "KHATA_QUERY", debtors, reply, language);
+            String groundedReply = tryGenerateGroundedResponse(question, "KHATA_QUERY", reply, language);
             return AiQueryResponse.builder()
                     .queryType("DEBTOR_LIST")
                     .reply(groundedReply)
@@ -230,7 +252,7 @@ public class AiQueryService {
                         + summary.getCreditSales() + " on credit).";
             }
 
-            String groundedReply = tryGenerateGroundedResponse(question, "SALES_QUERY", summary, reply, language);
+            String groundedReply = tryGenerateGroundedResponse(question, "SALES_QUERY", reply, language);
             return AiQueryResponse.builder()
                     .queryType("TODAY_SALES_SUMMARY")
                     .reply(groundedReply)
@@ -258,7 +280,7 @@ public class AiQueryService {
                 reply = "You have recorded " + payments.size() + " payment(s) totaling ₹" + totalPayments + ".";
             }
 
-            String groundedReply = tryGenerateGroundedResponse(question, "PAYMENT_QUERY", payments, reply, language);
+            String groundedReply = tryGenerateGroundedResponse(question, "PAYMENT_QUERY", reply, language);
             return AiQueryResponse.builder()
                     .queryType("PAYMENT_SUMMARY")
                     .reply(groundedReply)
@@ -283,7 +305,7 @@ public class AiQueryService {
             String reply = customer.getName() + " has made " + custSales.size() + " purchase(s) totaling ₹"
                     + totalPurchased + ". Current outstanding Khata balance is ₹" + customer.getBalance() + ".";
 
-            String groundedReply = tryGenerateGroundedResponse(question, "CUSTOMER_QUERY", customer, reply, language);
+            String groundedReply = tryGenerateGroundedResponse(question, "CUSTOMER_QUERY", reply, language);
             return AiQueryResponse.builder()
                     .queryType("CUSTOMER_PURCHASES")
                     .reply(groundedReply)
@@ -302,7 +324,7 @@ public class AiQueryService {
                 reply = "You currently have " + allCustomers.size() + " registered customer(s) in your Dukaan ledger.";
             }
 
-            String groundedReply = tryGenerateGroundedResponse(question, "CUSTOMER_QUERY", allCustomers, reply, language);
+            String groundedReply = tryGenerateGroundedResponse(question, "CUSTOMER_QUERY", reply, language);
             return AiQueryResponse.builder()
                     .queryType("CUSTOMER_LIST")
                     .reply(groundedReply)
@@ -336,23 +358,22 @@ public class AiQueryService {
 
         return AiQueryResponse.builder()
                 .queryType("GENERAL_SUMMARY")
-                .reply(tryGenerateGroundedResponse(question, "GENERAL_SUMMARY", summary, reply, language))
+                .reply(tryGenerateGroundedResponse(question, "GENERAL_SUMMARY", reply, language))
                 .data(summary)
                 .build();
     }
 
     // ─────────────────────────────────────────────────────────────────────────────
-    // Helper: AI Grounding with Gemini / Fallback
+    // Helper: AI Grounding with Sarvam / Fallback
     // ─────────────────────────────────────────────────────────────────────────────
-    private String tryGenerateGroundedResponse(String question, String intent, Object dbData, String fallbackText, String language) {
+    private String tryGenerateGroundedResponse(String question, String intent, String fallbackText, String language) {
         try {
-            String jsonTruth = objectMapper.writeValueAsString(dbData != null ? dbData : Map.of("recordFound", false));
-            String aiResult = aiService.generateGroundedResponse(question, intent, jsonTruth, language);
+            String aiResult = aiService.generateGroundedResponse(question, intent, fallbackText, language);
             if (aiResult != null && !aiResult.trim().isEmpty()) {
                 return aiResult.trim();
             }
         } catch (Exception e) {
-            log.warn("Gemini grounding skipped: {}", e.getMessage());
+            log.warn("Sarvam grounding skipped");
         }
         return fallbackText;
     }
@@ -421,30 +442,6 @@ public class AiQueryService {
                 q.contains("song") || q.contains("recipe") || q.contains("news") ||
                 q.contains("capital of") || q.contains("who is the president") ||
                 q.contains("मौसम") || q.contains("चुटकुला");
-    }
-
-    private String extractProductKeyword(String q) {
-        // Multi-language dictionary mapping regional terms to canonical keys
-        Map<String, String[]> productSynonyms = new HashMap<>();
-        productSynonyms.put("rice", new String[]{"rice", "chawal", "biyyam", "arisi", "akki", "tandul", "चावल", "बिయ్యం", "அரிசி", "ಅಕ್ಕಿ"});
-        productSynonyms.put("sugar", new String[]{"sugar", "cheeni", "panchadara", "sakkarai", "shakkare", "chini", "चीनी", "शक्कर", "పంచదార", "சர்க்கரை", "ಸಕ್ಕರೆ"});
-        productSynonyms.put("oil", new String[]{"oil", "tel", "noone", "ennai", "yenne", "तेल", "నూనె", "எண்ணெய்", "ಎಣ್ಣೆ"});
-        productSynonyms.put("dal", new String[]{"dal", "daal", "pappu", "paruppu", "bele", "दाल", "పప్పు", "பருப்பு", "ಬೇಳೆ"});
-        productSynonyms.put("atta", new String[]{"atta", "wheat", "godhuma", "godhumai", "flour", "maida", "आटा", "गेंहू", "గోధుమ", "கோதுமை", "ಗೋಧಿ"});
-        productSynonyms.put("milk", new String[]{"milk", "doodh", "paalu", "paal", "haalu", "दूध", "పాలు", "பால்", "ಹಾಲು"});
-        productSynonyms.put("tea", new String[]{"tea", "chai", "chaaya", "chaa", "चाय", "టీ", "தேநீர்", "ಟೀ"});
-        productSynonyms.put("surf", new String[]{"surf", "surf excel", "detergent", "soap", "sabun", "sabbu", "साइकिल", "साबुन", "సాబు"});
-        productSynonyms.put("biscuit", new String[]{"biscuit", "biscuits", "cookie", "बिस्कुट", "బిస్కెట్"});
-        productSynonyms.put("salt", new String[]{"salt", "namak", "uppu", "नमक", "ఉప్పు", "உப்பு", "ಉಪ್ಪು"});
-
-        for (Map.Entry<String, String[]> entry : productSynonyms.entrySet()) {
-            for (String synonym : entry.getValue()) {
-                if (q.contains(synonym)) {
-                    return entry.getKey();
-                }
-            }
-        }
-        return null;
     }
 
     private String normalizeProductName(String key) {

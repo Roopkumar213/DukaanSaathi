@@ -2,7 +2,7 @@
 
 [![Spring Boot 3.3.4](https://img.shields.io/badge/Backend-Spring%20Boot%203.3.4-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![React 19](https://img.shields.io/badge/Frontend-React%2019%20+%20Vite%208-blue.svg)](https://react.dev/)
-[![Gemini Live API](https://img.shields.io/badge/AI-Gemini%20Live%20Multimodal-orange.svg)](https://ai.google.dev/)
+[![Sarvam AI](https://img.shields.io/badge/AI-Sarvam-orange.svg)](https://docs.sarvam.ai/api/getting-started/welcome)
 [![Multilingual](https://img.shields.io/badge/Languages-11%20Indian%20Languages-indigo.svg)](#supported-languages)
 
 **DukaanSaathi** is a voice-first AI operating assistant designed specifically for Indian kirana store owners and local retailers. It enables shopkeepers to speak naturally in their own mother tongue (Telugu, Hindi, Tamil, Kannada, Hinglish, etc.), understands everyday shop transactions, validates prices and stock against the authoritative database, presents instant confirmation cards, and executes atomic financial ledger updates.
@@ -11,11 +11,11 @@
 
 ## 🚀 Key Highlights
 
-1. **Multilingual Real-Time Voice Transaction Assistant**:
+1. **Multilingual voice assistant**:
    - Supports 11 Indian languages with natural code-switching (e.g., *"Ramesh ki 1 kg rice ammanu"*).
-   - Powered by Google's Gemini Live API with bidirectional raw PCM audio streaming.
-   - Dynamic shop vocabulary injection from the merchant's live database.
-   - Instant barge-in / speech interruption.
+   - Sarvam Saaras transcribes each turn, Sarvam 105B selects a shop tool, and Bulbul speaks the reply.
+   - Stock, sales and Khata lookups use the authenticated shop’s MongoDB records.
+   - Tap the microphone to start, tap again to send, or interrupt playback.
 2. **Zero Dummy Data & Authoritative Pricing**:
    - The AI **never** invents prices, stock quantities, customer names, or mathematical totals.
    - All product prices (`quantity × database price`) and inventory deductions are computed strictly by backend services.
@@ -50,7 +50,7 @@ DukaanSaathi/
 │   │   ├── repository/              # Spring Data MongoDB repositories
 │   │   ├── security/                # JWT & authentication filters
 │   │   ├── service/                 # Authoritative business & AI services
-│   │   └── websocket/               # VoiceSessionHandler (Gemini Live bridge)
+│   │   └── websocket/               # VoiceSessionHandler (Sarvam voice bridge)
 │   └── src/test/                    # Automated test suite (100% pass)
 └── Frontend/                        # React 19 + TypeScript + Vite 8
     ├── src/
@@ -71,7 +71,7 @@ DukaanSaathi/
 - **Java 21** and Maven 3.9+
 - **MongoDB** replica set or Atlas cluster with transaction support
 - **Node.js 20+**
-- (Optional) **Gemini API Key** with Gemini Live API access
+- **Sarvam API key** for voice and chat. Set `SARVAM_API_KEY` in the project root `.env` or in the backend environment.
 
 ### 1. Backend Setup
 
@@ -91,6 +91,8 @@ cd backend
 
 mvn spring-boot:run
 ```
+
+Set `AI_PROVIDER=sarvam` (the default) and restart the backend after changing the key. The default chat model is `sarvam-105b-conversations`. See [voice setup](docs/VOICE_ARCHITECTURE.md) for speech models, limits, and verification.
 
 The Spring Boot backend will start on `http://localhost:8080`.
 
@@ -125,6 +127,6 @@ mvn clean test
 
 ## 🔒 Security Model
 
-- `GEMINI_API_KEY` is strictly held on the backend and is **never** sent to the client browser.
+- `SARVAM_API_KEY` is strictly held on the backend and is **never** sent to the client browser.
 - All WebSocket connections (`/ws/voice-assistant`) require a cryptographically verified JWT token.
 - Multi-tenant data isolation ensures a shopkeeper can only query and modify their own shop's data.

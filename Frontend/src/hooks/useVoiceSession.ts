@@ -47,7 +47,7 @@ export interface VoiceSessionHook {
   shopVocabulary: string[];
   connect: () => void;
   disconnect: () => void;
-  startListening: () => Promise<void>;
+  startListening: (language?: string) => Promise<void>;
   stopListening: () => void;
   sendTextCommand: (text: string, language?: string) => Promise<void>;
   confirmSale: (draftId: string) => void;
@@ -85,11 +85,17 @@ export function useVoiceSession(): VoiceSessionHook {
   const audioContextRef = useRef<AudioContext | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
+  const generation = useRef(0);
+  const expectAudio = useRef(false);
+  const recordingLanguage = useRef('en');
+  const recordingTimer = useRef<number | undefined>(undefined);
   const audioQueueRef = useRef<AudioBufferSourceNode[]>([]);
   const isConnectingRef = useRef<boolean>(false);
 
   // Stop any currently playing audio buffers (Barge-in / Interruption)
   const interruptSpeaking = useCallback(() => {
+    generation.current++;
+    expectAudio.current = false;
     while (audioQueueRef.current.length > 0) {
       const source = audioQueueRef.current.pop();
       try {
@@ -103,7 +109,9 @@ export function useVoiceSession(): VoiceSessionHook {
     setState((curr) => (curr === 'SPEAKING' ? 'READY' : curr));
   }, []);
 
-  const disconnect = useCallback(() => {
+  const releaseMic = useCallback(() => {
+    window.clearTimeout(recordingTimer.current);
+    energy.current = 0;
     if (processorRef.current) {
       processorRef.current.disconnect();
       processorRef.current = null;
@@ -112,6 +120,12 @@ export function useVoiceSession(): VoiceSessionHook {
       mediaStreamRef.current.getTracks().forEach((t) => t.stop());
       mediaStreamRef.current = null;
     }
+  }, []);
+
+  const disconnect = useCallback(() => {
+    generation.current++;
+    expectAudio.current = false;
+    releaseMic();
     while (audioQueueRef.current.length > 0) {
       const source = audioQueueRef.current.pop();
       try {
@@ -131,35 +145,17 @@ export function useVoiceSession(): VoiceSessionHook {
     }
     isConnectingRef.current = false;
     setState('DISCONNECTED');
-  }, []);
+  }, [releaseMic]);
 
-  // Plays 24kHz raw PCM from Gemini Live via Web Audio API
-  const playBase64Audio = useCallback((base64: string) => {
+  const playBase64Audio = useCallback(async (base64: string) => {
+    const turn = generation.current;
     try {
-      const binaryString = atob(base64);
-      const len = binaryString.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
-      }
-
-      const int16Array = new Int16Array(bytes.buffer);
-      const float32Array = new Float32Array(int16Array.length);
-      for (let i = 0; i < int16Array.length; i++) {
-        float32Array[i] = int16Array[i] / 32768.0;
-      }
-
-      if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
-        audioContextRef.current = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)({
-          sampleRate: 24000,
-        });
-      }
-
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
       const ctx = audioContextRef.current;
-      const buffer = ctx.createBuffer(1, float32Array.length, 24000);
-
-      buffer.copyToChannel(float32Array, 0);
-
+      if (!ctx || ctx.state === 'closed') throw new Error('Audio context closed');
+      const buffer = await ctx.decodeAudioData(bytes.buffer);
+      if (generation.current !== turn) return;
+      setState(curr => curr === 'CONFIRMATION_REQUIRED' ? curr : 'SPEAKING');
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       if(!analyser.current||analyser.current.context!==ctx){
@@ -173,7 +169,7 @@ export function useVoiceSession(): VoiceSessionHook {
       audioQueueRef.current.push(source);
       source.start();
     } catch (e) {
-      console.warn('Audio playback error:', e);
+      if (turn === generation.current) setState(curr => curr === 'SPEAKING' ? 'READY' : curr);
     }
   }, []);
 
@@ -291,7 +287,8 @@ export function useVoiceSession(): VoiceSessionHook {
               break;
 
             case 'audio_out':
-              if (msg.data && !isMutedRef.current) {
+              if (msg.data && expectAudio.current && !isMutedRef.current) {
+                expectAudio.current = false;
                 playBase64Audio(msg.data);
               }
               break;
@@ -308,6 +305,9 @@ export function useVoiceSession(): VoiceSessionHook {
       };
 
       ws.onclose = () => {
+        if (wsRef.current !== ws) return;
+        releaseMic();
+        setPendingSale(null);
         isConnectingRef.current = false;
         wsRef.current = null;
         setState('DISCONNECTED');
@@ -316,55 +316,34 @@ export function useVoiceSession(): VoiceSessionHook {
       isConnectingRef.current = false;
       setState('DISCONNECTED');
     }
-  }, [playBase64Audio]);
+  }, [playBase64Audio, releaseMic]);
 
-  const startListening = useCallback(async () => {
+  const stopListening = useCallback(() => {
+    if (!processorRef.current) return;
+    releaseMic();
+    if (wsRef.current?.readyState !== WebSocket.OPEN) {
+      setState('DISCONNECTED');
+      return;
+    }
+    setState('PROCESSING');
+    expectAudio.current = true;
+    wsRef.current.send(JSON.stringify({ type: 'audio_end', language: recordingLanguage.current }));
+  }, [releaseMic]);
+
+  const startListening = useCallback(async (language = 'en') => {
+    if (wsRef.current?.readyState !== WebSocket.OPEN) {
+      setErrorMessage('Reconnect to use the microphone.');
+      return;
+    }
     interruptSpeaking();
+    const turn = generation.current;
     setErrorMessage(null);
     setSaleSuccessMessage(null);
-
-    // If browser Web Speech API is supported, use it for immediate accurate speech recognition
-    const windowWithSpeech = window as unknown as {
-      SpeechRecognition?: new () => any;
-      webkitSpeechRecognition?: new () => any;
-    };
-    const SpeechClass = windowWithSpeech.SpeechRecognition || windowWithSpeech.webkitSpeechRecognition;
-
-    if (SpeechClass) {
-      try {
-        const recognition = new SpeechClass();
-        recognition.continuous = false;
-        recognition.interimResults = false;
-        recognition.lang = 'en-IN';
-
-        recognition.onstart = () => {
-          setState('LISTENING');
-        };
-
-        recognition.onresult = (event: any) => {
-          const spokenText = event.results?.[0]?.[0]?.transcript;
-          if (spokenText) {
-            setTranscript(spokenText);
-            sendTextCommand(spokenText);
-          }
-        };
-
-        recognition.onerror = () => {
-          setState('READY');
-        };
-
-        recognition.onend = () => {
-          setState((curr) => (curr === 'LISTENING' ? 'PROCESSING' : curr));
-        };
-
-        recognition.start();
-        return;
-      } catch (e) {
-        console.warn('SpeechRecognition failed, falling back to audio stream', e);
-      }
-    }
-
+    recordingLanguage.current = language;
     try {
+      const audioContext = audioContextRef.current ?? new AudioContext({ sampleRate: 16000 });
+      audioContextRef.current = audioContext;
+      await audioContext.resume();
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
@@ -373,19 +352,18 @@ export function useVoiceSession(): VoiceSessionHook {
           noiseSuppression: true,
         },
       });
+      if (turn !== generation.current || wsRef.current?.readyState !== WebSocket.OPEN) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       mediaStreamRef.current = stream;
-
-      const audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)({
-        sampleRate: 16000,
-      });
-      audioContextRef.current = audioContext;
-
+      recordingTimer.current = window.setTimeout(stopListening, 25000);
       const source = audioContext.createMediaStreamSource(stream);
-      const processor = audioContext.createScriptProcessor(4096, 1, 1);
+      const processor = audioContext.createScriptProcessor(2048, 1, 1);
       processorRef.current = processor;
 
       processor.onaudioprocess = (e) => {
-        if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+        if (processorRef.current !== processor || wsRef.current?.readyState !== WebSocket.OPEN) return;
         const inputData = e.inputBuffer.getChannelData(0);
         energy.current = Math.sqrt(inputData.reduce((sum,v)=>sum+v*v,0)/Math.max(1,inputData.length));
         const pcm16 = new Int16Array(inputData.length);
@@ -412,28 +390,17 @@ export function useVoiceSession(): VoiceSessionHook {
       source.connect(processor);
       processor.connect(audioContext.destination);
       setState('LISTENING');
-    } catch (err) {
-      console.error('Microphone access denied:', err);
+    } catch {
+      releaseMic();
       setErrorMessage('Microphone access required to speak with DukaanSaathi.');
       setState('READY');
     }
-  }, [interruptSpeaking]);
-
-  const stopListening = useCallback(() => {
-    if (processorRef.current) {
-      processorRef.current.disconnect();
-      processorRef.current = null;
-    }
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach((t) => t.stop());
-      mediaStreamRef.current = null;
-    }
-    setState('PROCESSING');
-  }, []);
+  }, [interruptSpeaking, releaseMic, stopListening]);
 
   const sendTextCommand = useCallback(
     async (text: string, language = 'en') => {
-      if (!text.trim()) return;
+      if (!text.trim() || pendingSale || state === 'PROCESSING') return;
+      releaseMic();
       interruptSpeaking();
       setErrorMessage(null);
       setSaleSuccessMessage(null);
@@ -470,11 +437,12 @@ export function useVoiceSession(): VoiceSessionHook {
         setState('READY');
       }
     },
-    [interruptSpeaking]
+    [interruptSpeaking, pendingSale, state, releaseMic]
   );
 
   const confirmSale = useCallback(
     (draftId: string) => {
+      interruptSpeaking();
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         wsRef.current.send(
           JSON.stringify({
@@ -489,10 +457,11 @@ export function useVoiceSession(): VoiceSessionHook {
       setErrorMessage('The connection closed before confirmation. Reconnect and review your sales before retrying.');
       setState('ERROR');
     },
-    []
+    [interruptSpeaking]
   );
 
   const cancelSale = useCallback((draftId: string) => {
+    interruptSpeaking();
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(
         JSON.stringify({
@@ -503,7 +472,7 @@ export function useVoiceSession(): VoiceSessionHook {
     }
     setPendingSale(null);
     setState('READY');
-  }, []);
+  }, [interruptSpeaking]);
 
   // Connect ONLY ONCE on mount or when token actually changes
   useEffect(() => {

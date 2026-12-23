@@ -88,6 +88,16 @@ public class VoiceBusinessToolsTest {
     }
 
     @Test
+    void regionalProductNamesResolveToActualStock() {
+        for (String name : List.of("Biyyam", "బియ్యం", "चावल")) {
+            var matches = inventoryService.assistantMatches(testShop.getId(), name);
+            assertEquals(1, matches.size());
+            assertEquals(riceProduct.getId(), matches.getFirst().getId());
+        }
+        assertTrue(inventoryService.assistantMatches(otherShop.getId(), "Biyyam").isEmpty());
+    }
+
+    @Test
     @DisplayName("Authoritative Bill Calculation: 1 kg Rice @ ₹170 = ₹170")
     void testAuthoritativeBillCalculation() {
         List<Map<String, Object>> items = new ArrayList<>();

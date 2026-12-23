@@ -142,7 +142,7 @@ public class VoiceBusinessTools {
                     .build();
         }
 
-        List<ProductDto> matches = inventoryService.searchProducts(shopId, query.trim());
+        List<ProductDto> matches = inventoryService.assistantMatches(shopId, query.trim());
         if (matches.isEmpty()) {
             return ToolExecutionResult.builder()
                     .success(false)
@@ -164,7 +164,7 @@ public class VoiceBusinessTools {
     // 3. GET PRODUCT PRICE & INVENTORY AUTHORITATIVELY
     // ─────────────────────────────────────────────────────────────────────────────
     public ToolExecutionResult checkInventoryAndPrice(String shopId, String productName) {
-        List<ProductDto> matches = inventoryService.searchProducts(shopId, productName);
+        List<ProductDto> matches = inventoryService.assistantMatches(shopId, productName);
         if (matches.isEmpty()) {
             return ToolExecutionResult.builder()
                     .success(false)
@@ -205,7 +205,12 @@ public class VoiceBusinessTools {
                     .build();
         }
 
-        CustomerDto c = matches.get(0);
+        CustomerDto c = matches.stream().filter(m -> m.getName().equalsIgnoreCase(customerName))
+                .findFirst().orElse(matches.size() == 1 ? matches.getFirst() : null);
+        if (c == null) {
+            return ToolExecutionResult.builder().success(false).toolName("search_customer")
+                    .errorCode("AMBIGUOUS_CUSTOMER").message("Please specify the full customer name.").build();
+        }
         Map<String, Object> data = new HashMap<>();
         data.put("customerId", c.getId());
         data.put("customerName", c.getName());
@@ -264,7 +269,7 @@ public class VoiceBusinessTools {
             }
 
             // Find authoritative product in DB
-            List<ProductDto> matches = inventoryService.searchProducts(shopId, name);
+            List<ProductDto> matches = inventoryService.assistantMatches(shopId, name);
             if (matches.isEmpty()) {
                 return ToolExecutionResult.builder()
                         .success(false)
@@ -274,7 +279,12 @@ public class VoiceBusinessTools {
                         .build();
             }
 
-            ProductDto dbProduct = matches.get(0);
+            ProductDto dbProduct = matches.stream().filter(p -> p.getName().equalsIgnoreCase(name))
+                    .findFirst().orElse(matches.size() == 1 ? matches.getFirst() : null);
+            if (dbProduct == null) {
+                return ToolExecutionResult.builder().success(false).toolName("calculate_sale")
+                        .errorCode("AMBIGUOUS_PRODUCT").message("Please specify the full product name.").build();
+            }
 
             // Strict Inventory Check: No negative stock
             if (dbProduct.getQuantity().compareTo(qty) < 0) {

@@ -10,22 +10,20 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class GeminiLiveToolRegistryTest {
+class SarvamToolRegistryTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final GeminiLiveToolRegistry registry = new GeminiLiveToolRegistry(objectMapper);
+    private final SarvamToolRegistry registry = new SarvamToolRegistry(objectMapper);
 
     @Test
-    void buildToolsArrayIncludesAllSixFunctionDeclarationsWithSchemas() {
+    void buildToolsArrayIncludesOnlySafeFunctionsWithSchemas() {
         ArrayNode tools = registry.buildToolsArray();
-        assertEquals(1, tools.size());
-
-        JsonNode declarations = tools.get(0).path("functionDeclarations");
-        assertTrue(declarations.isArray());
-        assertEquals(6, declarations.size());
+        assertEquals(5, tools.size());
 
         Map<String, JsonNode> byName = new HashMap<>();
-        for (JsonNode fn : declarations) {
+        for (JsonNode tool : tools) {
+            assertEquals("function", tool.path("type").asText());
+            JsonNode fn = tool.path("function");
             byName.put(fn.path("name").asText(), fn);
             assertFalse(fn.path("description").asText("").isBlank(), "Every tool needs a description");
             assertEquals("object", fn.path("parameters").path("type").asText());
@@ -35,7 +33,7 @@ class GeminiLiveToolRegistryTest {
         assertTrue(byName.containsKey("checkInventoryAndPrice"));
         assertTrue(byName.containsKey("searchCustomerAndLedger"));
         assertTrue(byName.containsKey("calculateSale"));
-        assertTrue(byName.containsKey("finalizeSale"));
+        assertFalse(byName.containsKey("finalizeSale"));
         assertTrue(byName.containsKey("querySalesSummary"));
 
         // Verify calculateSale nested items schema
