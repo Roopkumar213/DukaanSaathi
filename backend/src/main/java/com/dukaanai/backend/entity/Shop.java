@@ -1,11 +1,13 @@
 package com.dukaanai.backend.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "shops")
+@Document("shops")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -13,14 +15,11 @@ import java.time.LocalDateTime;
 @Builder
 public class Shop {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "owner_id", nullable = false)
-    private User owner;
+    @Indexed
+    private String ownerId;
 
-    @Column(nullable = false)
     private String name;
 
     private String address;
@@ -31,10 +30,6 @@ public class Shop {
     private LocalDateTime createdAt = LocalDateTime.now();
 
     @Builder.Default
+    @LastModifiedDate
     private LocalDateTime updatedAt = LocalDateTime.now();
-
-    @PreUpdate
-    public void preUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
 }

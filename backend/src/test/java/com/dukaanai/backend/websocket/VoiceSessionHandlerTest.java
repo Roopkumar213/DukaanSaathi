@@ -19,8 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
+import com.dukaanai.backend.MongoIntegrationTest;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -35,8 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-@SpringBootTest
-@ActiveProfiles("dev")
+@MongoIntegrationTest
 @Transactional
 class VoiceSessionHandlerTest {
 
@@ -100,7 +98,7 @@ class VoiceSessionHandlerTest {
 
         shop = shopRepository.save(Shop.builder()
                 .name("Lakshmi Kirana")
-                .owner(owner)
+                .ownerId(owner.getId())
                 .build());
 
         inventoryService.createProduct(shop.getId(), ProductRequest.builder()

@@ -1,12 +1,18 @@
 package com.dukaanai.backend.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "payments")
+@Document("payments")
+@CompoundIndex(def = "{'shopId': 1, 'providerTransactionId': 1}", unique = true,
+        partialFilter = "{'providerTransactionId': {$type: 'string'}}")
+@CompoundIndex(def = "{'shopId': 1, 'createdAt': -1}")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -14,34 +20,25 @@ import java.time.LocalDateTime;
 @Builder
 public class Payment {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "shop_id", nullable = false)
-    private Shop shop;
+    private String shopId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_id")
-    private Customer customer;
+    private String customerId;
 
     private String customerName;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "sale_id")
-    private Sale sale;
+    private String saleId;
 
-    @Column(precision = 12, scale = 2, nullable = false)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal amount;
 
     @Builder.Default
     private String paymentMode = "CASH";
 
-    @Column(length = 100)
     private String providerTransactionId;
 
     @Builder.Default
-    @Column(length = 40)
     private String verificationStatus = "UNVERIFIED";
 
     private String note;

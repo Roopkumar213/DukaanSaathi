@@ -138,7 +138,7 @@ public class UpiProviderPaymentVerificationService implements PaymentVerificatio
 
         // 4. Save Verified Payment Record
         Payment payment = Payment.builder()
-                .shop(shop)
+                .shopId(shop.getId())
                 .customerName(payload.getCustomerName() != null ? payload.getCustomerName() : "UPI Customer")
                 .amount(payload.getAmount())
                 .paymentMode("UPI")

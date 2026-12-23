@@ -54,7 +54,7 @@ public class LocalStorageService implements StorageService {
             Shop shop = shopRepository.findById(shopId).orElse(null);
             if (shop != null) {
                 UploadedDocument doc = UploadedDocument.builder()
-                        .shop(shop)
+                        .shopId(shop.getId())
                         .fileName(originalFilename)
                         .filePath("/uploads/" + storedFilename)
                         .contentType(file.getContentType())

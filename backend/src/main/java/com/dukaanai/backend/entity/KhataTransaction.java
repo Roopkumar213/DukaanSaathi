@@ -1,12 +1,16 @@
 package com.dukaanai.backend.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "khata_transactions")
+@Document("khata_transactions")
+@CompoundIndex(def = "{'shopId': 1, 'createdAt': -1}")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -14,24 +18,18 @@ import java.time.LocalDateTime;
 @Builder
 public class KhataTransaction {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "shop_id", nullable = false)
-    private Shop shop;
+    private String shopId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_id", nullable = false)
-    private Customer customer;
+    private String customerId;
 
-    @Column(nullable = false)
     private String type; // SALE, DEBIT (payment received), CREDIT (adjustment)
 
-    @Column(precision = 12, scale = 2, nullable = false)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal amount;
 
-    @Column(precision = 12, scale = 2, nullable = false)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal balanceAfter;
 
     private String note;

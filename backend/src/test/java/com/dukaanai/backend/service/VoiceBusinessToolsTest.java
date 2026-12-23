@@ -15,8 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
+import com.dukaanai.backend.MongoIntegrationTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -27,8 +26,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
-@ActiveProfiles("dev")
+@MongoIntegrationTest
 @Transactional
 public class VoiceBusinessToolsTest {
 
@@ -68,13 +66,13 @@ public class VoiceBusinessToolsTest {
 
         testShop = shopRepository.save(Shop.builder()
                 .name("Saathi Kirana Store")
-                .owner(testUser)
+                .ownerId(testUser.getId())
                 .address("Hyderabad, Telangana")
                 .build());
 
         otherShop = shopRepository.save(Shop.builder()
                 .name("Other Kirana Store")
-                .owner(testUser)
+                .ownerId(testUser.getId())
                 .address("Warangal, Telangana")
                 .build());
 
