@@ -70,7 +70,24 @@ public class SarvamAIService implements AIService {
                 """);
     }
 
+    // A constrained, single-item dictation has all the fields needed for review.
+    // Keep the spoken customer intact; the model sometimes drops it in tool arguments.
+    private static final java.util.regex.Pattern SIMPLE_SALE = java.util.regex.Pattern.compile(
+            "(?i)^(?:I\\s+)?sold\\s+(one|[0-9]{1,6}(?:\\.[0-9]{1,3})?)\\s*"
+            + "(?:kilograms?|kilos?|kgs?)\\s+(?:of\\s+)?([a-z]+(?: [a-z]+){0,2})\\s+to\\s+([a-z]+)[.!]?$");
+
     public JsonNode selectTool(String text, ArrayNode tools) {
+        var match = SIMPLE_SALE.matcher(text.trim());
+        if (match.matches()) {
+            var args = mapper.createObjectNode().put("customerName", match.group(3));
+            var qty = "one".equalsIgnoreCase(match.group(1)) ? "1" : match.group(1);
+            args.putArray("items").addObject().put("productName", match.group(2))
+                    .put("quantity", new java.math.BigDecimal(qty)).put("unit", "kg");
+            var calls = mapper.createArrayNode();
+            calls.addObject().put("id", "spoken-sale").putObject("function")
+                    .put("name", "calculateSale").put("arguments", args.toString());
+            return calls;
+        }
         return chat("""
                 You route requests for an Indian kirana store. Select at most one provided function.
                 Use checkInventoryAndPrice for a specific product, searchCustomerAndLedger for a named debtor,
@@ -78,6 +95,7 @@ public class SarvamAIService implements AIService {
                 Translate product names to English and transliterate customer names to Latin letters.
                 calculateSale validates stock and customer internally. For a sale, call it directly, without any preliminary lookups.
                 Example: Sold 2 kg rice to Ramesh on credit -> calculateSale with items [{"productName":"Rice","quantity":2,"unit":"kg"}], customerName Ramesh, paymentMode KHATA.
+                Example: I sold 1 kg rice to Suresh -> calculateSale arguments {"customerName":"Suresh","items":[{"productName":"Rice","quantity":1,"unit":"kg"}]}. Omit paymentMode and claimedAmount when unspecified.
                 Never guess quantities, units, payment amounts or customer names. Never finalize a transaction.
                 For general questions, lists of debtors or low stock alerts, return no tool calls.
                 """, text, tools).path("tool_calls");
@@ -134,7 +152,7 @@ public class SarvamAIService implements AIService {
     }
 
     // Browser input is mono 16-bit little-endian PCM, 16 kHz.
-    public String transcribe(byte[] pcm) {
+    public String transcribe(byte[] pcm, String language) {
         ByteBuffer wav = ByteBuffer.allocate(44 + pcm.length).order(ByteOrder.LITTLE_ENDIAN);
         wav.putInt(0x46464952).putInt(36 + pcm.length).putInt(0x45564157).putInt(0x20746d66)
                 .putInt(16).putShort((short) 1).putShort((short) 1).putInt(16000).putInt(32000)
@@ -142,7 +160,10 @@ public class SarvamAIService implements AIService {
         var form = new LinkedMultiValueMap<String, Object>();
         form.add("model", "saaras:v4");
         form.add("mode", "transcribe");
-        form.add("language_code", "unknown");
+        form.add("language_code", locale(language));
+        // Generic terms only. Do not send a merchant's customer list as speech hints.
+        form.add("keyterms", mapper.createArrayNode().add("rice").add("dal").add("atta")
+                .add("sugar").add("kilogram").add("khata").add("UPI").toString());
         form.add("file", new ByteArrayResource(wav.array()) {
             @Override public String getFilename() { return "voice.wav"; }
         });

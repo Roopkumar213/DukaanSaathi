@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useApp } from "./store";
 import { MobileNav } from "./components/MobileNav";
 import Sidebar from "./components/Sidebar";
@@ -27,7 +27,11 @@ const Settings = lazy(() => import("./pages/Settings"));
 import TermsOfService from "./pages/TermsOfService";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 export default function AppContent() {
-  const { page } = useApp();
+  const { page, dataError, loadingData, refreshData } = useApp();
+
+  useEffect(() => {
+    if (page === "sales" || page === "activity") void refreshData();
+  }, [page, refreshData]);
 
   const pages: Record<string, React.ReactNode> = {
     overview: <Dashboard />,
@@ -53,6 +57,14 @@ export default function AppContent() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
         <main key={page} data-page={page} className="workspace flex-1 overflow-y-auto">
+          {dataError && (
+            <div role="alert" className="p-3 text-sm bg-amber-50 text-amber-900">
+              Some shop records could not refresh. Check the latest sales before entering a bill again.
+              <button className="ml-2 underline" disabled={loadingData} onClick={() => void refreshData()}>
+                {loadingData ? "Refreshing..." : "Retry"}
+              </button>
+            </div>
+          )}
           <Suspense fallback={<div role="status" className="page-skeleton">Loading...</div>}>{pages[page] ?? <Dashboard />}</Suspense>
         </main>
       </div>

@@ -165,13 +165,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const request = ++revision.current;
     setState((s) => ({ ...s, loadingData: true }));
     try {
-      const [prods, salesList, custs] = await Promise.all([
+      const [productsResult, salesResult, customersResult] = await Promise.allSettled([
         productsApi.getProducts(),
         salesApi.getSales(),
         customersApi.getCustomers(false),
       ]);
 
       if (request !== revision.current) return;
+      if (salesResult.status === 'rejected') throw salesResult.reason;
+      const salesList = salesResult.value;
+      const prods = productsResult.status === 'fulfilled' ? productsResult.value : [];
+      const custs = customersResult.status === 'fulfilled' ? customersResult.value : [];
       const history = new Map<string, StockEvent[]>();
       for (const sale of salesList)
         for (const item of sale.items) {
@@ -233,11 +237,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       setState((s) => ({
         ...s,
-        products: mappedProducts,
+        products: productsResult.status === 'fulfilled' ? mappedProducts : s.products,
         sales: mappedSales,
-        customers: mappedCustomers,
+        customers: customersResult.status === 'fulfilled' ? mappedCustomers : s.customers,
         activity: activities,
-        dataError: false,
+        dataError: productsResult.status === 'rejected' || customersResult.status === 'rejected',
         loadingData: false,
       }));
     } catch (err) {
