@@ -29,3 +29,18 @@
 .counter-demo p{margin-inline:0}
 @media(max-width:760px){.counter-demo{display:block;text-align:center}.counter-demo .counter-model{max-width:260px}.counter-demo p{margin-inline:auto}}
 .workspace .till > div > div:first-child { gap: 6px; }
+
+.shop-mark, .shop-icon {
+  flex: none;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgb(5 48 45 / 14%));
+}
+.shop-mark { width: 44px; height: 44px; }
+.shop-icon { width: 32px; height: 32px; }
+aside button:has(> .shop-icon) { padding-block: 6px; gap: 10px; }
+.collapsed aside > div:first-child { padding-inline: 10px; }
+.collapsed aside button:has(> .shop-icon) { justify-content: center; padding-inline: 0; gap: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .shop-icon { transition: transform .18s ease; }
+  button:hover > .shop-icon { transform: translateY(-2px) rotate(-5deg); }
+}

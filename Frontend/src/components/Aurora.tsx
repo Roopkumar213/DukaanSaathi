@@ -40,9 +40,7 @@ export function ThemeSwitcher() {
 export function Brand() {
   return (
     <span className="aurora-brand">
-      <span>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M2 8l3-5h14l3 5H2Zm2 0v11h4v3l5-3h7V8M8 12v3m4-5v7m4-5v3"/></svg>
-      </span>
+      <img src="/navigation/logo.png" alt="" width="44" height="44" className="shop-mark" />
       DukaanSaathi
     </span>
   );

@@ -1,19 +1,12 @@
-import { House, Receipt, AudioLines, Boxes, BookOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../store";
-const links = [
-  ["overview", House],
-  ["sales", Receipt],
-  ["ai-assistant", AudioLines],
-  ["inventory", Boxes],
-  ["khata", BookOpen],
-] as const;
+const links = ["overview", "sales", "ai-assistant", "inventory", "khata"] as const;
 export function MobileNav() {
   const { page, navigate } = useApp();
   const { t } = useTranslation();
   return (
     <nav className="mobile-dock" aria-label="Shop shortcuts">
-      {links.map(([id, Icon]) => (
+      {links.map((id) => (
         <button
           key={id}
           aria-label={t(
@@ -22,7 +15,7 @@ export function MobileNav() {
           aria-current={page === id ? "page" : undefined}
           onClick={() => navigate(id)}
         >
-          <Icon size={21} />
+          <img width="32" height="32" src={`/navigation/${id}.png`} alt="" />
         </button>
       ))}
     </nav>
