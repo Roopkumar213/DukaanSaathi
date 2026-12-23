@@ -45,7 +45,7 @@ public class CustomerKhataService {
 
     public CustomerDetailDto getCustomerDetail(String shopId, String customerId) {
         Customer customer = customerRepository.findById(customerId)
-                .filter(c -> c.getShop().getId().equals(shopId))
+                .filter(c -> c.getShopId().equals(shopId))
                 .orElseThrow(() -> new IllegalArgumentException("Customer not found or access denied"));
 
         List<KhataTransactionDto> txs = khataTransactionRepository.findByCustomerIdOrderByCreatedAtDesc(customerId).stream()
@@ -83,7 +83,7 @@ public class CustomerKhataService {
         }
 
         Customer customer = Customer.builder()
-                .shop(shop)
+                .shopId(shop.getId())
                 .name(req.getName().trim())
                 .phone(req.getPhone())
                 .balance(req.getBalance() != null ? req.getBalance() : BigDecimal.ZERO)
@@ -96,7 +96,7 @@ public class CustomerKhataService {
     @Transactional
     public CustomerDto updateCustomer(String shopId, String customerId, CustomerRequest req) {
         Customer customer = customerRepository.findById(customerId)
-                .filter(c -> c.getShop().getId().equals(shopId))
+                .filter(c -> c.getShopId().equals(shopId))
                 .orElseThrow(() -> new IllegalArgumentException("Customer not found or access denied"));
 
         customer.setName(req.getName().trim());
@@ -112,7 +112,7 @@ public class CustomerKhataService {
     @Transactional
     public CustomerDto recordPayment(String shopId, String customerId, PaymentRecordRequest req) {
         Customer customer = customerRepository.findById(customerId)
-                .filter(c -> c.getShop().getId().equals(shopId))
+                .filter(c -> c.getShopId().equals(shopId))
                 .orElseThrow(() -> new IllegalArgumentException("Customer not found or access denied"));
 
         BigDecimal amount = req.getAmount();
@@ -129,8 +129,8 @@ public class CustomerKhataService {
 
         // Record payment
         Payment payment = Payment.builder()
-                .shop(customer.getShop())
-                .customer(customer)
+                .shopId(customer.getShopId())
+                .customerId(customer.getId())
                 .customerName(customer.getName())
                 .amount(amount)
                 .paymentMode(req.getPaymentMode() != null ? req.getPaymentMode().toUpperCase() : "CASH")
@@ -140,8 +140,8 @@ public class CustomerKhataService {
 
         // Record khata transaction
         KhataTransaction tx = KhataTransaction.builder()
-                .shop(customer.getShop())
-                .customer(customer)
+                .shopId(customer.getShopId())
+                .customerId(customer.getId())
                 .type("DEBIT") // DEBIT reduces outstanding balance
                 .amount(amount)
                 .balanceAfter(newBalance)
@@ -156,9 +156,9 @@ public class CustomerKhataService {
         return paymentRepository.findByShopIdOrderByCreatedAtDesc(shopId).stream()
                 .map(p -> PaymentDto.builder()
                         .id(p.getId())
-                        .customerId(p.getCustomer() != null ? p.getCustomer().getId() : null)
+                        .customerId(p.getCustomerId())
                         .customerName(p.getCustomerName())
-                        .saleId(p.getSale() != null ? p.getSale().getId() : null)
+                        .saleId(p.getSaleId())
                         .amount(p.getAmount())
                         .paymentMode(p.getPaymentMode())
                         .note(p.getNote())

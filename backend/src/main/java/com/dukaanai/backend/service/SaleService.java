@@ -43,7 +43,7 @@ public class SaleService {
         Customer customer = customerRepository.findByShopIdAndNameIgnoreCase(shopId, custName)
                 .orElseGet(() -> {
                     Customer newCust = Customer.builder()
-                            .shop(shop)
+                            .shopId(shop.getId())
                             .name(custName)
                             .phone(req.getCustomerPhone())
                             .balance(BigDecimal.ZERO)
@@ -67,7 +67,7 @@ public class SaleService {
             Product product = null;
             if (itemReq.getProductId() != null && !itemReq.getProductId().isEmpty()) {
                 product = productRepository.findById(itemReq.getProductId())
-                        .filter(p -> p.getShop().getId().equals(shopId))
+                        .filter(p -> p.getShopId().equals(shopId))
                         .orElse(null);
             }
             if (product == null) {
@@ -96,8 +96,8 @@ public class SaleService {
 
                 // Inventory audit transaction
                 InventoryTransaction invTx = InventoryTransaction.builder()
-                        .shop(shop)
-                        .product(product)
+                        .shopId(shop.getId())
+                        .productId(product.getId())
                         .type("OUT")
                         .quantity(qty)
                         .quantityAfter(newQty)
@@ -114,7 +114,7 @@ public class SaleService {
             calculatedTotal = calculatedTotal.add(lineTotal);
 
             SaleItem saleItem = SaleItem.builder()
-                    .product(product)
+                    .productId(product == null ? null : product.getId())
                     .productName(product != null ? product.getName() : pName)
                     .quantity(qty)
                     .unit(unit)
@@ -142,8 +142,8 @@ public class SaleService {
 
         // 4. Save Sale
         Sale sale = Sale.builder()
-                .shop(shop)
-                .customer(customer)
+                .shopId(shop.getId())
+                .customerId(customer.getId())
                 .customerName(customer.getName())
                 .totalAmount(calculatedTotal)
                 .receivedAmount(received)
@@ -166,8 +166,8 @@ public class SaleService {
             customerRepository.save(customer);
 
             KhataTransaction khataTx = KhataTransaction.builder()
-                    .shop(shop)
-                    .customer(customer)
+                    .shopId(shop.getId())
+                    .customerId(customer.getId())
                     .type("SALE")
                     .amount(outstanding)
                     .balanceAfter(newBalance)
@@ -179,10 +179,10 @@ public class SaleService {
         // 6. Record Payment if received > 0
         if (received.compareTo(BigDecimal.ZERO) > 0) {
             Payment payment = Payment.builder()
-                    .shop(shop)
-                    .customer(customer)
+                    .shopId(shop.getId())
+                    .customerId(customer.getId())
                     .customerName(customer.getName())
-                    .sale(savedSale)
+                    .saleId(savedSale.getId())
                     .amount(received)
                     .paymentMode(sale.getPaymentMode())
                     .note("Payment for Sale #" + savedSale.getId().substring(0, 8))
@@ -224,16 +224,18 @@ public class SaleService {
 
     public SaleResponse getSaleById(String shopId, String saleId) {
         Sale sale = saleRepository.findById(saleId)
-                .filter(s -> s.getShop().getId().equals(shopId))
+                .filter(s -> s.getShopId().equals(shopId))
                 .orElseThrow(() -> new IllegalArgumentException("Sale not found or access denied"));
         return mapToResponse(sale);
     }
 
     public SaleSummaryDto getSummary(String shopId) {
         LocalDateTime startOfToday = LocalDate.now().atStartOfDay();
-        BigDecimal totalToday = saleRepository.sumTotalSalesSince(shopId, startOfToday);
-        BigDecimal receivedToday = saleRepository.sumReceivedSalesSince(shopId, startOfToday);
-        long countToday = saleRepository.countSalesSince(shopId, startOfToday);
+        SaleRepository.Totals totals = saleRepository.totalsSince(shopId, startOfToday)
+                .orElse(new SaleRepository.Totals(BigDecimal.ZERO, BigDecimal.ZERO, 0));
+        BigDecimal totalToday = totals.total();
+        BigDecimal receivedToday = totals.received();
+        long countToday = totals.transactions();
         BigDecimal creditToday = totalToday.subtract(receivedToday);
 
         return SaleSummaryDto.builder()
@@ -248,7 +250,7 @@ public class SaleService {
         List<SaleItemDto> itemDtos = s.getItems().stream()
                 .map(i -> SaleItemDto.builder()
                         .id(i.getId())
-                        .productId(i.getProduct() != null ? i.getProduct().getId() : null)
+                        .productId(i.getProductId())
                         .productName(i.getProductName())
                         .quantity(i.getQuantity())
                         .unit(i.getUnit())
@@ -259,8 +261,8 @@ public class SaleService {
 
         return SaleResponse.builder()
                 .id(s.getId())
-                .shopId(s.getShop().getId())
-                .customerId(s.getCustomer() != null ? s.getCustomer().getId() : null)
+                .shopId(s.getShopId())
+                .customerId(s.getCustomerId())
                 .customerName(s.getCustomerName())
                 .totalAmount(s.getTotalAmount())
                 .receivedAmount(s.getReceivedAmount())

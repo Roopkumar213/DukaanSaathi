@@ -4,7 +4,7 @@
 
 The AI model operates exclusively through **controlled backend tools**. Gemini is **strictly prohibited** from generating arbitrary SQL queries or directly altering database tables.
 
-All database mutations flow through authoritative Spring Data JPA services (`SaleService`, `InventoryService`, `CustomerKhataService`).
+All database mutations flow through authoritative Spring Data MongoDB services (`SaleService`, `InventoryService`, `CustomerKhataService`).
 
 ---
 

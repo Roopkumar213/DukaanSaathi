@@ -63,7 +63,7 @@ public class InventoryService {
             }
         } else {
             product = Product.builder()
-                    .shop(shop)
+                    .shopId(shop.getId())
                     .name(req.getName().trim())
                     .category(req.getCategory())
                     .quantity(req.getQuantity())
@@ -77,8 +77,8 @@ public class InventoryService {
 
         // Record stock transaction
         InventoryTransaction tx = InventoryTransaction.builder()
-                .shop(shop)
-                .product(saved)
+                .shopId(shop.getId())
+                .productId(saved.getId())
                 .type("IN")
                 .quantity(req.getQuantity())
                 .quantityAfter(saved.getQuantity())
@@ -92,7 +92,7 @@ public class InventoryService {
     @Transactional
     public ProductDto updateProduct(String shopId, String productId, ProductRequest req) {
         Product product = productRepository.findById(productId)
-                .filter(p -> p.getShop().getId().equals(shopId))
+                .filter(p -> p.getShopId().equals(shopId))
                 .orElseThrow(() -> new IllegalArgumentException("Product not found or access denied"));
 
         product.setName(req.getName().trim());
@@ -109,7 +109,7 @@ public class InventoryService {
     @Transactional
     public ProductDto adjustStock(String shopId, String productId, StockAdjustmentRequest req) {
         Product product = productRepository.findById(productId)
-                .filter(p -> p.getShop().getId().equals(shopId))
+                .filter(p -> p.getShopId().equals(shopId))
                 .orElseThrow(() -> new IllegalArgumentException("Product not found or access denied"));
 
         BigDecimal delta = req.getQuantityDelta();
@@ -128,8 +128,8 @@ public class InventoryService {
         Product saved = productRepository.save(product);
 
         InventoryTransaction tx = InventoryTransaction.builder()
-                .shop(product.getShop())
-                .product(saved)
+                .shopId(product.getShopId())
+                .productId(saved.getId())
                 .type(req.getType().toUpperCase())
                 .quantity(delta)
                 .quantityAfter(newQty)
@@ -142,7 +142,7 @@ public class InventoryService {
 
     public ProductDto getProductById(String shopId, String productId) {
         Product product = productRepository.findById(productId)
-                .filter(p -> p.getShop().getId().equals(shopId))
+                .filter(p -> p.getShopId().equals(shopId))
                 .orElseThrow(() -> new IllegalArgumentException("Product not found or access denied"));
         return mapToDto(product);
     }
@@ -150,7 +150,7 @@ public class InventoryService {
     @Transactional
     public void deleteProduct(String shopId, String productId) {
         Product product = productRepository.findById(productId)
-                .filter(p -> p.getShop().getId().equals(shopId))
+                .filter(p -> p.getShopId().equals(shopId))
                 .orElseThrow(() -> new IllegalArgumentException("Product not found or access denied"));
         productRepository.delete(product);
     }

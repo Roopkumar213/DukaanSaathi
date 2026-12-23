@@ -10,8 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
+import com.dukaanai.backend.MongoIntegrationTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -19,8 +18,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
-@ActiveProfiles("dev")
+@MongoIntegrationTest
 @Transactional
 public class ZeroDataBehaviorTest {
 
@@ -55,7 +53,7 @@ public class ZeroDataBehaviorTest {
         // Create an empty fresh shop with zero records
         freshShop = shopRepository.save(Shop.builder()
                 .name("New Empty Kirana Shop")
-                .owner(owner)
+                .ownerId(owner.getId())
                 .address("Vijayawada, Andhra Pradesh")
                 .build());
     }

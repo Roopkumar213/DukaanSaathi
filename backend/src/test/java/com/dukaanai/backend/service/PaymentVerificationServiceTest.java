@@ -11,8 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
+import com.dukaanai.backend.MongoIntegrationTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.crypto.Mac;
@@ -24,8 +23,7 @@ import java.util.HexFormat;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
-@ActiveProfiles("dev")
+@MongoIntegrationTest
 @Transactional
 public class PaymentVerificationServiceTest {
 
@@ -54,7 +52,7 @@ public class PaymentVerificationServiceTest {
 
         testShop = shopRepository.save(Shop.builder()
                 .name("Saathi Payment Test Shop")
-                .owner(owner)
+                .ownerId(owner.getId())
                 .address("Bangalore, Karnataka")
                 .build());
     }

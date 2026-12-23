@@ -1,12 +1,17 @@
 package com.dukaanai.backend.entity;
 
-import jakarta.persistence.*;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-@Entity
-@Table(name = "customers")
+@Document("customers")
+@CompoundIndex(def = "{'shopId': 1, 'name': 1}")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -14,34 +19,26 @@ import java.time.LocalDateTime;
 @Builder
 public class Customer {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "shop_id", nullable = false)
-    private Shop shop;
+    private String shopId;
 
-    @Column(nullable = false)
     private String name;
 
     private String phone;
 
     @Builder.Default
-    @Column(precision = 12, scale = 2)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal balance = BigDecimal.ZERO; // Positive balance = customer owes money (Udhar)
 
     @Builder.Default
-    @Column(precision = 12, scale = 2)
+    @Field(targetType = FieldType.DECIMAL128)
     private BigDecimal creditLimit = new BigDecimal("5000.00");
 
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 
     @Builder.Default
+    @LastModifiedDate
     private LocalDateTime updatedAt = LocalDateTime.now();
-
-    @PreUpdate
-    public void preUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
 }
