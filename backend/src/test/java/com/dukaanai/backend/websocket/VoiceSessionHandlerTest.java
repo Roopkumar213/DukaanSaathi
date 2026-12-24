@@ -570,4 +570,44 @@ class VoiceSessionHandlerTest {
         var yesterday=java.time.LocalDate.now(com.dukaanai.backend.service.ShopQuestions.INDIA).minusDays(1);
         assertTrue(ask(s,"What were the total sales yesterday?").contains(yesterday.toString()));
     }
+
+    @Test void explicitProductAndThresholdQuestionsUseInventory() throws Exception {
+        var s=connect();
+        assertTrue(ask(s,"Are any products low on stock?").contains("0 of 1"));
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Fortune Sunflower Oil")
+                .category("Oil").quantity(BigDecimal.TEN).minStock(BigDecimal.TEN).unit("L").price(BigDecimal.valueOf(2)).build());
+        String oil=ask(s,"How much Fortune Sunflower Oil do I have in stock, and what is its price per litre?");
+        assertTrue(oil.contains("10 L") && oil.contains("\u20b92 per L"),oil);
+        var low=ask(s,"Which items are low on stock according to their minimum levels?");
+        assertTrue(low.contains("1 of 2") && low.contains("Fortune Sunflower Oil"),low);
+        verify(sarvam,never()).selectTool(anyString(),any());
+    }
+
+    @Test void costAndCapacityAreReadOnly() throws Exception {
+        var s=connect();
+        assertTrue(ask(s,"If 1 litre costs 2 rupees, how much do 3 litres cost? This is hypothetical; do not save anything.").contains("\u20b96"));
+        assertTrue(ask(s,"Can I fill eight 1 kg bags of rice with what I have left? This is only a question; do not record a sale or change anything.").startsWith("Yes."));
+        assertTrue(ask(s,"Can I fill 26 1 kg bags of rice?").contains("1 kg short"));
+        verify(sarvam,never()).selectTool(anyString(),any());
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void adviceContextAndNegatedLookupStayOutsideTools() throws Exception {
+        var s=connect();
+        when(sarvam.askAssistant(anyString(),anyString())).thenReturn("Put popular items at eye level","Easier to see","Labels identify contents");
+        ask(s,"How should I arrange shelves?");
+        assertEquals("Easier to see",ask(s,"Why put the popular items at eye level?"));
+        verify(sarvam).askAssistant(contains("Put popular items"),anyString());
+        assertEquals("Labels identify contents",ask(s,"Do not check my rice stock. Explain why bags of rice should have labels."));
+        verify(sarvam,never()).selectTool(anyString(),any());
+    }
+
+    @Test void isolatedUnitIsNotSubmittedAsShopRequest() throws Exception {
+        var s=connect();
+        when(sarvam.transcribe(any(),eq("en"))).thenReturn("Kilo");
+        handler.handleTextMessage(s,new TextMessage(objectMapper.createObjectNode().put("type","audio").put("data",new byte[4096]).toString()));
+        handler.handleTextMessage(s,new TextMessage("{\"type\":\"audio_end\"}"));
+        assertEquals("NO_SPEECH",lastEvent(s,"error").path("errorCode").asText());
+        verify(sarvam,never()).selectTool(anyString(),any());
+    }
 }

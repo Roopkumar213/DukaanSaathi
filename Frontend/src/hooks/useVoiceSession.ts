@@ -422,7 +422,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         } else {
           noiseFloor = noiseFloor * 0.9 + energy.current * 0.1;
           silenceSeconds += duration;
-          if (speechSeconds < 0.2 && silenceSeconds > 0.35) speechSeconds = 0;
+          if (speechSeconds < (handsFree ? 0.2 : 0.55) && silenceSeconds > 0.35) speechSeconds = 0;
         }
         const pcm16 = new Int16Array(inputData.length);
         for (let i = 0; i < inputData.length; i++) {
@@ -445,7 +445,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
             data: base64Audio,
           })
         );
-        if (speechSeconds >= 0.2 && silenceSeconds >= 1.1) stopListening();
+        if (speechSeconds >= (handsFree ? 0.2 : 0.55) && silenceSeconds >= (handsFree ? 1.1 : 1.45)) stopListening();
       };
 
       source.connect(processor);
@@ -456,7 +456,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       setErrorMessage('Microphone access required to speak with DukaanSaathi.');
       setState('READY');
     }
-  }, [interruptSpeaking, releaseMic, stopListening]);
+  }, [handsFree, interruptSpeaking, releaseMic, stopListening]);
 
   useEffect(() => {
     followUp.current = handsFree ? () => {

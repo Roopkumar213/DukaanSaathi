@@ -68,11 +68,66 @@ public class ShopQuestions {
         public String page;
     }
 
+    private static final String AMOUNT="(\\d+(?:\\.\\d+)?)";
+    private static final Pattern COST=Pattern.compile("\\b"+AMOUNT+" (kg|l|g|bags?) costs? (?:\\u20b9|rs\\.? *)?"+AMOUNT+
+            "(?: rupees?)?[,; ]+how much (?:do|does|would|will) "+AMOUNT+" (kg|l|g|bags?) cost\\b");
+    private static final List<String> COUNTS=List.of("zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve");
+    private static final Pattern BAGS=Pattern.compile("\\b(?:fill|pack|make) (\\d+|"+String.join("|",COUNTS)+") "+AMOUNT+" (kg|g|l) bags? of (.+?)(?= with | from | using |[?.;]|$)");
+
+    private String stockAnswer(String shop,String q,Context ctx) {
+        if (has(q,"low on stock|low stock|low-stock|running low|below minimum|below their minimum")) {
+            var all=products.findByShopIdOrderByNameAsc(shop);
+            var low=all.stream().filter(p -> p.getQuantity().signum()>0 && p.getQuantity().compareTo(p.getMinStock())<=0).toList();
+            var out=all.stream().filter(p -> p.getQuantity().signum()==0).map(Product::getName).toList();
+            String summary=low.size()+" of "+all.size()+" products low on stock";
+            if (!low.isEmpty()) summary+=": "+low.stream().map(p -> p.getName()+" "+fmt(p.getQuantity())+" "+p.getUnit()
+                    +" (minimum "+fmt(p.getMinStock())+")").collect(Collectors.joining(", "));
+            return summary+"."+(out.isEmpty()?"":" Out of stock: "+String.join(", ",out)+".");
+        }
+        var bags=BAGS.matcher(q);
+        if (bags.find()) {
+            String name=bags.group(4).trim();
+            var p=products.findByShopIdAndNameIgnoreCase(shop,name).orElse(null);
+            if (p==null) return "Which inventory product should I compare?";
+            int n=COUNTS.indexOf(bags.group(1));
+            BigDecimal need=new BigDecimal(bags.group(2)).multiply(n<0?new BigDecimal(bags.group(1)):BigDecimal.valueOf(n));
+            if (need.signum()<=0) return "Please give a positive bag count and size.";
+            if (bags.group(3).equals("g") && p.getUnit().equalsIgnoreCase("kg")) need=need.movePointLeft(3);
+            else if (!bags.group(3).equalsIgnoreCase(p.getUnit())) return "Please specify bag size in "+p.getUnit()+".";
+            ctx.product=p.getName();
+            var left=p.getQuantity().subtract(need);
+            String unit=" "+p.getUnit();
+            return (left.signum()<0?"No. ":"Yes. ")+"You need "+fmt(need)+unit+" of "+p.getName()+" and have "
+                    +fmt(p.getQuantity())+unit+". "+fmt(left.abs())+unit+(left.signum()<0?" short.":" left.");
+        }
+        if (has(q,"stock|available|have left") && has(q,"price|rate|cost") && !has(q,"add|sell|sold|draft|change|set|remove")) {
+            var found=matches(shop,q);
+            if (found.size()==1) {
+                var p=found.getFirst();
+                ctx.product=p.getName();
+                return p.getName()+": "+fmt(p.getQuantity())+" "+p.getUnit()+" in stock, "+money(p.getPrice())+" per "+p.getUnit()+".";
+            }
+        }
+        return null;
+    }
+
     // Returns null when the request belongs to the conversational or draft flow.
     public String answer(String shop, String q, Context ctx) {
         String previous = ctx.customerId;
         ctx.customerId = null;
         ctx.page = null;
+        var cost=COST.matcher(q);
+        if (cost.find()) {
+            BigDecimal base=new BigDecimal(cost.group(1));
+            if (base.signum()==0 || !cost.group(2).replaceFirst("s$","").equals(cost.group(5).replaceFirst("s$","")))
+                return "Please give a positive starting quantity and matching units.";
+            var amount=new BigDecimal(cost.group(3)).multiply(new BigDecimal(cost.group(4))).divide(base,2,RoundingMode.HALF_UP);
+            return "Hypothetical cost: "+money(amount)+". No records changed.";
+        }
+        if (!has(q,"if|suppose|hypothetical|assuming|do not check|don't check")) {
+            var stock=stockAnswer(shop,q,ctx);
+            if (stock!=null) return stock;
+        }
         var nums = NUMBER.matcher(q).results().map(m -> new BigDecimal(m.group())).toList();
         if (has(q,"percent|percentage|per cent") || q.contains("%")) {
             if (nums.size()==2) return percent(nums.getFirst(), nums.getLast());
