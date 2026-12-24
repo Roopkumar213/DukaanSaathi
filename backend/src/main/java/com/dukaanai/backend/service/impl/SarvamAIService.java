@@ -30,7 +30,7 @@ public class SarvamAIService implements AIService {
 
     private String speechHints() {
         return mapper.createArrayNode().add("rice").add("dal").add("atta")
-                .add("sugar").add("kilogram").add("khata").add("UPI").toString();
+                .add("sugar").add("kilogram").add("khata").add("UPI").add("pending payments").add("minimum stock").add("repayment").add("litre").toString();
     }
 
     public SarvamRealtime stream(String language, java.util.function.Consumer<String> partial) {

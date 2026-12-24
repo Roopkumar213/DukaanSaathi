@@ -25,6 +25,7 @@ public class AiQueryService {
     private final CustomerKhataService customerKhataService;
     private final SaleService saleService;
     private final AIService aiService;
+    private final ShopQuestions questions;
 
     /** The model extracts quantities and names. The catalog supplies every price. */
     public NaturalSaleParseResponse parseSale(String shopId, String text) {
@@ -82,6 +83,10 @@ public class AiQueryService {
     }
 
     public AiQueryResponse executeQuery(String shopId, String question, String language) {
+        var memory=new ShopQuestions.Context();
+        var result=questions.answer(shopId,ShopQuestions.normalize(question),memory);
+        if (result!=null) return AiQueryResponse.builder().queryType("SHOP_ANSWER").reply(result)
+                .data(memory.page==null?null:java.util.Map.of("kind","navigate","page",memory.page)).build();
         var ledger = ledgerTotal(shopId, question);
         if (ledger.isPresent()) return ledger.get();
         String q = question.trim().toLowerCase();

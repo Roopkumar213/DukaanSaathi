@@ -94,10 +94,11 @@ export default function AIAssistant() {
       setPayment(result.mode);
       setReceived(String(result.paid));
     }
-    if (result?.kind === 'stock_saved' || result?.kind === 'bill') {
+    if (result?.kind === 'navigate' && result.page === 'inventory') navigate('inventory');
+    if (result?.kind === 'repayment_saved' || result?.kind === 'stock_saved' || result?.kind === 'bill') {
       refreshData();
     }
-  }, [result, refreshData, needsPayment]);
+  }, [result, refreshData, needsPayment, navigate]);
 
   const prompts = LANGUAGE_PROMPTS[selectedLanguage] || LANGUAGE_PROMPTS.en;
 
@@ -168,7 +169,7 @@ export default function AIAssistant() {
               {state === 'READY' && 'Voice Assistant Ready'}
               {state === 'CONNECTING' && 'Connecting...'}
               {state === 'DISCONNECTED' && 'Disconnected'}
-              {state === 'ERROR' && 'Connection Issue'}
+              {state === 'ERROR' && 'Request needs attention'}
             </span>
           </div>
 
@@ -306,7 +307,7 @@ export default function AIAssistant() {
               <div>
                 <span className="text-[#64748B] block">Payment Mode &amp; Verification</span>
                 <span className="text-sm font-semibold text-[#0F172A]">
-                  {needsPayment ? 'Payment required' : pendingSale.paymentMode + ' (' + pendingSale.verificationStatus + ')'}
+                  {needsPayment ? (payment || 'Payment required') : pendingSale.paymentMode + ' (' + pendingSale.verificationStatus + ')'}
                 </span>
                 {pendingSale.verificationNotes && (
                   <p className="text-[11px] text-[#C2410C] mt-0.5">{pendingSale.verificationNotes}</p>
@@ -344,7 +345,7 @@ export default function AIAssistant() {
               <div>
                 <span className="text-xs font-semibold text-[#9A3412]">Total Bill Amount:</span>
                 <div className="text-xs text-[#78350F] mt-0.5">
-                  {needsPayment ? 'Select how to record this bill below.' : <>Paid: ₹{pendingSale.amountPaid?.toFixed(2)} &bull; Khata Credit: ₹{pendingSale.amountCredit?.toFixed(2)}</>}
+                  {needsPayment ? (payment ? 'Received \u20b9' + Number(received || 0).toFixed(2) + ' / Due \u20b9' + (pendingSale.totalAmount - Number(received || 0)).toFixed(2) : 'Select how to record this bill below.') : <>Paid: ₹{pendingSale.amountPaid?.toFixed(2)} &bull; Khata Credit: ₹{pendingSale.amountCredit?.toFixed(2)}</>}
                 </div>
               </div>
               <span className="text-xl font-bold font-mono text-[#9A3412]">₹{pendingSale.totalAmount.toFixed(2)}</span>
@@ -395,7 +396,7 @@ export default function AIAssistant() {
                   needsPayment && payment !== 'KHATA' ? Number(received) : undefined)}
                 className="text-xs font-bold px-5 py-2 rounded-lg bg-[#0F172A] text-white hover:bg-[#1E293B] shadow"
               >
-                {state === 'PROCESSING' ? 'Saving...' : 'Confirm and save sale'}
+                {state === 'PROCESSING' ? 'Processing...' : 'Confirm and save sale'}
               </button>
             </div>
           </div>
@@ -435,16 +436,21 @@ export default function AIAssistant() {
           </div>
         )}
 
+        {result?.kind === 'repayment' && <div className="flex gap-3">
+          {result.ready ? <button disabled={busy} className="rounded-xl bg-teal-700 text-white px-4 py-2" onClick={() => sendTextCommand('confirm repayment', selectedLanguage)}>Confirm repayment</button>
+            : ['Cash','UPI'].map(method => <button key={method} disabled={busy} className="rounded-xl border px-4 py-2" onClick={() => sendTextCommand(method, selectedLanguage)}>{method}</button>)}
+          <button disabled={busy} className="rounded-xl border px-4 py-2" onClick={() => sendTextCommand('cancel', selectedLanguage)}>Cancel</button>
+        </div>}
         {/* Suggested Spoken Phrases Chips */}
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B] block mb-2">
             Ask a question or start a draft. Changes require confirmation.
           </span>
           <div className="flex flex-wrap gap-2">
-            {!pendingSale && result?.kind !== 'stock' && ["Show today's overall report", 'Add 10 kg rice to inventory at 60 rupees per kg'].map(query =>
+            {!pendingSale && result?.kind !== 'stock' && result?.kind !== 'repayment' && ["Show today's overall report", 'Add 10 kg rice to inventory at 60 rupees per kg'].map(query =>
               <button key={query} className="rounded-lg bg-teal-50 p-3 text-xs font-semibold text-teal-900"
                 disabled={busy} onClick={()=>handlePromptClick(query)}>{query.startsWith('Add') ? 'Stock draft / ' : 'Report / '}{query}</button>)}
-            {!pendingSale && result?.kind !== 'stock' && prompts.map((p, idx) => (
+            {!pendingSale && result?.kind !== 'stock' && result?.kind !== 'repayment' && prompts.map((p, idx) => (
               <button
                 key={idx}
                 onClick={() => handlePromptClick(p.query)}
