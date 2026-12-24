@@ -23,6 +23,7 @@ public class KhataTransaction {
     private String shopId;
 
     private String customerId;
+    private String saleId;
 
     private String type; // SALE, DEBIT (payment received), CREDIT (adjustment)
 

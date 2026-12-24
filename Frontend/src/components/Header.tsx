@@ -23,7 +23,7 @@ export default function Header() {
     payments:          'nav.payments',
     'ai-assistant':    'nav.aiAssistant',
     activity:          'nav.activity',
-    reports:           'Reports',
+    reports:           'nav.reports',
     settings:          'nav.settings',
     'terms-of-service':'nav.termsOfService',
     'privacy-policy':  'nav.privacyPolicy',
@@ -104,7 +104,7 @@ function NotifButton() {
           {count}
         </span>
       )}
-    </button>{open&&<section className="notice-panel"><h3>{t('common.notifications')}</h3>{loadingData?<p>Loading?</p>:count?items.map(p=><button key={p.id} onClick={()=>{navigate('product-detail',{selectedProductId:p.id});setOpen(false)}}>{p.name}<span>{p.quantity} {p.unit} in stock</span></button>):<p>No low-stock alerts.</p>}</section>}</div>
+    </button>{open&&<section className="notice-panel"><h3>Low-stock alerts</h3>{loadingData?<p>Loading stock...</p>:count?items.map(p=><button key={p.id} onClick={()=>{navigate('product-detail',{selectedProductId:p.id});setOpen(false)}}>{p.name}<span>{p.quantity} {p.unit} in stock</span></button>):<p>No low-stock alerts.</p>}</section>}</div>
   );
 }
 

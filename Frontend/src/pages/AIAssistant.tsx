@@ -222,7 +222,7 @@ export default function AIAssistant() {
             </span>
           </p>
 
-          <Scene3D orb state={state==="READY"&&saleSuccessMessage?"SUCCESS":state} energy={energy} playbackLevel={playbackLevel}/>
+          {(!transcript || state === "LISTENING") && <Scene3D orb state={state==="READY"&&saleSuccessMessage?"SUCCESS":state} energy={energy} playbackLevel={playbackLevel}/>}
           <div className="relative flex items-center justify-center mb-4">
             <button
               onClick={handleMicClick}
@@ -275,6 +275,7 @@ export default function AIAssistant() {
           )}
 
           {/* Spoken Reply Text */}
+          {state === 'PROCESSING' && !spokenReply && <p role="status" className="text-sm text-teal-800 mt-2">Checking this request...</p>}
           {spokenReply && (
             <div className="mt-2 w-full bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-3 text-left">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#15803D]">DukaanSaathi:</span>
@@ -337,6 +338,7 @@ export default function AIAssistant() {
               </table>
             </div>
 
+            {pendingSale.items.length===1 && <p className="text-sm text-slate-600">To correct the quantity, say &ldquo;Change quantity to 2 {pendingSale.items[0].unit}&rdquo;. Review payment again before saving.</p>}
             {/* Totals & Split */}
             <div className="bg-[#FFF7ED] p-3.5 rounded-lg border border-[#FFEDD5] flex items-center justify-between">
               <div>
@@ -436,12 +438,12 @@ export default function AIAssistant() {
         {/* Suggested Spoken Phrases Chips */}
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B] block mb-2">
-            Try speaking or tapping these shop queries:
+            Ask a question or start a draft. Changes require confirmation.
           </span>
           <div className="flex flex-wrap gap-2">
             {!pendingSale && result?.kind !== 'stock' && ["Show today's overall report", 'Add 10 kg rice to inventory at 60 rupees per kg'].map(query =>
               <button key={query} className="rounded-lg bg-teal-50 p-3 text-xs font-semibold text-teal-900"
-                disabled={busy} onClick={()=>handlePromptClick(query)}>{query}</button>)}
+                disabled={busy} onClick={()=>handlePromptClick(query)}>{query.startsWith('Add') ? 'Stock draft / ' : 'Report / '}{query}</button>)}
             {!pendingSale && result?.kind !== 'stock' && prompts.map((p, idx) => (
               <button
                 key={idx}

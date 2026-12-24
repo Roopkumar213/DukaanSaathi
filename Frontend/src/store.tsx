@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useRef, useCallback, useEffect, ReactNode } from 'react';
+import { paymentsApi } from './api/paymentsApi';
 import { productsApi } from './api/productsApi';
 import { salesApi } from './api/salesApi';
 import { customersApi } from './api/customersApi';
@@ -34,6 +35,7 @@ export interface Product {
 }
 
 export interface StockEvent {
+  saleId?: string;
   id: string;
   type: 'in' | 'out';
   quantity: number;
@@ -58,6 +60,7 @@ export interface KhataTransaction {
 }
 
 export interface Sale {
+  draftId?: string;
   id: string;
   customer: string;
   items: SaleItem[];
@@ -98,7 +101,7 @@ function makeId() {
 
 interface AppState {
   page: Page;
-  action?: 'bill' | 'customer' | 'payment' | 'scan';
+  action?: 'restock' | 'bill' | 'customer' | 'payment' | 'scan';
   selectedSaleId: string | null;
   selectedProductId: string | null;
   selectedCustomerId: string | null;
@@ -165,10 +168,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const request = ++revision.current;
     setState((s) => ({ ...s, loadingData: true }));
     try {
-      const [productsResult, salesResult, customersResult] = await Promise.allSettled([
+      const [productsResult, salesResult, customersResult, paymentsResult] = await Promise.allSettled([
         productsApi.getProducts(),
         salesApi.getSales(),
         customersApi.getCustomers(false),
+        paymentsApi.getPayments(),
       ]);
 
       if (request !== revision.current) return;
@@ -183,9 +187,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const events = history.get(item.productId) ?? [];
           events.push({
             id: item.id,
+            saleId: sale.id,
             type: 'out',
             quantity: Number(item.quantity),
-            reason: 'Sale · ' + sale.id,
+            reason: 'Sale #' + sale.id.slice(-8),
             date: new Date(sale.createdAt),
           });
           history.set(item.productId, events);
@@ -235,13 +240,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         date: s.date,
       }));
 
+      if (paymentsResult.status === 'fulfilled') {
+        for (const p of paymentsResult.value) activities.push({
+          id: 'payment-' + p.id, type: 'payment', title: 'Payment received',
+          description: (p.customerName || 'Walk-in') + ' / ' + fmt(Number(p.amount)) + ' / ' + p.paymentMode,
+          date: new Date(p.createdAt),
+        });
+      }
       setState((s) => ({
         ...s,
         products: productsResult.status === 'fulfilled' ? mappedProducts : s.products,
         sales: mappedSales,
         customers: customersResult.status === 'fulfilled' ? mappedCustomers : s.customers,
-        activity: activities,
-        dataError: productsResult.status === 'rejected' || customersResult.status === 'rejected',
+        activity: activities.sort((a,b)=>b.date.getTime()-a.date.getTime()),
+        dataError: paymentsResult.status === 'rejected' || productsResult.status === 'rejected' || customersResult.status === 'rejected',
         loadingData: false,
       }));
     } catch (err) {
@@ -264,6 +276,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         const payload = {
           customerName: sale.customer,
+          draftId: sale.draftId,
           items: sale.items.map((i) => ({
             productName: i.product,
             productId: i.productId,

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Printer, TrendingUp } from 'lucide-react';
+import { useApp } from '../store';
 import { useAuth } from '../context/AuthContext';
 import type { AssistantResult } from '../hooks/useVoiceSession';
 
@@ -8,6 +9,7 @@ const money = (value: number) => currency.format(value);
 type Props = { result: AssistantResult; busy: boolean; decide: (id:string, confirm:boolean) => void };
 
 export default function AssistantCard({ result: r, busy, decide }: Props) {
+  const {navigate} = useApp();
   const { user } = useAuth();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -30,7 +32,12 @@ export default function AssistantCard({ result: r, busy, decide }: Props) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-emerald-50 p-3 rounded-xl text-emerald-900">Received<strong className="block text-lg">{money(r.received)}</strong></div>
-        <div className="bg-amber-50 p-3 rounded-xl text-amber-900">Khata due<strong className="block text-lg">{money(r.due)}</strong></div>
+        <div className="bg-amber-50 p-3 rounded-xl text-amber-900">Credit at checkout<strong className="block text-lg">{money(r.due)}</strong></div>
+      </div>
+      <div className="flex gap-2 flex-wrap text-teal-800 font-semibold">
+        <button className="p-2 underline" onClick={()=>navigate('sales')}>View bills</button>
+        <button className="p-2 underline" onClick={()=>navigate('khata')}>Current balances</button>
+        <button className="p-2 underline" onClick={()=>navigate('inventory',{action:'restock'})}>Review low stock</button>
       </div>
       <h3 className="font-semibold">Top products by sales</h3>
       {!r.top.length && <p>No sales recorded today.</p>}
@@ -75,6 +82,6 @@ export default function AssistantCard({ result: r, busy, decide }: Props) {
     </div>
     <div className="flex justify-between font-bold text-lg"><span>Total</span>{money(b.totalAmount)}</div>
     <div className="flex justify-between"><span>Received ({b.paymentMode})</span>{money(b.receivedAmount)}</div>
-    <div className="flex justify-between font-semibold"><span>Balance due</span>{money(b.outstandingAmount)}</div>
+    <div className="flex justify-between font-semibold"><span>Due at checkout</span>{money(b.outstandingAmount)}</div>
   </section>;
 }

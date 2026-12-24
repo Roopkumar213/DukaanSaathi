@@ -38,6 +38,30 @@ public class SaleService {
             throw new IllegalArgumentException("Items list cannot be empty");
         }
 
+        // A saved offline draft can be retried after a lost response. The shop-scoped
+        // primary key and insert-only write also protect concurrent retries.
+        String draftKey = req.getDraftId() == null ? null : shopId + "-" + req.getDraftId();
+        if (draftKey != null) {
+            var previous = saleRepository.findById(draftKey);
+            if (previous.isPresent()) {
+                var recorded = previous.get();
+                if (!shopId.equals(recorded.getShopId()) || !req.getCustomerName().trim().equalsIgnoreCase(recorded.getCustomerName())
+                        || recorded.getReceivedAmount().compareTo(req.getReceivedAmount()) != 0
+                        || !recorded.getPaymentMode().equalsIgnoreCase(req.getPaymentMode())
+                        || recorded.getItems().size() != req.getItems().size())
+                    throw new IllegalArgumentException("This draft was already recorded. Check Sales.");
+                for (int i=0; i<recorded.getItems().size(); i++) {
+                    var old = recorded.getItems().get(i);
+                    var item = req.getItems().get(i);
+                    if (!java.util.Objects.equals(old.getProductId(), item.getProductId())
+                            || old.getQuantity().compareTo(item.getQuantity()) != 0 || item.getUnitPrice()==null
+                            || old.getUnitPrice().compareTo(item.getUnitPrice()) != 0)
+                        throw new IllegalArgumentException("This draft was already recorded. Check Sales.");
+                }
+                return mapToResponse(recorded);
+            }
+        }
+
         // 1. Resolve or Create Customer
         String custName = req.getCustomerName().trim();
         Customer customer = customerRepository.findByShopIdAndNameIgnoreCase(shopId, custName)
@@ -68,7 +92,7 @@ public class SaleService {
             if (itemReq.getProductId() != null && !itemReq.getProductId().isEmpty()) {
                 product = productRepository.findById(itemReq.getProductId())
                         .filter(p -> p.getShopId().equals(shopId))
-                        .orElse(null);
+                        .orElseThrow(() -> new IllegalArgumentException("Product unavailable. Refresh inventory."));
             }
             if (product == null) {
                 product = productRepository.findByShopIdAndNameIgnoreCase(shopId, pName).orElse(null);
@@ -148,6 +172,7 @@ public class SaleService {
 
         // 4. Save Sale
         Sale sale = Sale.builder()
+                .id(draftKey)
                 .shopId(shop.getId())
                 .customerId(customer.getId())
                 .customerName(customer.getName())
@@ -163,7 +188,7 @@ public class SaleService {
             sale.addItem(item);
         }
 
-        Sale savedSale = saleRepository.save(sale);
+        Sale savedSale = saleRepository.insert(sale);
 
         // 5. Update Khata Balance if credit
         if (outstanding.compareTo(BigDecimal.ZERO) > 0) {
@@ -177,7 +202,8 @@ public class SaleService {
                     .type("SALE")
                     .amount(outstanding)
                     .balanceAfter(newBalance)
-                    .note("Credit from Sale #" + savedSale.getId().substring(0, 8))
+                    .saleId(savedSale.getId())
+                    .note("Credit from Sale #" + savedSale.getId().substring(savedSale.getId().length()-8))
                     .build();
             khataTransactionRepository.save(khataTx);
         }
@@ -191,7 +217,7 @@ public class SaleService {
                     .saleId(savedSale.getId())
                     .amount(received)
                     .paymentMode(sale.getPaymentMode())
-                    .note("Payment for Sale #" + savedSale.getId().substring(0, 8))
+                    .note("Payment for Sale #" + savedSale.getId().substring(savedSale.getId().length() - 8))
                     .build();
             paymentRepository.save(payment);
         }

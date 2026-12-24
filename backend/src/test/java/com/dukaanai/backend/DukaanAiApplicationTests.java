@@ -76,10 +76,12 @@ class DukaanAiApplicationTests {
         // Ramesh buys 2 kg Rice @ 60 = 120 total.
         // Customer pays 100, 20 outstanding on credit.
         CreateSaleRequest saleReq = CreateSaleRequest.builder()
+                .draftId(java.util.UUID.randomUUID())
                 .customerName("Ramesh")
                 .customerPhone("9876543210")
                 .items(List.of(
                         SaleItemRequest.builder()
+                                .productId(rice.getId())
                                 .productName("Rice")
                                 .quantity(new BigDecimal("2.00"))
                                 .unit("kg")
@@ -97,6 +99,7 @@ class DukaanAiApplicationTests {
         assertEquals(0, new BigDecimal("20.00").compareTo(saleRes.getOutstandingAmount()));
         assertEquals("PARTIAL", saleRes.getStatus());
 
+        assertEquals(saleRes.getId(),saleService.createSale(shopId,saleReq).getId());
         SaleResponse stored = saleService.getSaleById(shopId, saleRes.getId());
         assertEquals(saleRes.getId(), saleService.getSales(shopId, "today", null).getFirst().getId());
         assertThrows(IllegalArgumentException.class, () -> saleService.getSaleById("different-shop", saleRes.getId()));
@@ -146,6 +149,18 @@ class DukaanAiApplicationTests {
                 .build());
         assertEquals(0, BigDecimal.ZERO.compareTo(clearRamesh.getBalance()));
 
+        var ledger = customerKhataService.getCustomerDetail(shopId, ramesh.getId());
+        assertEquals(2, ledger.getTransactions().size());
+        assertTrue(ledger.getTransactions().stream().anyMatch(tx -> "DEBIT".equals(tx.getType())
+                && tx.getBalanceAfter().signum() == 0));
+        assertTrue(aiQueryService.executeQuery(shopId, "What is the total outstanding balance in Khata?")
+                .getReply().contains("Rs 0"));
+        assertEquals(20, saleService.getSummary(shopId).getCreditSales().intValueExact());
+        assertThrows(IllegalArgumentException.class, () -> customerKhataService.recordPayment(shopId, ramesh.getId(),
+                PaymentRecordRequest.builder().amount(BigDecimal.ONE).paymentMode("CASH").build()));
+        assertThrows(IllegalArgumentException.class, () -> inventoryService.adjustStock(shopId, updatedRice.getId(),
+                com.dukaanai.backend.dto.ProductDtos.StockAdjustmentRequest.builder()
+                        .quantityDelta(BigDecimal.ONE.negate()).type("IN").build()));
         // 9. Verify AI Query Service: "How much rice is left?"
         AiQueryResponse aiStock = aiQueryService.executeQuery(shopId, "How much rice is left?");
         assertNotNull(aiStock.getReply());

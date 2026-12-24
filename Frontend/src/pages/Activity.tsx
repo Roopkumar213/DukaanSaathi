@@ -12,7 +12,7 @@ const typeConfig = {
 };
 
 export default function Activity() {
-  const { activity } = useApp();
+  const { activity, loadingData, dataError, navigate } = useApp();
   const [filter, setFilter] = useState<ActivityFilter>('all');
 
   const filtered = filter === 'all' ? activity : activity.filter(a => a.type === filter);
@@ -20,24 +20,23 @@ export default function Activity() {
   return (
     <div className="max-w-[760px] mx-auto p-6 flex flex-col gap-6">
       <SectionHeader title="Activity" />
+      <p className="text-sm text-slate-600">Includes sales and payments. See product details for stock movements and Khata for the credit ledger.</p>
 
       <Tabs
         tabs={[
           { id: 'all', label: 'All', count: activity.length },
           { id: 'sale', label: 'Sales', count: activity.filter(a => a.type === 'sale').length },
-          { id: 'inventory', label: 'Inventory', count: activity.filter(a => a.type === 'inventory').length },
           { id: 'payment', label: 'Payments', count: activity.filter(a => a.type === 'payment').length },
-          { id: 'khata', label: 'Khata', count: activity.filter(a => a.type === 'khata').length },
         ]}
         active={filter}
         onChange={id => setFilter(id as ActivityFilter)}
       />
 
-      {filtered.length === 0 ? (
+      {loadingData ? <p role="status">Loading activity...</p> : dataError && !filtered.length ? <p>Some activity is unavailable. Retry above.</p> : filtered.length === 0 ? (
         <EmptyState
           icon={<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5"/><path d="M10 7v3l2 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-          title="No activity yet"
-          description="Activity will appear here as you use DukaanSaathi."
+          title={filter === 'all' ? 'No activity yet' : 'No ' + filter + ' activity'}
+          description="Sales and recorded payments appear here. Open Inventory or Khata for their detailed histories."
         />
       ) : (
         <div className="relative">
@@ -67,7 +66,8 @@ export default function Activity() {
                         </div>
                         <span className="text-xs text-[#94A3B8] flex-shrink-0">{entry.date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
                       </div>
-                      <details><summary>Event details</summary><p>{entry.description}</p></details>
+                      <details><summary>Event details</summary><p>{entry.description}</p>
+                        {entry.type === 'sale' && <button className="underline" onClick={()=>navigate('sale-detail',{selectedSaleId:entry.id})}>View receipt</button>}</details>
                     </div>
                   </div>
                 </div>

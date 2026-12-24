@@ -49,8 +49,13 @@ export default function RevenueTrend({ sales }: { sales: Sale[] }) {
         viewBox="0 0 600 100"
         preserveAspectRatio="none"
         role="img"
+        onPointerMove={e=>{
+          const box=e.currentTarget.getBoundingClientRect();
+          setSelected(Math.max(0,Math.min(days-1,Math.round((e.clientX-box.left)*(days-1)/box.width))));
+        }}
         aria-label="Daily sales totals"
       >
+        <path d="M0 5 V95 H600" stroke="currentColor" opacity=".45" fill="none"/>
         <path
           d={line + " L600 100 L0 100 Z"}
           fill="currentColor"
@@ -63,7 +68,9 @@ export default function RevenueTrend({ sales }: { sales: Sale[] }) {
           strokeWidth="2"
           vectorEffect="non-scaling-stroke"
         />
+        <circle cx={points[selected ?? days-1][0]} cy={points[selected ?? days-1][1]} r="4" fill="currentColor"/>
       </svg>
+      <div className="flex justify-between text-xs"><span>{bars[0].date.toLocaleDateString()}</span><span>Peak {fmt(Math.max(...bars.map(b=>b.total)))}</span><span>Today</span></div>
       <input
         type="range"
         aria-label="Inspect day"

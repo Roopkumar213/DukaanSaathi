@@ -14,6 +14,7 @@ export interface KhataTransactionDto {
   type: 'SALE' | 'DEBIT' | 'CREDIT';
   amount: number;
   balanceAfter: number;
+  saleId?: string;
   note?: string;
   createdAt: string;
 }

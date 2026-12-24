@@ -256,6 +256,55 @@ class VoiceSessionHandlerTest {
         assertEquals(2, inventoryService.getProducts(shop.getId()).size());
     }
 
+    @Test
+    void priceAndStockFollowUpsUseOnlyTheLastResolvedProduct() throws Exception {
+        var session = connect();
+        when(sarvam.selectTool(anyString(), any())).thenReturn(
+                tool("checkInventoryAndPrice", "{\"productName\":\"Rice\"}"),
+                tool("checkInventoryAndPrice", "{\"productName\":\"Saffron\"}"));
+        say(session, "What is the price of rice?");
+        say(session, "How much of it is left?");
+        assertEquals(25, lastEvent(session, "reply").at("/data/stockQuantity").asInt());
+        when(sarvam.transcribe(any(), eq("en"))).thenReturn("What is its price?");
+        handler.handleTextMessage(session, microphoneChunk());
+        handler.handleTextMessage(session, microphoneChunk());
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio_end\"}"));
+        assertEquals(170, lastEvent(session, "reply").at("/data/unitPrice").asInt());
+        say(session, "Do I have saffron?");
+        say(session, "What is its price?");
+        assertTrue(lastEvent(session, "reply").path("spokenReply").asText().contains("Which product"));
+        verify(sarvam, times(2)).selectTool(anyString(),any());
+    }
+
+    @Test
+    void aggregateDebtUsesLiveCustomerBalancesAndNeverRoutesToSales() throws Exception {
+        var session = connect();
+        say(session, "What is the total outstanding balance in Khata?");
+        assertEquals(0, lastEvent(session,"reply").at("/data/balance").intValue());
+        assertTrue(lastEvent(session,"reply").path("spokenReply").asText().contains("Current Khata"));
+        verify(sarvam, never()).selectTool(anyString(),any());
+    }
+
+    @Test
+    void spokenCorrectionRepricesAndInvalidatesOldConfirmation() throws Exception {
+        var session = connect();
+        when(sarvam.selectTool(anyString(), any())).thenReturn(tool("calculateSale", """
+                {"items":[{"productName":"Rice","quantity":1,"unit":"kg"}],"customerName":"Dev"}
+                """));
+        say(session,"Sold 1 kg rice to Dev");
+        var before = lastEvent(session,"confirmation_card").at("/data/draftId").asText();
+        say(session,"full cash");
+        say(session,"change quantity to 2 kg");
+        var changed = lastEvent(session,"confirmation_card").path("data");
+        assertNotEquals(before, changed.path("draftId").asText());
+        assertEquals(340,changed.path("totalAmount").asInt());
+        say(session,"confirm sale");
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        say(session,"full cash");
+        say(session,"confirm sale");
+        assertEquals(340,lastEvent(session,"sale_finalized").at("/data/bill/receivedAmount").asInt());
+    }
+
     private TextMessage microphoneChunk() {
         return new TextMessage(objectMapper.createObjectNode().put("type", "audio")
                 .put("turn", 7).put("language", "en").put("data", new byte[2048]).toString());

@@ -1031,3 +1031,16 @@ summary {
 [data-theme=dark] .workspace :is([class*="text-[#111827]"],[class*="text-[#374151]"],[class*="text-[#6B7280]"]){color:var(--ink)}
 [data-theme=dark] .workspace :is(.bg-white,[class*="bg-[#F8F9FA]"],[class*="bg-[#F8FAFC]"]){background-color:var(--surface)}
 [data-theme=dark] .workspace :is(.bg-white,[class*="bg-[#F8F9FA]"]) :is([class*="text-[#15803D]"],[class*="text-[#B45309]"]){color:var(--accent)}
+
+/* Reserve the bottom edge for the hosting overlay on compact screens. */
+@media (max-width: 480px) {
+  .mobile-dock { bottom: calc(52px + env(safe-area-inset-bottom)); padding: 4px; }
+  .workspace { margin-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  .mobile-dock button { min-height:44px; min-width:44px; }
+  .workspace > div { padding-inline: 12px; }
+  .workspace button { overflow-wrap: anywhere; }
+}
+.workspace[data-page="sales"] [aria-selected="true"] {background:#075e54;color:white}
+.workspace[data-page="sales"] [role="button"]:is(:hover,:focus-visible) {background:#ecfdf5}
+.workspace [role="alert"] {font-weight:500}
+.workspace button:disabled {opacity:.55;cursor:not-allowed}

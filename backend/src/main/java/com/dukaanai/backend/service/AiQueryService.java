@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -63,11 +64,26 @@ public class AiQueryService {
         return sale;
     }
 
+    public Optional<AiQueryResponse> ledgerTotal(String shopId, String text) {
+        String q = text.toLowerCase(java.util.Locale.ROOT);
+        if (!(q.matches(".*\\b(total|overall|all|how much is outstanding|how much is owed)\\b.*")
+                && q.matches(".*\\b(outstanding|dues|debt|khata balance|balance in khata)\\b.*")
+                && !q.matches(".*\\b(sales?|sold|yesterday|week|month|for|from)\\b.*"))) return Optional.empty();
+        var debtors = customerKhataService.getCustomers(shopId, true);
+        var balance = debtors.stream().map(CustomerDto::getBalance).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return Optional.of(AiQueryResponse.builder().queryType("KHATA_BALANCE")
+                .reply("Current Khata outstanding is Rs " + balance.toPlainString() + " across "
+                        + debtors.size() + " customer(s), after recorded repayments.")
+                .data(java.util.Map.of("balance", balance, "customers", debtors.size())).build());
+    }
+
     public AiQueryResponse executeQuery(String shopId, String question) {
         return executeQuery(shopId, question, "en");
     }
 
     public AiQueryResponse executeQuery(String shopId, String question, String language) {
+        var ledger = ledgerTotal(shopId, question);
+        if (ledger.isPresent()) return ledger.get();
         String q = question.trim().toLowerCase();
 
         // ─────────────────────────────────────────────────────────────────────────────

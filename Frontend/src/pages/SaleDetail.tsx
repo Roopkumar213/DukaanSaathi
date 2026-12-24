@@ -15,7 +15,7 @@ export default function SaleDetail() {
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <div className="flex items-center gap-3">
-          <h1 className="text-[22px] font-semibold text-[#111827]">Sale {sale.id}</h1>
+          <h1 className="text-[22px] font-semibold text-[#111827]">Sale {sale.id.slice(-8)}</h1>
           <StatusBadge status={sale.status} />
         </div>
       </div>
@@ -65,7 +65,7 @@ export default function SaleDetail() {
 
         {/* Payment */}
         <Card padding="md">
-          <h3 className="text-sm font-semibold text-[#0F172A] mb-3">Payment</h3>
+          <h3 className="text-sm font-semibold text-[#0F172A] mb-3">Payment at checkout</h3><p className="text-xs text-slate-600">Later repayments appear in Khata.</p>
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-[#64748B]">Expected</span>
@@ -115,7 +115,7 @@ export default function SaleDetail() {
 
         {/* Meta */}
         <div className="text-center text-xs text-[#64748B] pb-4">
-          Recorded {fmtDate(sale.date)} · Sale #{sale.id}
+          Recorded {fmtDate(sale.date)} · Sale #{sale.id.slice(-8)}
         </div>
       </div>
     </div>

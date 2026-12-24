@@ -124,6 +124,9 @@ public class InventoryService {
                 .orElseThrow(() -> new IllegalArgumentException("Product not found or access denied"));
 
         BigDecimal delta = req.getQuantityDelta();
+        if (delta == null || delta.signum() <= 0 || !("IN".equalsIgnoreCase(req.getType()) || "OUT".equalsIgnoreCase(req.getType()))) {
+            throw new IllegalArgumentException("Use a positive quantity and an IN or OUT adjustment");
+        }
         BigDecimal newQty;
 
         if ("OUT".equalsIgnoreCase(req.getType())) {

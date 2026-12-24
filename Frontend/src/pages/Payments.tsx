@@ -13,6 +13,8 @@ export default function Payments() {
 
   // Record Payment modal state
   const [showModal, setShowModal] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [lookupFailed, setLookupFailed] = useState(false);
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [amount, setAmount] = useState('');
@@ -34,20 +36,27 @@ export default function Payments() {
   }
 
   async function openRecordModal() {
+    setFinding(true);
+    setLookupFailed(false);
+    setCustomers([]);
+    setSelectedCustomerId('');
+    setAmount('');
+    setNote('');
     setShowModal(true);
     try {
-      const custList = await customersApi.getCustomers(false);
+      const custList = await customersApi.getCustomers(true);
       setCustomers(custList);
-      if (custList.length > 0 && !selectedCustomerId) {
+      if (custList.length > 0) {
         setSelectedCustomerId(custList[0].id);
       }
     } catch (err) {
-      showToast('error', 'Failed to load customers for payment.');
-    }
+      setLookupFailed(true);
+    } finally { setFinding(false); }
   }
 
   async function handleRecordPayment(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting || !validAmount) return;
     if (!selectedCustomerId) {
       showToast('error', 'Please select a customer.');
       return;
@@ -84,6 +93,8 @@ export default function Payments() {
 
   const totalCollected = payments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
   const selectedCustomer = customers.find(c => c.id === selectedCustomerId);
+  const validAmount = !!selectedCustomer && /^\d+(\.\d{1,2})?$/.test(amount)
+    && Number(amount)>0 && Number(amount)<=Number(selectedCustomer.balance);
 
   return (
     <div className="max-w-[1000px] mx-auto p-6 flex flex-col gap-6">
@@ -96,8 +107,8 @@ export default function Payments() {
         }
       />
 
-      {!loading && !error && <CollectionChart payments={payments}/>}
-      {/* Metrics */}
+      {!loading && !error && <div><p className="text-sm text-slate-600">Payment method filters the chart only. Totals and history include all methods.</p><CollectionChart payments={payments}/></div>}
+      {loading ? <div role="status" aria-label="Loading payment totals" className="h-28 animate-pulse bg-slate-100 rounded-xl"/> : !error && (
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card padding="md">
           <p className="text-xs uppercase font-medium text-[#64748B] tracking-wider">Total Received</p>
@@ -119,11 +130,12 @@ export default function Payments() {
         </Card>
       </div>
 
+      )}
       {/* Payments Table */}
       <Card padding="none">
         <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
           <h3 className="text-sm font-semibold text-[#0F172A]">Transaction History</h3>
-          <span className="text-xs text-[#64748B]">{payments.length} total</span>
+          <span className="text-xs text-[#64748B]">{loading || error ? null : payments.length + " total"}</span>
         </div>
 
         {loading ? (
@@ -174,7 +186,7 @@ export default function Payments() {
                         </span>
                       </td>
                       <td className="py-3.5 px-5 text-xs text-[#64748B]">
-                        {p.note || (p.saleId ? `Sale #${p.saleId.substring(0, 8)}` : 'Khata repayment')}
+                        {p.note || (p.saleId ? `Sale #${p.saleId.slice(-8)}` : 'Khata repayment')}
                       </td>
                       <td className="py-3.5 px-5 text-right font-semibold text-[#15803D]">
                         +{fmt(p.amount)}
@@ -201,7 +213,7 @@ export default function Payments() {
                   </div>
                   {(p.note || p.saleId) && (
                     <p className="text-xs text-[#94A3B8]">
-                      {p.note || `Sale #${p.saleId?.substring(0, 8)}`}
+                      {p.note || `Sale #${p.saleId?.slice(-8)}`}
                     </p>
                   )}
                 </div>
@@ -218,9 +230,9 @@ export default function Payments() {
               <label className="block text-xs font-medium text-[#334155] mb-1">
                 Select Customer <span className="text-[#DC2626]">*</span>
               </label>
-              {customers.length === 0 ? (
+              {finding ? <p role="status">Loading customers...</p> : lookupFailed ? <button type="button" onClick={openRecordModal}>Could not load customers. Retry</button> : customers.length === 0 ? (
                 <div className="text-xs text-[#64748B] bg-[#F8F9FA] p-2.5 rounded-[8px] border border-[#E2E8F0]">
-                  No customers found. Add a customer first in Customers / Khata.
+                  No customers have an outstanding balance.
                 </div>
               ) : (
                 <select
@@ -253,12 +265,14 @@ export default function Payments() {
                 type="number"
                 step="0.01"
                 min="0.01"
+                max={selectedCustomer?.balance}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="e.g. 500"
                 className="w-full text-sm border border-[#E2E8F0] rounded-[8px] px-3 py-2 text-[#0F172A] focus:outline-none focus:border-[#1E40AF]"
                 required
               />
+              {selectedCustomer && amount && !validAmount && <p role="alert" className="text-sm text-red-700">Enter 0.01 to {fmt(selectedCustomer.balance)} with up to two decimal places.</p>}
             </div>
 
             <div>
@@ -300,7 +314,7 @@ export default function Payments() {
                 type="submit"
                 variant="primary"
                 size="sm"
-                disabled={submitting || customers.length === 0}
+                disabled={submitting || !validAmount || finding}
               >
                 {submitting ? 'Recording...' : 'Save Payment'}
               </Button>
