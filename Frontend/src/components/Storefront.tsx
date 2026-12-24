@@ -6,7 +6,7 @@ import { Brand, ThemeSwitcher } from './Aurora';
 import CounterView from './CounterView';
 import { Link } from 'react-router-dom';
 export function Storefront({children}: {children:ReactNode}) {
-  return <div className="portal"><section className="auth-art"><Link to="/"><Brand/></Link><CounterView model="saathi-microphone"/><h2>Your shop, just talk.</h2></section><main><div className="auth-theme"><ThemeSwitcher/></div>{children}</main></div>
+  return <div className="portal"><section className="auth-art"><Link to="/"><Brand/></Link><div className="auth-illustration"><img src="/studio.webp" alt=""/><CounterView model="saathi-microphone"/></div><h2>Your shop, just talk.</h2></section><main><div className="auth-theme"><ThemeSwitcher/></div>{children}</main></div>
 }
 export function CredentialsField({password=false, value, update}: {
   password?:boolean; value:string; update:(s:string)=>void

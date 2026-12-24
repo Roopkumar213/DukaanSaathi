@@ -1,3 +1,4 @@
+import { AudioLines } from 'lucide-react';
 import {useState} from 'react';
 import {ThemeSwitcher} from './Aurora';
 import { useApp } from '../store';
@@ -50,6 +51,9 @@ export default function Header() {
 
       {/* Right: search + language + notifications + avatar */}
       <div className="flex items-center gap-2">
+        {page !== 'ai-assistant' && <button className="voice-link" onClick={() => navigate('ai-assistant')}>
+          <AudioLines size={18} aria-hidden="true" />{t('nav.aiAssistant')}
+        </button>}
         <ThemeSwitcher/>
         {/* Search */}
         <button

@@ -16,6 +16,7 @@ export function MobileNav() {
           onClick={() => navigate(id)}
         >
           <img width="32" height="32" src={`/navigation/${id}.png?v=prosperity`} alt="" />
+          <span>{t(id === "ai-assistant" ? "nav.aiAssistant" : "nav." + id)}</span>
         </button>
       ))}
     </nav>
