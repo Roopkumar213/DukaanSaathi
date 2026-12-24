@@ -66,6 +66,7 @@ public class CustomerDtos {
         private String type; // SALE, DEBIT, CREDIT
         private BigDecimal amount;
         private BigDecimal balanceAfter;
+        private String saleId;
         private String note;
         private LocalDateTime createdAt;
     }

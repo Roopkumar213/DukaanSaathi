@@ -175,7 +175,10 @@ public class VoiceBusinessTools {
                     .build();
         }
 
-        ProductDto p = matches.get(0);
+        ProductDto p = matches.stream().filter(item -> item.getName().equalsIgnoreCase(productName.trim()))
+                .findFirst().orElse(matches.size() == 1 ? matches.getFirst() : null);
+        if (p == null) return ToolExecutionResult.builder().success(false).toolName("check_inventory")
+                .errorCode("AMBIGUOUS_PRODUCT").message("Which product? Please give its full name.").build();
         Map<String, Object> details = new HashMap<>();
         details.put("productId", p.getId());
         details.put("productName", p.getName());

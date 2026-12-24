@@ -1,5 +1,5 @@
 import {StockScanner} from '../components/StockScanner';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useApp, fmt } from '../store';
 import { Button, Card, Badge, SectionHeader, EmptyState, Input, Select } from '../components/ui';
 import {
@@ -9,21 +9,21 @@ import {
   OCRProgress,
 } from '../api/ocrService';
 
-type StockFilter = 'all' | 'low' | 'out';
+type StockFilter = 'restock' | 'all' | 'low' | 'out';
 
 export default function Inventory() {
-  const { products, navigate } = useApp();
+  const { products, navigate, loadingData, dataError, action } = useApp();
   const [search, setSearch] = useState('');
   const [scanning,setScanning]=useState(false);
   const [cards,setCards]=useState(false);
-  const [filter, setFilter] = useState<StockFilter>('all');
+  const [filter, setFilter] = useState<StockFilter>(action==='restock' ? 'restock' : 'all');
   const [showUpload, setShowUpload] = useState(false);
 
   if (showUpload) return <UploadStock onBack={() => setShowUpload(false)} />;
 
   const filtered = products.filter(p => {
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
-    const matchFilter = filter === 'all' || (filter === 'low' && p.quantity <= p.minStock && p.quantity > 0) || (filter === 'out' && p.quantity === 0);
+    const matchFilter = filter === 'all' || (filter==='restock' && p.quantity<=p.minStock) || (filter === 'low' && p.quantity <= p.minStock && p.quantity > 0) || (filter === 'out' && p.quantity === 0);
     return matchSearch && matchFilter;
   });
 
@@ -94,9 +94,9 @@ export default function Inventory() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2 6l8-4 8 4v8l-8 4-8-4V6z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-          title="No products found"
-          description="Add your first product to start tracking stock."
-          action={<Button onClick={() => navigate('add-product')}>Add product</Button>}
+          title={loadingData ? 'Loading stock...' : !products.length ? (dataError ? 'Inventory unavailable' : 'No products yet') : search ? 'No matching products' : filter !== 'out' ? 'No low-stock products' : 'Nothing out of stock'}
+          description={products.length ? 'Try another search or clear the current filters.' : loadingData || dataError ? 'Waiting for your shop records.' : 'Add your first product to start tracking stock.'}
+          action={products.length ? <Button onClick={()=>{setFilter('all');setSearch('')}}>Clear filters</Button> : <Button onClick={() => navigate('add-product')}>Add product</Button>}
         />
       ) : cards ? <div className="product-grid">{filtered.map(p=><button key={p.id} onClick={()=>navigate('product-detail',{selectedProductId:p.id})}><strong>{p.name}</strong><span>{fmt(p.price)} / {p.unit}</span><b>{p.quantity} {p.unit}</b><small>{p.quantity<=p.minStock?'Reorder needed':'In stock'}</small></button>)}</div> : (
         <Card padding="none">
@@ -162,18 +162,28 @@ export default function Inventory() {
 // ── Product Detail ────────────────────────────────────────────────────────────
 export function ProductDetail() {
   const { products, selectedProductId, navigate, addStockHistory, showToast } = useApp();
-  const product = products.find(p => p.id === selectedProductId) ?? products[0];
+  const product = products.find(p => p.id === selectedProductId);
   const [addingStock, setAddingStock] = useState(false);
   const [addQty, setAddQty] = useState('');
 
-  if (!product) return null;
+  const [editing,setEditing] = useState(false);
+  const [adjusting,setAdjusting] = useState(false);
+  const [lead, setLead] = useState('3');
+  const [windowDays,setWindowDays] = useState(14);
+  if (!product) return <button onClick={()=>navigate('inventory')}>Back to inventory</button>;
+  if (editing) return <AddProduct existing={product} onDone={()=>setEditing(false)} />;
+  const pace = product.history.filter(e=>e.type==='out' && e.date.getTime()>=Date.now()-windowDays*86400000)
+    .reduce((sum,e)=>sum+e.quantity,0)/windowDays;
+  const reorder = Math.max(0, Math.ceil((pace*Number(lead)+product.minStock-product.quantity)*100)/100);
+  const validQty = Number.isFinite(Number(addQty)) && Number(addQty)>0;
   const isLow = product.quantity <= product.minStock && product.quantity > 0;
   const isOut = product.quantity === 0;
 
   async function handleAddStock() {
     const qty = parseFloat(addQty);
-    if (!qty || qty <= 0) return;
-    try {await addStockHistory(product.id, { type: 'in', quantity: qty, reason: 'Stock replenishment', date: new Date() })} catch {return}
+    if (!product || !validQty || adjusting) return;
+    setAdjusting(true);
+    try {await addStockHistory(product.id, { type: 'in', quantity: qty, reason: 'Stock replenishment', date: new Date() })} catch {return} finally {setAdjusting(false)}
     setAddQty('');
     setAddingStock(false);
   }
@@ -196,12 +206,12 @@ export function ProductDetail() {
                 {product.quantity}
                 <span className="text-lg font-medium ml-1.5 text-[#9CA3AF]">{product.unit}</span>
               </p>
-              {isLow && !isOut && <p className="text-sm text-[#D97706] mt-1.5">Below minimum stock ({product.minStock} {product.unit})</p>}
+              {isLow && !isOut && <p className="text-sm text-[#D97706] mt-1.5">At or below minimum stock ({product.minStock} {product.unit})</p>}
               {isOut && <p className="text-sm text-[#DC2626] mt-1.5">Out of stock</p>}
             </div>
             <div className="flex flex-col gap-2">
               <Button onClick={() => setAddingStock(true)}>Add stock</Button>
-              <Button variant="secondary" size="sm">Edit product</Button>
+              <Button variant="secondary" size="sm" onClick={()=>setEditing(true)}>Edit product</Button>
             </div>
           </div>
         </Card>
@@ -224,14 +234,25 @@ export function ProductDetail() {
         </Card>
 
         <Card padding="none">
+          <section className="p-5 space-y-2 text-sm">
+            <h3 className="font-semibold">Reorder estimate</h3>
+            <label>Sales window <select className="border p-2 rounded" value={windowDays} onChange={e=>setWindowDays(+e.target.value)}>
+              {[7,14,30].map(n=><option key={n} value={n}>{n} days</option>)}
+            </select></label>
+            <label className="block">Supplier lead time (days) <input className="border rounded p-2 w-20" type="number" min="0" max="365"
+              value={lead} onChange={e=>setLead(e.target.value)}/></label>
+            {lead && Number(lead)>=0 && Number(lead)<=365 ? <p><b>Suggested order {reorder} {product.unit}</b><br/>
+              {pace.toFixed(2)} {product.unit}/day sold times {lead} days, plus {product.minStock} minimum, less {product.quantity} in stock.
+            </p> : <p>Enter 0 to 365 days.</p>}
+          </section>
           <div className="px-5 pt-4 pb-3 border-b border-[#F3F4F6]">
-            <h3 className="text-sm font-semibold text-[#374151]">Recent stock activity</h3>
+            <h3 className="text-sm font-semibold text-[#374151]">Recent sales from stock</h3>
           </div>
           <div className="divide-y divide-[#F7F8FA]">
             {[...product.history].reverse().slice(0, 6).map(event => (
               <div key={event.id} className="flex items-center justify-between px-5 py-3">
                 <div>
-                  <p className="text-sm text-[#111827]">{event.reason}</p>
+                  <button className="text-sm text-teal-800 underline" disabled={!event.saleId} onClick={()=>navigate('sale-detail',{selectedSaleId:event.saleId})}>{event.reason}</button>
                   <p className="text-xs text-[#9CA3AF]">{event.date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
                 </div>
                 <Badge variant={event.type === 'in' ? 'success' : 'error'}>
@@ -254,6 +275,8 @@ export function ProductDetail() {
                 label={`Quantity to add (${product.unit})`}
                 type="number"
                 min="0"
+                step="any"
+                error={addQty && !validQty ? 'Enter a positive quantity. This action only adds stock.' : undefined}
                 value={addQty}
                 onChange={e => setAddQty(e.target.value)}
                 placeholder="0"
@@ -261,11 +284,11 @@ export function ProductDetail() {
               />
               <div className="bg-[#F8F9FA] border border-[#E2E8F0] rounded-[8px] px-4 py-2.5 flex justify-between text-sm">
                 <span className="text-[#64748B]">New total</span>
-                <span className="font-semibold text-[#0F172A]">{product.quantity + (parseFloat(addQty) || 0)} {product.unit}</span>
+                <span className="font-semibold text-[#0F172A]">{product.quantity + (validQty ? Number(addQty) : 0)} {product.unit}</span>
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" className="flex-1" onClick={() => setAddingStock(false)}>Cancel</Button>
-                <Button className="flex-1" onClick={handleAddStock}>Add stock</Button>
+                <Button className="flex-1" disabled={!validQty || adjusting} loading={adjusting} onClick={handleAddStock}>Add stock</Button>
               </div>
             </div>
           </div>
@@ -276,9 +299,11 @@ export function ProductDetail() {
 }
 
 // ── Add Product ───────────────────────────────────────────────────────────────
-export function AddProduct() {
-  const { navigate, addProduct, showToast } = useApp();
-  const [form, setForm] = useState({ name: '', category: 'Grains', quantity: '', unit: 'kg', price: '', minStock: '' });
+export function AddProduct({existing, onDone}: {existing?: import('../store').Product; onDone?:()=>void} = {}) {
+  const { navigate, addProduct, updateProduct } = useApp();
+  const leave = () => onDone ? onDone() : navigate('inventory');
+  const [form, setForm] = useState(existing ? {name:existing.name,category:existing.category,unit:existing.unit,
+    price:String(existing.price),quantity:String(existing.quantity),minStock:String(existing.minStock)} : { name: '', category: 'Grains', quantity: '', unit: 'kg', price: '', minStock: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
@@ -287,23 +312,25 @@ export function AddProduct() {
     if (!form.name.trim()) e.name = 'Product name is required';
     if (!form.quantity || parseFloat(form.quantity) < 0) e.quantity = 'Enter valid quantity';
     if (!form.price || parseFloat(form.price) <= 0) e.price = 'Enter valid price';
+    if (Number(form.minStock)<0) e.minStock='Minimum stock cannot be negative';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
 
   async function handleSave() {
-    if (!validate()) return;
+    if (saving || !validate()) return;
     setSaving(true);
     try {
-      await addProduct({
-        name: form.name,
+      const save = existing ? (data: Parameters<typeof addProduct>[0]) => updateProduct(existing.id,data) : addProduct;
+      await save({
+        name: form.name.trim(),
         category: form.category,
         quantity: parseFloat(form.quantity),
         unit: form.unit,
         price: parseFloat(form.price),
         minStock: parseFloat(form.minStock || '5'),
       });
-      navigate('inventory');
+      leave();
     } catch { /* The store reports the API error. */ } finally {setSaving(false)}
   }
 
@@ -313,13 +340,14 @@ export function AddProduct() {
         <button onClick={() => navigate('inventory')} className="text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
-        <h1 className="text-[22px] font-semibold text-[#0F172A]">Add product</h1>
+        <h1 className="text-[22px] font-semibold text-[#0F172A]">{existing ? 'Edit product' : 'Add product'}</h1>
       </div>
 
       <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 space-y-4">
         <Input label="Product name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Rice" error={errors.name} />
         <div className="grid grid-cols-2 gap-4">
           <Select label="Category" value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}>
+             {existing && !['Grains','Pulses','Oils','Household','Beverages','Dairy','Other'].includes(existing.category) && <option>{existing.category}</option>}
             <option>Grains</option>
             <option>Pulses</option>
             <option>Oils</option>
@@ -328,7 +356,8 @@ export function AddProduct() {
             <option>Dairy</option>
             <option>Other</option>
           </Select>
-          <Select label="Unit" value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))}>
+          <Select disabled={!!existing} label="Unit" value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))}>
+             {existing && !['kg','g','L','packets','pieces','bottles'].includes(existing.unit) && <option>{existing.unit}</option>}
             <option value="kg">kg</option>
             <option value="g">grams</option>
             <option value="L">litres</option>
@@ -338,13 +367,13 @@ export function AddProduct() {
           </Select>
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <Input label="Opening quantity" type="number" min="0" value={form.quantity} onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))} placeholder="0" error={errors.quantity} />
+          <Input disabled={!!existing} label={existing ? 'Current stock' : 'Opening quantity'} type="number" min="0" value={form.quantity} onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))} placeholder="0" error={errors.quantity} />
           <Input label="Selling price (₹)" type="number" min="0" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} placeholder="0" error={errors.price} />
         </div>
-        <Input label="Minimum stock (alert threshold)" type="number" min="0" value={form.minStock} onChange={e => setForm(f => ({ ...f, minStock: e.target.value }))} placeholder="5" hint="You'll be alerted when stock falls below this." />
+        <Input label="Minimum stock (alert threshold)" type="number" min="0" value={form.minStock} onChange={e => setForm(f => ({ ...f, minStock: e.target.value }))} placeholder="5" error={errors.minStock} hint="Low stock includes this quantity and anything below it." />
         <div className="flex gap-2 pt-2">
-          <Button variant="secondary" className="flex-1" onClick={() => navigate('inventory')}>Cancel</Button>
-          <Button className="flex-1" onClick={handleSave} loading={saving}>Add product</Button>
+          <Button variant="secondary" className="flex-1" onClick={leave}>Cancel</Button>
+          <Button className="flex-1" onClick={handleSave} loading={saving}>{existing ? 'Save changes' : 'Add product'}</Button>
         </div>
       </div>
     </div>
@@ -364,6 +393,8 @@ function UploadStock({ onBack }: { onBack: () => void }) {
   const [showRawText, setShowRawText] = useState<boolean>(false);
   const [ocrConfidence, setOcrConfidence] = useState<number>(0);
   const [items, setItems] = useState<ExtractedStockItem[]>([]);
+  const [reviewed,setReviewed]=useState(false);
+  useEffect(()=>setReviewed(false), [items]);
   const [isCommitting, setIsCommitting] = useState<boolean>(false);
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
@@ -397,7 +428,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
           {
             id: 'item_manual_1',
             product: '',
-            quantity: 1,
+            quantity: 0,
             unit: 'kg',
             price: undefined,
             confidence: 50,
@@ -477,8 +508,12 @@ function UploadStock({ onBack }: { onBack: () => void }) {
   // Commit extracted items to store & backend
   async function handleCommit() {
     const validItems = items.filter(i => i.product.trim().length > 0 && i.quantity > 0);
-    if (validItems.length === 0) {
-      showToast('error', 'Please ensure at least one valid product name and quantity is filled');
+    if (!reviewed || isCommitting) return;
+    if (validItems.some(item=>products.some(p=>p.name.toLowerCase()===item.product.trim().toLowerCase() && p.unit.toLowerCase()!==item.unit.toLowerCase()))) {
+      showToast('error','Match each existing product unit before saving.'); return;
+    }
+    if (validItems.length !== items.length || validItems.length === 0) {
+      showToast('error', 'Correct or remove every incomplete row. Quantities must be positive.');
       return;
     }
 
@@ -814,6 +849,10 @@ function UploadStock({ onBack }: { onBack: () => void }) {
 
           {state === 'review' && (
             <div className="space-y-4 animate-fade-in">
+              <div className="rounded-xl bg-amber-50 text-amber-950 p-4">
+                {ocrConfidence < 65 && <strong>Low confidence. Rescan a clear, uncropped image in good light or correct each row manually. </strong>}
+                Review names, quantities, units and selling prices. Handwriting may be misread.
+              </div>
               {/* Header with counts and Add Item button */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-[10px] border border-[#E2E8F0]">
                 <div>
@@ -883,7 +922,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                             type="number"
                             step="any"
                             min="0"
-                            value={item.quantity}
+                            placeholder="Required" value={item.quantity || ""}
                             onChange={e =>
                               handleUpdateItem(item.id, {
                                 quantity: parseFloat(e.target.value) || 0,
@@ -977,11 +1016,12 @@ function UploadStock({ onBack }: { onBack: () => void }) {
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <label className="text-sm"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/> I verified every row</label>
                   <Button variant="secondary" onClick={handleReset} className="flex-1 sm:flex-none">
                     Clear / Rescan
                   </Button>
                   <Button
-                    onClick={handleCommit}
+                    disabled={!reviewed || !items.length || items.some(i=>!i.product.trim() || !(i.quantity>0))} onClick={handleCommit}
                     loading={isCommitting}
                     className="flex-1 sm:flex-none bg-[#1E40AF] hover:bg-[#1D4ED8]"
                   >

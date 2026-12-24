@@ -10,7 +10,7 @@ function filterSales(sales: Sale[], filter: Filter): Sale[] {
   const now = new Date();
   return sales.filter(s => {
     const d = s.date;
-    if (filter === 'today') return d.getDate() === now.getDate() && d.getMonth() === now.getMonth();
+    if (filter === 'today') return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
     if (filter === 'week') return now.getTime() - d.getTime() < 7 * 86400000;
     if (filter === 'month') return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
     return true;
@@ -36,7 +36,7 @@ export default function Sales() {
         title={t('sales.title')}
         action={
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setShowManual(true)}>{t('sales.manualEntry')}</Button>
+
             <Button onClick={() => setShowManual(true)}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
               {t('sales.newSale')}
@@ -75,6 +75,7 @@ export default function Sales() {
         />
       </div>
 
+      <p className="text-sm text-slate-700">Received and due reflect checkout. See Khata for balances after repayments.</p>
       {/* Sales table */}
       {filtered.length === 0 ? (
         <EmptyState
@@ -99,7 +100,7 @@ export default function Sales() {
               <button
                 key={sale.id}
                 onClick={() => navigate('sale-detail', { selectedSaleId: sale.id })}
-                className="w-full hover:bg-[#F8F9FA] transition-colors text-left cursor-pointer"
+                className="w-full hover:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-700 transition-colors text-left cursor-pointer"
               >
                 {/* Desktop row */}
                 <div className="hidden md:grid grid-cols-[100px_1fr_1fr_100px_90px_90px] gap-4 px-5 py-3.5 items-center">

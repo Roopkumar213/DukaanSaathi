@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { customersApi, type CustomerDetailDto } from '../api/customersApi';
+import { useEffect, useState } from 'react';
 import { useApp, fmt, fmtDate } from '../store';
 import { Button, Card, SectionHeader, Badge, EmptyState, Input, Modal, ConfirmModal } from '../components/ui';
 import { useTranslation } from 'react-i18next';
@@ -144,20 +145,34 @@ export default function Khata() {
 // ── Customer Detail ───────────────────────────────────────────────────────────
 export function CustomerDetail() {
   const { customers, selectedCustomerId, navigate, recordPayment, showToast } = useApp();
-  const customer = customers.find(c => c.id === selectedCustomerId) ?? customers[0];
+  const customer = customers.find(c => c.id === selectedCustomerId);
   const [showPayment, setShowPayment] = useState(false);
   const [payAmount, setPayAmount] = useState('');
   const [payMode, setPayMode] = useState<'cash' | 'upi' | 'card'>('cash');
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  if (!customer) return null;
+  const [ledger, setLedger] = useState<CustomerDetailDto | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let current = true;
+    setFailed(false);
+    setLedger(null);
+    if (selectedCustomerId) customersApi.getCustomerDetail(selectedCustomerId)
+      .then(detail => { if (current) setLedger(detail); })
+      .catch(() => { if (current) setFailed(true); });
+    return () => { current = false; };
+  }, [selectedCustomerId, customer?.balance, retry]);
+  if (!customer) return <button onClick={()=>navigate('khata')}>Back to Khata</button>;
+  const rows = ledger?.id === customer.id ? ledger.transactions : undefined;
 
   async function handleRecord() {
-    if(saving)return;
+    if(!customer || saving)return;
     setSaving(true);
     try {
       await recordPayment(customer.id, Number(payAmount), payMode);
+      setRetry(n=>n+1);
       setShowPayment(false);setConfirming(false);setPayAmount('');
     } catch { /* The store reports the API error. */ }
     finally {setSaving(false)}
@@ -194,22 +209,25 @@ export function CustomerDetail() {
         {/* Transaction history */}
         <Card padding="none">
           <div className="px-5 pt-4 pb-3 border-b border-[#E2E8F0]">
-            <h3 className="text-sm font-semibold text-[#0F172A]">Transaction history</h3>
+            <h3 className="text-sm font-semibold text-[#0F172A]">Khata history</h3><p className="text-xs text-slate-600">Credit sales and repayments only. Fully paid purchases appear in Sales.</p>
           </div>
           <div className="divide-y divide-[#F1F5F9]">
-            {[...customer.transactions].reverse().map(t => (
+            {failed ? <button className="p-4 text-red-700" onClick={()=>setRetry(n=>n+1)}>History unavailable. Retry</button> :
+              !rows && <p role="status" className="p-4">Loading Khata entries...</p>}
+            {rows?.map(t => (
               <div key={t.id} className="flex items-center justify-between px-5 py-3">
                 <div>
                   <p className="text-sm font-medium text-[#0F172A]">{t.note}</p>
-                  <p className="text-xs text-[#64748B]">{fmtDate(t.date)}</p>
+                  {t.saleId && <button className="text-sm text-teal-800 underline" onClick={()=>navigate('sale-detail',{selectedSaleId:t.saleId})}>View bill</button>}
+                  <p className="text-xs text-[#64748B]">{fmtDate(new Date(t.createdAt))} &middot; Balance {fmt(t.balanceAfter)}</p>
                 </div>
-                <span className={`text-sm font-semibold ${t.type === 'debit' ? 'text-[#15803D]' : 'text-[#DC2626]'}`}>
-                  {t.type === 'debit' ? '−' : '+'}{fmt(t.amount)}
+                <span className={`text-sm font-semibold ${t.type === 'DEBIT' ? 'text-[#15803D]' : 'text-[#DC2626]'}`}>
+                  {t.type === 'DEBIT' ? '−' : '+'}{fmt(t.amount)}
                 </span>
               </div>
             ))}
-            {customer.transactions.length === 0 && (
-              <p className="px-5 py-6 text-sm text-[#64748B] text-center">No transactions yet</p>
+            {rows?.length === 0 && (
+              <p className="px-5 py-6 text-sm text-[#64748B] text-center">No credit sales or repayments yet</p>
             )}
           </div>
         </Card>
@@ -247,6 +265,7 @@ export function CustomerDetail() {
                       ))}
                     </div>
                   </div>
+                  {payAmount && !(Number(payAmount)>0 && Number(payAmount)<=customer.balance) && <p role="alert">Enter more than zero and at most {fmt(customer.balance)}.</p>}
                   {parseFloat(payAmount) > 0 && (
                     <div className="bg-[#F8F9FA] border border-[#E2E8F0] rounded-[8px] px-4 py-2.5 flex justify-between text-sm">
                       <span className="text-[#64748B]">New balance after</span>
@@ -257,7 +276,7 @@ export function CustomerDetail() {
                   )}
                   <div className="flex gap-2">
                     <Button variant="secondary" className="flex-1" onClick={() => setShowPayment(false)}>Cancel</Button>
-                    <Button className="flex-1" onClick={() => setConfirming(true)} disabled={!payAmount || parseFloat(payAmount) <= 0}>
+                    <Button className="flex-1" onClick={() => setConfirming(true)} disabled={!(Number(payAmount)>0 && Number(payAmount)<=customer.balance)}>
                       Record payment
                     </Button>
                   </div>

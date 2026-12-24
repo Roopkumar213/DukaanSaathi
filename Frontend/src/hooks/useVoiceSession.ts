@@ -377,6 +377,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     const turn = generation.current;
     setErrorMessage(null);
     setSaleSuccessMessage(null);
+    setResult(null);
     setTranscript('');
     setSpokenReply('');
     recordingLanguage.current = language;
@@ -470,6 +471,9 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       interruptSpeaking();
       setErrorMessage(null);
       setSaleSuccessMessage(null);
+      const turn = generation.current;
+      setResult(null);
+      setSpokenReply('');
       setTranscript(text);
       setState('PROCESSING');
 
@@ -488,6 +492,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       // Robust fallback to HTTP /api/ai/query if WebSocket is unavailable
       try {
         const res = await aiApi.query(text, language);
+        if (generation.current !== turn) return;
         if (res.queryType === 'CREATE_SALE' && res.data) {
           setPendingSale(null);
           setSaleSuccessMessage(null);
@@ -498,6 +503,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
           setState('READY');
         }
       } catch (err: unknown) {
+        if (generation.current !== turn) return;
         const error = err as { response?: { data?: { message?: string } } };
         setErrorMessage(error.response?.data?.message || 'Failed to process shop request.');
         setState('READY');

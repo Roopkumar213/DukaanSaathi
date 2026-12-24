@@ -27,7 +27,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 import TermsOfService from "./pages/TermsOfService";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 export default function AppContent() {
-  const { page, dataError, loadingData, refreshData } = useApp();
+  const { page, navigate, dataError, loadingData, refreshData } = useApp();
 
   useEffect(() => {
     if (page === "sales" || page === "activity") void refreshData();
@@ -47,8 +47,8 @@ export default function AppContent() {
     "ai-assistant": <AIAssistant />,
     activity: <Activity />,
     settings: <Settings />,
-    "terms-of-service": <TermsOfService />,
-    "privacy-policy": <PrivacyPolicy />,
+    "terms-of-service": <TermsOfService onBack={()=>navigate("settings")} />,
+    "privacy-policy": <PrivacyPolicy onBack={()=>navigate("settings")} />,
   };
 
   return (

@@ -9,6 +9,7 @@ export interface SaleItemRequest {
 }
 
 export interface CreateSalePayload {
+  draftId?: string;
   customerName: string;
   customerPhone?: string;
   items: SaleItemRequest[];

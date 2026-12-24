@@ -120,7 +120,7 @@ export function Select({ label, error, className = '', children, id, ...props }:
       {label && <label htmlFor={selectId} className="text-sm font-medium text-[#374151]">{label}</label>}
       <select
         id={selectId}
-        className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 appearance-none cursor-pointer
+        className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 appearance-auto cursor-pointer
           focus:outline-none focus:border-[#00786C] focus:ring-2 focus:ring-[#E7FAF4]
           ${error ? 'border-[#DC2626]' : ''}
           ${className}`}

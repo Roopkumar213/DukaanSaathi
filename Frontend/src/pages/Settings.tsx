@@ -15,9 +15,6 @@ export default function Settings() {
   const [ownerName, setOwnerName] = useState(user?.fullName || '');
   const [email] = useState(user?.email || '');
   const [lang, setLang] = useState<LangCode>((i18n.language?.split('-')[0] as LangCode) || 'en');
-  const [lowStockNotif, setLowStockNotif] = useState(true);
-  const [paymentNotif, setPaymentNotif] = useState(true);
-  const [khataNotif, setKhataNotif] = useState(true);
   const [saved, setSaved] = useState(false);
 
   function handleLangChange(code: LangCode) {
@@ -116,31 +113,8 @@ export default function Settings() {
       <div>
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-2">{t('settings.notifications')}</h2>
         <Card padding="md" className="space-y-1">
-          {[
-            { label: t('settings.notifLowStock'), sub: t('settings.notifLowStockDesc'), value: lowStockNotif, set: setLowStockNotif },
-            { label: t('settings.notifPayment'), sub: t('settings.notifPaymentDesc'), value: paymentNotif, set: setPaymentNotif },
-            { label: t('settings.notifKhata'), sub: t('settings.notifKhataDesc'), value: khataNotif, set: setKhataNotif },
-          ].map(n => (
-            <div key={n.label} className="flex items-center justify-between py-3 border-b border-[#F1F5F9] last:border-0">
-              <div>
-                <p className="text-sm font-medium text-[#0F172A]">{n.label}</p>
-                <p className="text-xs text-[#64748B]">{n.sub}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => n.set(!n.value)}
-                className={`relative w-10 h-5 rounded-full transition-colors cursor-pointer flex-shrink-0 ${
-                  n.value ? 'bg-[#1E40AF]' : 'bg-[#E2E8F0]'
-                }`}
-              >
-                <span
-                  className={`block w-3.5 h-3.5 rounded-full bg-white transition-transform ${
-                    n.value ? 'translate-x-5.5' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
-          ))}
+          <p>The bell shows current low-stock alerts. Check Payments for collections and Khata for balance changes.</p>
+          <p className="text-sm text-slate-600">These updates appear inside the shop. No push messages are sent.</p>
         </Card>
       </div>
 

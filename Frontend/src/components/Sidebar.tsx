@@ -13,7 +13,7 @@ const NAV_ITEMS: { id: Page; key: string }[] = [
   { id: 'payments',      key: 'nav.payments' },
   { id: 'ai-assistant',  key: 'nav.aiAssistant' },
   { id: 'activity',      key: 'nav.activity' },
-  { id: 'reports', key: 'Reports' },
+  { id: 'reports', key: 'nav.reports' },
 ];
 
 export default function Sidebar() {

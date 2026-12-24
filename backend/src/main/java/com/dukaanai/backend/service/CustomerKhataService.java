@@ -54,6 +54,7 @@ public class CustomerKhataService {
                         .type(tx.getType())
                         .amount(tx.getAmount())
                         .balanceAfter(tx.getBalanceAfter())
+                        .saleId(tx.getSaleId())
                         .note(tx.getNote())
                         .createdAt(tx.getCreatedAt())
                         .build())
@@ -122,7 +123,7 @@ public class CustomerKhataService {
 
         BigDecimal newBalance = customer.getBalance().subtract(amount);
         if (newBalance.compareTo(BigDecimal.ZERO) < 0) {
-            newBalance = BigDecimal.ZERO;
+            throw new IllegalArgumentException("Payment cannot exceed the current Khata balance");
         }
         customer.setBalance(newBalance);
         Customer saved = customerRepository.save(customer);

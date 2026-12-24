@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export default function TermsOfService() {
+export default function TermsOfService({onBack}: {onBack?:()=>void} = {}) {
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#334155] py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto bg-white rounded-[10px] border border-[#E2E8F0] p-8 sm:p-10">
@@ -11,7 +11,8 @@ export default function TermsOfService() {
             <p className="text-sm text-[#64748B] mt-1">Effective Date: January 1, 2026</p>
           </div>
           <Link
-            to="/app"
+            to="/"
+            onClick={e=>{if(onBack){e.preventDefault();onBack()}}}
             className="text-sm font-medium text-[#1E40AF] hover:text-[#1D4ED8] transition-colors"
           >
             &larr; Back to App

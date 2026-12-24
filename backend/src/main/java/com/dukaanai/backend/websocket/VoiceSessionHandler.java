@@ -56,6 +56,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         String mode;
         boolean partial;
         String language = "en";
+        String lastProduct;
         volatile SarvamRealtime stream;
         void resetAudio() {
             var current = stream;
@@ -233,11 +234,34 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             String command = sarvam.normalizeCommand(text);
             String answerText = command.trim().toLowerCase(Locale.ROOT).replaceFirst("[.!]+$", "").trim();
             if (ctx.activeDraftId != null) {
+                if (answerText.matches("^(?:please )?(?:change|correct|make|update|actually)\\b.*")) {
+                    correctQuantity(ctx, answerText, voice);
+                    return;
+                }
                 paymentTurn(ctx, answerText, voice);
                 return;
             }
             if (ctx.stock != null) {
                 stockTurn(ctx, answerText, voice);
+                return;
+            }
+            String previous = ctx.lastProduct;
+            ctx.lastProduct = null;
+            var ledger = aiQueryService.ledgerTotal(ctx.shopId, answerText);
+            if (ledger.isPresent()) {
+                reply(ctx, ledger.get().getReply(), ledger.get().getData(), voice);
+                return;
+            }
+            if (answerText.matches(".*\\b(it|its|that product|this product|that item)\\b.*")
+                    && answerText.matches(".*\\b(price|left|stock|available|remaining|rate|quantity)\\b.*")
+                    && !answerText.matches(".*\\b(add|sell|sold|change|set|remove)\\b.*")) {
+                if (previous == null) {
+                    reply(ctx, "Which product do you mean?", null, voice);
+                } else {
+                    var lookup = voiceBusinessTools.checkInventoryAndPrice(ctx.shopId, previous);
+                    if (lookup.isSuccess()) ctx.lastProduct = previous;
+                    reply(ctx, lookup.getMessage(), lookup.getData(), voice);
+                }
                 return;
             }
             if (!answerText.contains("yesterday") && answerText.contains("today") && (answerText.contains("report") || answerText.contains("overview"))) {
@@ -339,6 +363,9 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 JsonNode facts = result.getSarvamToolResponse().at("/toolResponse/functionResponses/0/response");
                 String answer = facts.path("message").asText();
                 if (facts.path("success").asBoolean()) {
+                    if (facts.hasNonNull("productName")) ctx.lastProduct = facts.get("productName").asText();
+                    else if (facts.path("products").size() == 1)
+                        ctx.lastProduct = facts.at("/products/0/productName").asText(null);
                     String localized = sarvam.generateGroundedResponse(text, fn.path("name").asText(),
                             answer, ctx.language);
                     if (localized != null) answer = localized;
@@ -349,6 +376,9 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             text = command;
         }
         AiQueryResponse query = aiQueryService.executeQuery(ctx.shopId, text, ctx.language);
+        if ("INVENTORY_CHECK".equals(query.getQueryType())
+                && query.getData() instanceof com.dukaanai.backend.dto.ProductDtos.ProductDto product)
+            ctx.lastProduct = product.getName();
         if ("CREATE_SALE".equals(query.getQueryType())) {
             reply(ctx, "No sale saved. Repeat the sale with the customer, quantity, unit and payment, or use Sales.", null, voice);
             return;
@@ -356,10 +386,56 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         reply(ctx, query.getReply(), query.getData(), voice);
     }
 
+    // Corrections rebuild a new draft at catalog prices. Never reuse a payment
+    // amount or confirmation token from a bill whose quantity has changed.
+    private void correctQuantity(ClientSessionContext ctx, String command, boolean voice) {
+        var data = ctx.saleCard.path("data");
+        var lines = data.path("items");
+        var change = java.util.regex.Pattern.compile(
+                "^(?:please )?(?:change|correct|make|update|actually)\\s+(?:(?:the )?(?:quantity|it) )?(?:to )?"
+                        + "(\\d+(?:\\.\\d{1,3})?)\\s*([a-z]+)?$").matcher(command);
+        if (lines.size() != 1 || !change.matches()) {
+            reply(ctx, "For a single item, say change quantity to 2 kg. Otherwise cancel and repeat the bill.", null, voice);
+            return;
+        }
+        var line = lines.get(0);
+        String unit = line.path("unit").asText();
+        String requested = change.group(2);
+        if (requested != null && !requested.equalsIgnoreCase(unit)
+                && !(unit.equalsIgnoreCase("kg") && requested.matches("kilograms?|kilos?|kgs"))) {
+            reply(ctx, "Specify the new quantity in " + unit + ".", null, voice);
+            return;
+        }
+        Map<String,Object> item = Map.of("name", line.path("productName").asText(),
+                "quantity", new BigDecimal(change.group(1)), "unit", unit);
+        var revised = voiceBusinessTools.calculateSale(ctx.shopId, data.path("customerName").asText(),
+                List.of(item), "PENDING", null, command);
+        if (!revised.isSuccess()) {
+            reply(ctx, revised.getMessage() + " Original bill unchanged.", null, voice);
+            return;
+        }
+        voiceBusinessTools.cancelSaleDraft(ctx.shopId, ctx.activeDraftId);
+        ObjectNode card = objectMapper.createObjectNode().put("type","confirmation_card")
+                .put("spokenReply", revised.getMessage() + " Was it paid fully, partially or on Khata?");
+        card.set("data", objectMapper.valueToTree(revised.getData()));
+        ctx.activeDraftId = card.at("/data/draftId").asText();
+        ctx.saleCard = card;
+        ctx.paid = null;
+        ctx.mode = null;
+        ctx.partial = false;
+        sendMessage(ctx.webSocketSession, card);
+        if (voice) speakDraft(ctx, command, card.path("spokenReply").asText());
+    }
+
     private void report(ClientSessionContext ctx, boolean voice) {
         var data = voiceBusinessTools.todayReport(ctx.shopId);
-        reply(ctx, "Today: " + data.get("count") + " bills, " + data.get("total") + " rupees in sales, "
-                + data.get("received") + " received and " + data.get("due") + " due.", data, voice);
+        String briefing = "Today: " + data.get("count") + " bills, " + data.get("total") + " rupees in sales, "
+                + data.get("received") + " received and " + data.get("due") + " on credit at checkout. This excludes later repayments.";
+        if (!"en-IN".equals(SarvamAIService.locale(ctx.language))) {
+            var localized = sarvam.generateGroundedResponse("Translate this daily report", "Daily report", briefing, ctx.language);
+            if (localized != null) briefing = localized;
+        }
+        reply(ctx, briefing, data, voice);
     }
 
     private void showStock(ClientSessionContext ctx, boolean voice) {

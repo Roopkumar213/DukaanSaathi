@@ -3,6 +3,8 @@ package com.dukaanai.backend.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -38,17 +40,17 @@ public class ProductDtos {
         @Builder.Default
         private String category = "General";
 
-        @NotNull(message = "Quantity is required")
+        @PositiveOrZero @NotNull(message = "Quantity is required")
         private BigDecimal quantity;
 
         @Builder.Default
         private String unit = "kg";
 
-        @NotNull(message = "Price is required")
+        @Positive @NotNull(message = "Price is required")
         private BigDecimal price;
 
         @Builder.Default
-        private BigDecimal minStock = new BigDecimal("5.00");
+        @PositiveOrZero private BigDecimal minStock = new BigDecimal("5.00");
     }
 
     @Getter
@@ -58,7 +60,7 @@ public class ProductDtos {
     @Builder
     public static class StockAdjustmentRequest {
         @NotNull(message = "Quantity delta is required")
-        private BigDecimal quantityDelta;
+        @Positive private BigDecimal quantityDelta;
 
         @Builder.Default
         private String type = "IN"; // IN or OUT

@@ -17,6 +17,7 @@ public class SaleDtos {
     @AllArgsConstructor
     @Builder
     public static class CreateSaleRequest {
+        private java.util.UUID draftId;
         @NotBlank(message = "Customer name is required")
         private String customerName;
 

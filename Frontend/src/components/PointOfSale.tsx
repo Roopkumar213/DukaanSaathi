@@ -1,9 +1,14 @@
-import { useRef, useState } from "react";
+import { useAuth } from "../context/AuthContext";
+import { useEffect, useRef, useState } from "react";
 import { ShoppingBasket, PackagePlus, Trash2 } from "lucide-react";
 import { fmt, useApp, type Product, type SaleItem } from "../store";
 import { Button, Input, Modal } from "./ui";
 export default function PointOfSale({ onBack }: { onBack: () => void }) {
-  const { products, customers, addSale, navigate } = useApp();
+  const { products: catalog, customers: buyers, addSale, navigate, showToast } = useApp();
+  const { user } = useAuth();
+  const [practice, setPractice] = useState(false);
+  const products: Product[] = practice ? [{ id:"demo", name:"Sample rice", quantity:7, price:60, minStock:5, unit:"kg", category:"Grains", history:[] }] : catalog;
+  const customers = practice ? [] : buyers;
   const [search, setSearch] = useState(""),
     [customer, setCustomer] = useState(""),
     [received, setReceived] = useState(""),
@@ -12,6 +17,33 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
     [review, setReview] = useState(false),
     [saving, setSaving] = useState(false);
   const lock = useRef(false);
+  type Draft = {id:string; customer:string; cart:SaleItem[]; received:string; mode:typeof mode};
+  const key = 'bills-v1/' + user?.shopId + '/' + user?.id;
+  const [online,setOnline] = useState(navigator.onLine);
+  const [draftId,setDraftId] = useState(()=>crypto.randomUUID() as string);
+  const [drafts,setDrafts] = useState<Draft[]>(()=>{
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch { return []; }
+  });
+  useEffect(()=>{
+    const update = ()=>setOnline(navigator.onLine);
+    window.addEventListener('online',update);
+    window.addEventListener('offline',update);
+    return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)};
+  },[]);
+  function persist(next:Draft[]) {
+    try { sessionStorage.setItem(key,JSON.stringify(next)); setDrafts(next); return true; }
+    catch { showToast('error','Could not update saved bills in this tab.'); return false; }
+  }
+  function resetBill(d?:Draft) {
+    setCart(d?.cart ?? []); setReceived(d?.received ?? ''); setCustomer(d?.customer ?? '');
+    setMode(d?.mode ?? 'cash'); setDraftId(d?.id ?? crypto.randomUUID()); setSearch('');
+  }
+  function park() {
+    if (persist([...drafts.filter(d=>d.id!==draftId),{id:draftId,customer,cart,received,mode}])) resetBill();
+  }
   function add(p: Product) {
     setCart((lines) => {
       const line = lines.find((l) => l.productId === p.id);
@@ -49,18 +81,27 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
   }
   const total = cart.reduce((s, l) => s + l.total, 0),
     paid = Number(received);
+  const available = (line: SaleItem) => products.find(p=>p.id===line.productId)?.quantity ?? 0;
   const valid =
     !!customer.trim() &&
     cart.length > 0 &&
-    cart.every((l) => l.quantity > 0 && l.price > 0) &&
+    cart.every((l) => l.quantity > 0 && l.quantity <= available(l) && l.price > 0) &&
     paid >= 0 &&
     paid <= total;
   async function save() {
     if (lock.current || !valid) return;
+    if (practice) {
+      setReview(false);
+      showToast('success','Practice complete. No shop records changed.');
+      resetBill();
+      return;
+    }
+    if (!online) return;
     lock.current = true;
     setSaving(true);
     try {
       const sale = await addSale({
+        draftId,
         customer: customer.trim(),
         items: cart,
         total,
@@ -69,6 +110,7 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
         status: paid === total ? "paid" : paid ? "partial" : "credit",
         paymentMode: mode,
       });
+      if (drafts.some(d=>d.id===draftId)) persist(drafts.filter(d=>d.id!==draftId));
       navigate("sale-detail", { selectedSaleId: sale.id });
     } catch {
       setReview(false);
@@ -83,6 +125,18 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
         <button onClick={onBack}>← Sales</button>
         <h1>New bill</h1>
       </header>
+      <div className="space-y-2 my-3 text-sm">
+        <button className="text-teal-800 underline disabled:opacity-50" disabled={!!cart.length || saving}
+          onClick={()=>{setPractice(!practice); resetBill()}}>{practice ? 'Exit practice' : 'Try a practice bill'}</button>
+        {practice ? <p role="status" className="bg-amber-100 p-3">Practice only. Sample products, no payments or stock changes.</p> : <>
+          <p>{online ? 'Online' : 'Offline'} &middot; {drafts.length} unsent drafts in this tab. Closing the tab clears them. Review and confirm to sync.</p>
+          <button className="text-teal-800 underline disabled:opacity-50" disabled={!cart.length || saving} onClick={park}>Save draft in this tab</button>
+          {drafts.map(d=><div key={d.id} className="flex gap-3">
+            <button className="underline" disabled={!!cart.length || saving} onClick={()=>resetBill(d)}>Resume {d.customer || 'unnamed bill'} ({d.cart.length} lines)</button>
+            <button disabled={saving} onClick={()=>persist(drafts.filter(x=>x.id!==d.id))}>Discard</button>
+          </div>)}
+        </>}
+      </div>
       <div className="pos-columns">
         <section>
           <Input
@@ -96,14 +150,14 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
                 p.name.toLowerCase().includes(search.toLowerCase()),
               )
               .map((p) => (
-                <button key={p.id} onClick={() => add(p)}>
-                  <PackagePlus />
+                <button disabled={p.quantity<=0} key={p.id} onClick={() => add(p)}>
+                  <PackagePlus /><span>{p.quantity>0 ? "+ Add" : "Sold out"}</span>
                   <strong>{p.name}</strong>
                   <span>
                     {fmt(p.price)} / {p.unit}
                   </span>
                   <small>
-                    {p.quantity} {p.unit} in stock
+                    {p.quantity} {p.unit} in stock {p.quantity<=p.minStock && <b className="text-amber-800">Low stock</b>}
                   </small>
                 </button>
               ))}
@@ -146,6 +200,8 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
                   label={"Quantity (" + l.unit + ")"}
                   min="0"
                   step="any"
+                  max={available(l)}
+                  error={l.quantity<=0 || l.quantity>available(l) ? 'Enter more than 0 and at most '+available(l)+' '+l.unit : undefined}
                   value={l.quantity || ""}
                   onChange={(e) => edit(i, "quantity", Number(e.target.value))}
                 />
@@ -155,6 +211,7 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
                   label="Unit price"
                   min="0"
                   step=".01"
+                  error={l.price<=0 ? 'Enter a positive selling price' : undefined}
                   value={l.price || ""}
                   onChange={(e) => edit(i, "price", Number(e.target.value))}
                 />
@@ -171,6 +228,8 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
             min="0"
             step=".01"
             max={total}
+            error={paid<0 || paid>total ? 'Enter 0 to '+fmt(total)+'. Return any extra cash as change.' : undefined}
+            hint={received==='' ? 'Blank means zero received. The full bill goes to Khata.' : undefined}
             value={received}
             onChange={(e) => setReceived(e.target.value)}
           />
@@ -187,6 +246,7 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
               ))}
             </select>
           </label>
+          {cart.length>0 && !customer.trim() && <p className="text-sm text-amber-800">Enter a customer name to review.</p>}
           <Button disabled={!valid} onClick={() => setReview(true)}>
             Review sale
           </Button>
@@ -221,8 +281,8 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
             <span>Outstanding</span>
             {fmt(total - paid)}
           </div>
-          <Button loading={saving} onClick={save}>
-            Confirm sale
+          <Button loading={saving} disabled={!valid || (!practice && !online)} onClick={save}>
+            {practice ? "Finish practice" : online ? "Confirm sale" : "Reconnect to confirm"}
           </Button>
         </div>
       </Modal>
