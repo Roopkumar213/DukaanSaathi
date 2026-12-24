@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '../api/client';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { aiApi, type ConversationTurn } from '../api/aiApi';
+import { aiApi, type ConversationTurn, type HistoryReader, type HistoryPage } from '../api/aiApi';
 
 export type VoiceState =
   | 'DISCONNECTED'
@@ -48,6 +48,7 @@ export type AssistantResult =
   | { kind: 'bill'; bill: import('../api/salesApi').SaleResponse };
 
 export interface VoiceSessionHook {
+  readHistory?: HistoryReader;
   turns: ConversationTurn[];
   historyUnavailable: boolean;
   result: AssistantResult | null;
@@ -76,8 +77,38 @@ export interface VoiceSessionHook {
 }
 
 export function useVoiceSession(handsFree = false): VoiceSessionHook {
+  const [historySocket, setHistorySocket] = useState<WebSocket | null>(null);
+  const requests = useRef(new Map<number, (page?: HistoryPage) => void>());
+  const serial = useRef(0);
+  const pendingQuestion = useRef('');
+  const readHistory = useCallback<HistoryReader>((date, before) => new Promise((resolve, reject) => {
+    if (!historySocket || historySocket.readyState !== WebSocket.OPEN) return reject(new Error('Disconnected'));
+    const requestId = ++serial.current;
+    const timeout = window.setTimeout(() => finish(), 5000);
+    function finish(page?: HistoryPage) {
+      window.clearTimeout(timeout);
+      requests.current.delete(requestId);
+      if (page && Array.isArray(page.turns)) resolve(page);
+      else reject(new Error('History unavailable'));
+    }
+    requests.current.set(requestId, finish);
+    historySocket.send(JSON.stringify({type: 'history_request', requestId, date, before}));
+  }), [historySocket]);
+  useEffect(() => {
+    const pending = requests.current;
+    return () => pending.forEach(finish => finish());
+  }, [historySocket]);
+
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
   const [historyUnavailable, setHistoryUnavailable] = useState(false);
+  const rememberTemporary = useCallback((question: string, answer: string, voice: boolean) => {
+    setHistoryUnavailable(true);
+    if (!question || !answer) return;
+    const time = Date.now();
+    const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Kolkata'}).format(time);
+    const turn = {id: 'temporary-' + ++serial.current, day, time, question, answer, voice};
+    setTurns(old => [...old, turn]);
+  }, []);
   const [continuous, setContinuous] = useState(false);
   const enabled = useRef(false);
   const { token } = useAuth();
@@ -187,6 +218,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     }
     if (wsRef.current) {
       const ws = wsRef.current;
+      setHistorySocket(null);
       wsRef.current = null;
       ws.close();
     }
@@ -236,6 +268,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         wsRef.current.onerror = null;
         wsRef.current.close();
       } catch (_) {}
+      setHistorySocket(null);
       wsRef.current = null;
     }
 
@@ -270,10 +303,19 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         if (wsRef.current !== ws) return;
         try {
           const msg = JSON.parse(event.data);
+          if (msg.type === 'history_page') {
+            requests.current.get(msg.requestId)?.(msg.page);
+            return;
+          }
+          if (msg.type === 'transcript') pendingQuestion.current = msg.text;
           if (msg.turnRecord) setTurns(old => [...old, msg.turnRecord]);
+          else if (msg.spokenReply && pendingQuestion.current)
+            rememberTemporary(pendingQuestion.current, msg.spokenReply, expectAudio.current);
+          if (msg.spokenReply || msg.turnRecord || msg.type === 'error') pendingQuestion.current = '';
           if (msg.historyUnavailable) setHistoryUnavailable(true);
           switch (msg.type) {
             case 'session_ready':
+              if (msg.historySupported) setHistorySocket(ws);
               if (Array.isArray(msg.vocabulary)) {
                 setShopVocabulary(msg.vocabulary);
               }
@@ -386,6 +428,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         setPendingSale(null);
         setResult(old => old?.kind === 'stock' || old?.kind === 'repayment' || old?.kind === 'payment' ? null : old);
         isConnectingRef.current = false;
+        setHistorySocket(null);
         wsRef.current = null;
         setState('DISCONNECTED');
       };
@@ -393,7 +436,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       isConnectingRef.current = false;
       setState('DISCONNECTED');
     }
-  }, [disableLoop, playBase64Audio, releaseMic]);
+  }, [disableLoop, playBase64Audio, releaseMic, rememberTemporary]);
 
   const stopListening = useCallback(() => {
     if (!processorRef.current) return;
@@ -547,6 +590,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       const turn = generation.current;
       setResult(null);
       setSpokenReply('');
+      pendingQuestion.current = text;
       setTranscript(text);
       setState('PROCESSING');
 
@@ -575,7 +619,8 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
           if (res.queryType === 'SHOP_ANSWER' && (res.data as { page?: string })?.page === 'inventory')
             setResult({kind:'navigate', page:'inventory'});
           if (res.turn) setTurns(old => [...old, res.turn!]);
-          else setHistoryUnavailable(true);
+          else rememberTemporary(text, res.reply, false);
+          pendingQuestion.current = "";
           setSpokenReply(res.reply);
           setState('READY');
         }
@@ -586,7 +631,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         setState('READY');
       }
     },
-    [interruptSpeaking, pendingSale, state, releaseMic]
+    [interruptSpeaking, pendingSale, state, releaseMic, rememberTemporary]
   );
 
   const editPayment = useCallback((draftId: string, mode: string, value: string) => {
@@ -651,6 +696,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
 
   // Connect ONLY ONCE on mount or when token actually changes
   useEffect(() => {
+    pendingQuestion.current = "";
     setTurns([]);
     setHistoryUnavailable(false);
     if (token) {
@@ -662,6 +708,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
   }, [token, connect, disconnect]);
 
   return {
+    readHistory: historySocket ? readHistory : undefined,
     turns, historyUnavailable, result, decideStock, editPayment,
     energy,playbackLevel,
     state,

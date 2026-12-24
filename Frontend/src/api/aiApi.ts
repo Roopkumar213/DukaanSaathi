@@ -27,6 +27,9 @@ export interface ConversationTurn {
   voice: boolean;
 }
 
+export type HistoryPage = { turns: ConversationTurn[]; next: string | null };
+export type HistoryReader = (date?: string, before?: string) => Promise<HistoryPage>;
+
 export interface AiQueryResponse {
   turn?: ConversationTurn;
   queryType: string;
@@ -38,9 +41,10 @@ export interface AiQueryResponse {
 
 export const aiApi = {
   history: async (date?: string, before?: string) => {
-    const res = await apiClient.get<{turns: ConversationTurn[]; next: string | null}>(
-      '/ai/history', { params: { date: date || undefined, before } }
+    const res = await apiClient.get<HistoryPage>(
+      '/ai/history', { timeout: 7000, params: { date: date || undefined, before } }
     );
+    if (!Array.isArray(res.data?.turns)) throw new Error('Invalid history response');
     return res.data;
   },
   parseSale: async (text: string): Promise<NaturalSaleParseResponse> => {
