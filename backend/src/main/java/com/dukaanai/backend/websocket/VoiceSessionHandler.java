@@ -25,6 +25,7 @@ import java.math.BigDecimal;
 import com.dukaanai.backend.service.VoiceBusinessTools.StockDraft;
 import java.util.*;
 import com.dukaanai.backend.service.ShopQuestions;
+import com.dukaanai.backend.service.GroqConversation;
 import com.dukaanai.backend.service.ShopDrafts;
 import static com.dukaanai.backend.service.ShopQuestions.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,6 +44,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     private final ObjectMapper objectMapper;
     private final ShopQuestions questions;
     private final ShopDrafts draftsService;
+    private final GroqConversation conversation;
 
     @Value("${dukaanai.ai.provider:sarvam}")
     private String provider = "sarvam";
@@ -57,6 +59,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         volatile String activeDraftId;
         StockDraft stock;
         BigDecimal proposedPrice;
+        final GroqConversation.Memory dialogue = new GroqConversation.Memory();
         final ShopQuestions.Context memory = new ShopQuestions.Context();
         ShopDrafts.Repayment repayment;
         ObjectNode saleCard;
@@ -269,10 +272,17 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 reply(ctx,greeting,null,voice);
                 return;
             }
-            if (answerText.matches("(?:give me (?:tips|advice)|how (?:can|should) i (?:improve|increase|reduce|grow|organize|manage|attract)|suggest (?:ways|ideas)|tell me a joke|help me plan).*")) {
-                String advice=sarvam.askAssistant(text,"You are DukaanSaathi, a friendly kirana shop colleague. Respond in "
-                        + SarvamAIService.locale(ctx.language) + " in two short conversational sentences. Give general advice only. "
-                        + "You have no access to the shop's records in this conversation. Never claim to know its figures or to perform an action.");
+            if (answerText.matches("clear (?:memory|conversation)|forget our conversation|start over")) {
+                ctx.dialogue.clear();
+                ctx.memory.customerId=null;
+                ctx.lastProduct=null;
+                reply(ctx,"Conversation cleared.",null,voice);
+                return;
+            }
+            boolean followUp = ctx.dialogue.active() && answerText.matches(
+                    "(?:why|how so|what else|what next|then what|tell me more|go on|continue|explain.*|give me an example.*|what about .*|make (?:it|that) .*|and then.*|can you elaborate.*)");
+            if (followUp || answerText.matches("(?:give me (?:tips|advice)|how (?:can|should|do) i (?:improve|increase|reduce|grow|organize|manage|attract|start)|suggest (?:ways|ideas)|tell me a joke|help me plan|i need advice.*|let's talk.*|i am (?:worried|struggling).*|business is slow.*).*")) {
+                String advice=conversation.advice(ctx.dialogue,text,ctx.language,sarvam);
                 reply(ctx,advice,null,voice);
                 return;
             }
@@ -351,7 +361,12 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 report(ctx, voice);
                 return;
             }
-            JsonNode calls = sarvam.selectTool(command, sarvamToolRegistry.buildToolsArray());
+            var tools = sarvamToolRegistry.buildToolsArray();
+            JsonNode calls = conversation.selectRead(command,previous,tools,() -> sarvam.selectTool(command,tools));
+            if ("generalAdvice".equals(calls.at("/0/function/name").asText())) {
+                reply(ctx,conversation.advice(ctx.dialogue,text,ctx.language,sarvam),null,voice);
+                return;
+            }
             // A direct sale can be transcribed correctly even when the model omits its tool call.
             if (calls.isEmpty() && command.matches("(?i)^\\s*(?:I +)?sold +.+ +to +.+")) {
                 var sale = sarvam.parseNaturalSale(command);
