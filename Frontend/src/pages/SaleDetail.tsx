@@ -9,9 +9,9 @@ export default function SaleDetail() {
   const customer = customers.find(c => c.name.toLowerCase() === sale.customer.toLowerCase());
 
   return (
-    <div className="max-w-[680px] mx-auto p-6">
+    <div className="invoice-view max-w-[680px] mx-auto p-6">
       <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate('sales')} className="text-[#6B7280] hover:text-[#374151] transition-colors">
+        <button aria-label="Back to Sales" onClick={() => navigate('sales')} className="text-[#6B7280] hover:text-[#374151] transition-colors">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <div className="flex items-center gap-3">

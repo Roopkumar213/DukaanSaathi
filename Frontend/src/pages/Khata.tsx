@@ -24,7 +24,7 @@ export default function Khata() {
   }
 
   return (
-    <div className="max-w-[900px] mx-auto p-6 flex flex-col gap-6">
+    <div className="ledger-view max-w-[900px] mx-auto p-6 flex flex-col gap-6">
       <SectionHeader
         title={t('khata.title')}
         subtitle={t('khata.subtitle')}
@@ -181,7 +181,7 @@ export function CustomerDetail() {
   return (
     <div className="max-w-[680px] mx-auto p-6">
       <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate('khata')} className="text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer">
+        <button aria-label="Back to Khata" onClick={() => navigate('khata')} className="text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <h1 className="text-[22px] font-semibold text-[#0F172A]">{customer.name}</h1>
@@ -235,12 +235,9 @@ export function CustomerDetail() {
 
       {/* Record payment modal */}
       {showPayment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => { setShowPayment(false); setConfirming(false); }}>
-          <div className="absolute inset-0 bg-black/30" />
-          <div className="relative bg-white rounded-[10px] w-full max-w-sm p-5 shadow-md border border-[#E2E8F0] animate-slide-up" onClick={e => e.stopPropagation()}>
+        <Modal open title={confirming ? "Confirm payment" : "Record payment"} width="sm" onClose={() => { setShowPayment(false); setConfirming(false); }}>
             {!confirming ? (
               <>
-                <h3 className="font-semibold text-[#0F172A] mb-1">Record payment</h3>
                 <p className="text-sm text-[#64748B] mb-4">{customer.name} · Outstanding {fmt(customer.balance)}</p>
                 <div className="space-y-4">
                   <Input
@@ -257,7 +254,7 @@ export function CustomerDetail() {
                     <label className="text-sm font-medium text-[#334155]">Payment mode</label>
                     <div className="flex gap-2">
                       {(['cash', 'upi', 'card'] as const).map(m => (
-                        <button key={m} onClick={() => setPayMode(m)}
+                        <button key={m} aria-pressed={payMode===m} onClick={() => setPayMode(m)}
                           className={`flex-1 py-2 rounded-[8px] text-sm font-medium border transition-colors cursor-pointer uppercase
                             ${payMode === m ? 'bg-[#1E40AF] text-white border-[#1E40AF]' : 'bg-white text-[#334155] border-[#E2E8F0] hover:border-[#BFDBFE]'}`}>
                           {m}
@@ -297,8 +294,7 @@ export function CustomerDetail() {
                 </div>
               </>
             )}
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

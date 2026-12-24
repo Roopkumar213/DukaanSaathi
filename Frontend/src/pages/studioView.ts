@@ -35,7 +35,7 @@ export function mount(el:HTMLCanvasElement,model='dukaansaathi-store'){
   if(disposed)return release(g.scene)
   if(model!=='dukaansaathi-store'){
    const bounds=new Box3().setFromObject(g.scene)
-   const scale=4/bounds.getSize(new Vector3()).length()
+   const scale=(model==='market-basket'?6.2:5.5)/bounds.getSize(new Vector3()).length()
    g.scene.scale.setScalar(scale)
    g.scene.position.copy(bounds.getCenter(new Vector3())).multiplyScalar(-scale)
    g.scene.position.y+=1.77

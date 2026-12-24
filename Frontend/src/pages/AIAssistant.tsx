@@ -135,10 +135,10 @@ export default function AIAssistant() {
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold text-[#0F172A]">DukaanSaathi</h1>
               <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]">
-                Voice Operating Assistant
+                Voice &amp; text
               </span>
             </div>
-            <p className="text-xs text-[#64748B]">Your shop, just talk &bull; Multilingual real-time voice &amp; sales billing</p>
+            <p className="text-xs text-[#64748B]">Review every bill before saving.</p>
           </div>
         </div>
 
@@ -187,7 +187,7 @@ export default function AIAssistant() {
       {/* Main Assistant Body */}
       <div className="voice-content flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-4xl w-full mx-auto flex flex-col gap-6">
         {/* Language Selection Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-white p-2 rounded-lg border border-[#E2E8F0]">
+        <div className="language-rail flex flex-wrap items-center gap-1.5 bg-white p-2 rounded-lg border border-[#E2E8F0]">
           <span className="text-xs font-medium text-[#64748B] px-2">Spoken Language:</span>
           {[
             { code: 'te', label: 'తెలుగు' },
@@ -197,7 +197,7 @@ export default function AIAssistant() {
             { code: 'kn', label: 'ಕನ್ನಡ' },
           ].map((lang) => (
             <button
-              key={lang.code}
+              key={lang.code} aria-pressed={lang.code===selectedLanguage}
               onClick={() => setSelectedLanguage(lang.code)}
               className={`text-xs px-2.5 py-1 rounded font-medium transition-colors ${
                 selectedLanguage === lang.code
@@ -280,7 +280,7 @@ export default function AIAssistant() {
           {spokenReply && (
             <div className="mt-2 w-full bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-3 text-left">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#15803D]">DukaanSaathi:</span>
-              <p className="text-sm text-[#14532D] mt-0.5">{spokenReply}</p>
+              <p aria-live="polite" className="text-sm text-[#14532D] mt-0.5">{spokenReply}</p>
             </div>
           )}
         </div>
@@ -486,7 +486,7 @@ export default function AIAssistant() {
         <form onSubmit={handleSendText} className="max-w-4xl mx-auto flex items-center gap-2">
           <input
             type="text"
-            value={textInput}
+            aria-label="Type a shop question or command" value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             placeholder="Type your request or speak above (e.g., 'Ramesh ki 1 kg rice ammanu')..."
             className="flex-1 text-sm px-4 py-2.5 rounded-lg border border-[#CBD5E1] focus:outline-none focus:ring-2 focus:ring-[#0F172A]"

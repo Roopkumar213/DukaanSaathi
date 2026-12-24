@@ -40,7 +40,7 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
   };
 
   return (
-    <div className="access">
+    <div className="access sign-in">
       <header><h1>Welcome back</h1><p>Sign in to your DukaanSaathi account.</p></header>
 
         {error && (

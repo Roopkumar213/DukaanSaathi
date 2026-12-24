@@ -18,7 +18,7 @@ export default function Activity() {
   const filtered = filter === 'all' ? activity : activity.filter(a => a.type === filter);
 
   return (
-    <div className="max-w-[760px] mx-auto p-6 flex flex-col gap-6">
+    <div className="shop-timeline max-w-[760px] mx-auto p-6 flex flex-col gap-6">
       <SectionHeader title="Activity" />
       <p className="text-sm text-slate-600">Includes sales and payments. See product details for stock movements and Khata for the credit ledger.</p>
 

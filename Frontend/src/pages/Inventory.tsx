@@ -1,7 +1,8 @@
+import {ProductVisual} from '../components/ProductVisual';
 import {StockScanner} from '../components/StockScanner';
 import { useState, useRef, useEffect } from 'react';
 import { useApp, fmt } from '../store';
-import { Button, Card, Badge, SectionHeader, EmptyState, Input, Select } from '../components/ui';
+import { Button, Card, Badge, SectionHeader, EmptyState, Input, Select, Modal } from '../components/ui';
 import {
   processStockImage,
   createSampleStockSlipDataUrl,
@@ -28,7 +29,7 @@ export default function Inventory() {
   });
 
   return (
-    <div className="max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
+    <div className="stock-view max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
       <SectionHeader
         title="Inventory"
         subtitle="Keep track of what is available in your shop."
@@ -79,7 +80,7 @@ export default function Inventory() {
           {([['all', 'All'], ['low', 'Low stock'], ['out', 'Out of stock']] as [StockFilter, string][]).map(([id, label]) => (
             <button
               key={id}
-              onClick={() => setFilter(id)}
+              aria-pressed={filter===id} onClick={() => setFilter(id)}
               className={`px-3 py-1.5 rounded-[6px] text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap
                 ${filter === id ? 'bg-[#1E40AF] text-white' : 'bg-white border border-[#E2E8F0] text-[#64748B] hover:border-[#BFDBFE]'}`}
             >
@@ -98,7 +99,7 @@ export default function Inventory() {
           description={products.length ? 'Try another search or clear the current filters.' : loadingData || dataError ? 'Waiting for your shop records.' : 'Add your first product to start tracking stock.'}
           action={products.length ? <Button onClick={()=>{setFilter('all');setSearch('')}}>Clear filters</Button> : <Button onClick={() => navigate('add-product')}>Add product</Button>}
         />
-      ) : cards ? <div className="product-grid">{filtered.map(p=><button key={p.id} onClick={()=>navigate('product-detail',{selectedProductId:p.id})}><strong>{p.name}</strong><span>{fmt(p.price)} / {p.unit}</span><b>{p.quantity} {p.unit}</b><small>{p.quantity<=p.minStock?'Reorder needed':'In stock'}</small></button>)}</div> : (
+      ) : cards ? <div className="product-grid">{filtered.map(p=><button key={p.id} onClick={()=>navigate('product-detail',{selectedProductId:p.id})}><ProductVisual name={p.name} category={p.category} size={70}/><strong>{p.name}</strong><span>{fmt(p.price)} / {p.unit}</span><b>{p.quantity} {p.unit}</b><small>{p.quantity<=p.minStock?'Reorder needed':'In stock'}</small></button>)}</div> : (
         <Card padding="none">
           <div className="hidden md:grid grid-cols-[1fr_100px_100px_100px_120px_80px] gap-4 px-5 py-3 border-b border-[#E2E8F0] text-xs font-semibold text-[#64748B] uppercase tracking-wider">
             <span>Product</span>
@@ -121,8 +122,8 @@ export default function Inventory() {
                   className="w-full hover:bg-[#F8F9FA] transition-colors text-left cursor-pointer"
                 >
                   <div className="hidden md:grid grid-cols-[1fr_100px_100px_100px_120px_80px] gap-4 px-5 py-3.5 items-center">
-                    <div>
-                      <p className="text-sm font-medium text-[#0F172A]">{p.name}</p>
+                    <div className="product-cell">
+                      <ProductVisual name={p.name} category={p.category}/><p className="text-sm font-medium text-[#0F172A]">{p.name}</p>
                       <p className="text-xs text-[#64748B]">{p.category}</p>
                     </div>
                     <p className={`text-sm font-semibold text-right ${isOut ? 'text-[#DC2626]' : isLow ? 'text-[#B45309]' : 'text-[#0F172A]'}`}>
@@ -138,8 +139,8 @@ export default function Inventory() {
                   {/* Mobile (Section 14) */}
                   <div className="md:hidden p-4 flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-semibold text-[#0F172A]">{p.name}</p>
+                      <div className="product-cell">
+                        <ProductVisual name={p.name} category={p.category}/><p className="text-sm font-semibold text-[#0F172A]">{p.name}</p>
                         <p className="text-xs text-[#64748B]">{p.category} · {fmt(p.price)}/{p.unit}</p>
                       </div>
                       <Badge variant={status}>{statusLabel}</Badge>
@@ -191,10 +192,10 @@ export function ProductDetail() {
   return (
     <div className="max-w-[680px] mx-auto p-6">
       <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate('inventory')} className="text-[#6B7280] hover:text-[#374151]">
+        <button aria-label="Back to Inventory" onClick={() => navigate('inventory')} className="text-[#6B7280] hover:text-[#374151]">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
-        <h1 className="text-[22px] font-semibold text-[#111827]">{product.name}</h1>
+        <ProductVisual name={product.name} category={product.category} size={64}/><h1 className="text-[22px] font-semibold text-[#111827]">{product.name}</h1>
       </div>
 
       <div className="space-y-4">
@@ -266,10 +267,8 @@ export function ProductDetail() {
 
       {/* Add stock modal */}
       {addingStock && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setAddingStock(false)}>
-          <div className="absolute inset-0 bg-black/30" />
-          <div className="relative bg-white rounded-[10px] w-full max-w-sm p-5 shadow-md border border-[#E2E8F0] animate-slide-up" onClick={e => e.stopPropagation()}>
-            <h3 className="font-semibold text-[#0F172A] mb-4">Add stock — {product.name}</h3>
+        <Modal open title="Add stock" width="sm" onClose={() => setAddingStock(false)}>
+            <h3 className="font-semibold text-[#0F172A] mb-4">{product.name}</h3>
             <div className="space-y-4">
               <Input
                 label={`Quantity to add (${product.unit})`}
@@ -291,8 +290,7 @@ export function ProductDetail() {
                 <Button className="flex-1" disabled={!validQty || adjusting} loading={adjusting} onClick={handleAddStock}>Add stock</Button>
               </div>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
@@ -337,7 +335,7 @@ export function AddProduct({existing, onDone}: {existing?: import('../store').Pr
   return (
     <div className="max-w-[600px] mx-auto p-6">
       <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate('inventory')} className="text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer">
+        <button aria-label="Back to Inventory" onClick={() => navigate('inventory')} className="text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <h1 className="text-[22px] font-semibold text-[#0F172A]">{existing ? 'Edit product' : 'Add product'}</h1>
@@ -568,7 +566,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div className="max-w-[1280px] mx-auto p-4 sm:p-6 flex flex-col gap-6">
+    <div className="stock-import max-w-[1280px] mx-auto p-4 sm:p-6 flex flex-col gap-6">
       {/* Top Header & Breadcrumb */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
         <div className="flex items-center gap-3">
@@ -587,7 +585,7 @@ function UploadStock({ onBack }: { onBack: () => void }) {
               <span className="text-xs text-[#94A3B8]">/</span>
               <span className="text-xs text-[#64748B]">Document OCR</span>
             </div>
-            <h1 className="text-[22px] font-semibold text-[#0F172A] mt-0.5">Scan & Ingest Stock Record</h1>
+            <h1 className="text-[22px] font-semibold text-[#0F172A] mt-0.5">Scan a stock document</h1>
           </div>
         </div>
 

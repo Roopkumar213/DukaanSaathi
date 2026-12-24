@@ -97,7 +97,7 @@ export default function Payments() {
     && Number(amount)>0 && Number(amount)<=Number(selectedCustomer.balance);
 
   return (
-    <div className="max-w-[1000px] mx-auto p-6 flex flex-col gap-6">
+    <div className="payments-view max-w-[1000px] mx-auto p-6 flex flex-col gap-6">
       <SectionHeader
         title="Payments"
         action={
@@ -227,7 +227,7 @@ export default function Payments() {
       <Modal open={showModal} title="Record Customer Payment" onClose={() => setShowModal(false)}>
           <form onSubmit={handleRecordPayment} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-[#334155] mb-1">
+              <label htmlFor="payment-customer" className="block text-xs font-medium text-[#334155] mb-1">
                 Select Customer <span className="text-[#DC2626]">*</span>
               </label>
               {finding ? <p role="status">Loading customers...</p> : lookupFailed ? <button type="button" onClick={openRecordModal}>Could not load customers. Retry</button> : customers.length === 0 ? (
@@ -235,7 +235,7 @@ export default function Payments() {
                   No customers have an outstanding balance.
                 </div>
               ) : (
-                <select
+                <select id="payment-customer"
                   value={selectedCustomerId}
                   onChange={(e) => setSelectedCustomerId(e.target.value)}
                   className="w-full text-sm border border-[#E2E8F0] rounded-[8px] px-3 py-2 bg-white text-[#0F172A] focus:outline-none focus:border-[#1E40AF]"
@@ -258,10 +258,10 @@ export default function Payments() {
             )}
 
             <div>
-              <label className="block text-xs font-medium text-[#334155] mb-1">
+              <label htmlFor="payment-amount" className="block text-xs font-medium text-[#334155] mb-1">
                 Amount Received (₹) <span className="text-[#DC2626]">*</span>
               </label>
-              <input
+              <input id="payment-amount"
                 type="number"
                 step="0.01"
                 min="0.01"
@@ -282,7 +282,7 @@ export default function Payments() {
                   <button
                     key={m}
                     type="button"
-                    onClick={() => setMode(m)}
+                    aria-pressed={mode===m} onClick={() => setMode(m)}
                     className={`py-2 px-3 text-xs font-semibold rounded-[8px] border transition-colors cursor-pointer ${
                       mode === m
                         ? 'bg-[#1E40AF] text-white border-[#1E40AF]'
@@ -296,8 +296,8 @@ export default function Payments() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#334155] mb-1">Note / Reference (Optional)</label>
-              <input
+              <label htmlFor="payment-note" className="block text-xs font-medium text-[#334155] mb-1">Note / Reference (Optional)</label>
+              <input id="payment-note"
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}

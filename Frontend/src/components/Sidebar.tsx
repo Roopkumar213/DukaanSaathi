@@ -1,3 +1,4 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import { ShopMark } from "./ShopMark";
 import {ChevronLeft,ChevronRight} from 'lucide-react';
 import { useState } from 'react';
@@ -30,7 +31,7 @@ export default function Sidebar() {
   const shopDisplay = user?.shopName || '';
 
   const SidebarContent = () => (
-    <aside className="w-[220px] flex-shrink-0 flex flex-col h-full" style={{ background: 'linear-gradient(170deg,#083e3d,#072628)' }}>
+    <aside className="market-rail w-[220px] flex-shrink-0 flex flex-col h-full" style={{ background: 'linear-gradient(170deg,#083e3d,#072628)' }}>
       {/* Logo */}
       <div className="px-5 pt-6 pb-5">
         <div className="flex items-center gap-2.5">
@@ -44,7 +45,7 @@ export default function Sidebar() {
 
       {/* Shop info — only shown if shop name exists */}
       {shopDisplay && (
-        <div className="mx-3 mb-4 px-3 py-2.5 rounded-[9px]" style={{ background: 'rgba(255,255,255,0.05)' }}>
+        <div className="shop-identity mx-3 mb-4 px-3 py-2.5 rounded-[9px]" style={{ background: 'rgba(255,255,255,0.05)' }}>
           <p className="text-white text-xs font-medium truncate">{shopDisplay}</p>
           <div className="flex items-center gap-1.5 mt-1">
             <img className="shrink-0" width="20" height="20" src="/navigation/online.png" alt="" />
@@ -115,28 +116,27 @@ export default function Sidebar() {
         <SidebarContent />
       </div>
 
-      {/* Mobile: hamburger button */}
+      <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
       <div className="md:hidden fixed top-0 left-0 z-40">
-        <button
-          onClick={() => setMobileOpen(o => !o)}
+        <Dialog.Trigger
           aria-label="Open navigation menu"
           className="m-3 w-9 h-9 flex items-center justify-center rounded-[8px] bg-[#0F172A] text-white"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
             <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
           </svg>
-        </button>
+        </Dialog.Trigger>
       </div>
 
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex">
-          <div className="absolute inset-0 bg-black/40 mobile-nav-overlay" onClick={() => setMobileOpen(false)} />
-          <div className="relative w-[220px] h-full animate-slide-up">
-            <SidebarContent />
-          </div>
-        </div>
-      )}
+      <Dialog.Portal>
+        <Dialog.Overlay className="sheet-overlay"/>
+        <Dialog.Content className="nav-drawer" aria-describedby={undefined}>
+          <Dialog.Title className="sr-only">Shop navigation</Dialog.Title>
+          <SidebarContent/>
+          <Dialog.Close className="drawer-close" aria-label="Close navigation"><ChevronLeft size={18}/></Dialog.Close>
+        </Dialog.Content>
+      </Dialog.Portal>
+      </Dialog.Root>
     </>
   );
 }
