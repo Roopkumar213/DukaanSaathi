@@ -70,6 +70,7 @@ class VoiceSessionHandlerTest {
 
     @Autowired private com.dukaanai.backend.service.ShopQuestions questions;
     @Autowired private com.dukaanai.backend.service.ShopDrafts drafts;
+    @Autowired private com.dukaanai.backend.service.ConversationHistory history;
     private VoiceSessionHandler handler;
     private Shop shop;
     private User owner;
@@ -84,7 +85,7 @@ class VoiceSessionHandlerTest {
                 sarvamToolRegistry,
                 sarvamToolDispatcher,
                 objectMapper, questions, drafts, new com.dukaanai.backend.service.GroqConversation(objectMapper,
-                        org.springframework.web.client.RestClient.builder(), "")
+                        org.springframework.web.client.RestClient.builder(), ""), history
         );
         owner = userRepository.save(User.builder()
                 .email("ws-owner-" + System.nanoTime() + "@dukaansaathi.test")
@@ -590,6 +591,12 @@ class VoiceSessionHandlerTest {
         handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio_end\"}"));
         String minimums = lastEvent(session, "reply").path("spokenReply").asText();
         verify(sarvam).synthesize(eq(minimums), anyString());
+        var saved = history.read(shop.getId(), owner.getId(), null, null).turns();
+        assertEquals(2, saved.size());
+        assertTrue(saved.getFirst().voice());
+        assertEquals(minimums, saved.getFirst().answer());
+        assertEquals(list, saved.getLast().answer());
+        assertEquals(saved.getFirst().id(), lastEvent(session, "reply").path("turnRecord").path("id").asText());
         assertEquals("Rice: 25 kg (minimum 5 kg).\nSalt: 0 kg (minimum 10 kg).\nSunflower Oil: 2.5 L (minimum 1 L).", minimums);
         assertEquals(minimums, voiceBusinessTools.searchProducts(shop.getId(), "").getMessage());
         assertEquals("Rice: 25 kg (minimum 5 kg).", voiceBusinessTools.searchProducts(shop.getId(), "Rice").getMessage());
@@ -608,6 +615,21 @@ class VoiceSessionHandlerTest {
                 .thenReturn(tool("inventoryOverview", "{\"view\":\"LOW\"}"));
         assertTrue(ask(session, "Which ones need replenishing?").contains("0 of 1"));
         assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void dailyHistoryIsPrivateAndPaged() {
+        for (int i=0;i<32;i++) history.save(shop.getId(),owner.getId(),"Q"+i,"A"+i,false);
+        var page = history.read(shop.getId(), owner.getId(), null, null);
+        assertEquals(30,page.turns().size());
+        assertEquals("Q31",page.turns().getFirst().question());
+        var date = java.time.LocalDate.parse(page.turns().getFirst().day());
+        var older = history.read(shop.getId(),owner.getId(),date,page.next());
+        assertEquals(2,older.turns().size());
+        assertNull(older.next());
+        assertTrue(history.read("other",owner.getId(),null,null).turns().isEmpty());
+        assertTrue(history.read(shop.getId(),"other",null,null).turns().isEmpty());
+        assertTrue(history.read(shop.getId(),owner.getId(),date.minusDays(1),null).turns().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> history.read(shop.getId(),owner.getId(),null,"bad"));
     }
 
     @Test void explicitProductAndThresholdQuestionsUseInventory() throws Exception {
