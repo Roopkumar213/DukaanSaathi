@@ -27,7 +27,7 @@ public class SarvamToolRegistry {
 
     public ArrayNode buildToolsArray() {
         ArrayNode tools = objectMapper.createArrayNode();
-        for (ObjectNode fn : List.of(functionDeclaration("prepareStock",
+        for (ObjectNode fn : List.of(inventoryOverview(), functionDeclaration("prepareStock",
                 "Review an explicit stock addition. Price is selling price per unit in INR. Omit unknown price. Never save.",
                 Map.of("name", stringProp("Product name"), "quantity", numberProp("Positive quantity added"),
                        "unit", stringProp("Stock unit, e.g. kg"), "price", numberProp("Explicit selling price per unit")),
@@ -36,6 +36,17 @@ public class SarvamToolRegistry {
             tools.addObject().put("type", "function").set("function", fn);
         }
         return tools;
+    }
+
+    private ObjectNode inventoryOverview() {
+        var view = stringProp("Choose the user's intended inventory view.");
+        view.putArray("enum").add("CURRENT").add("MINIMUMS").add("LOW");
+        return functionDeclaration("inventoryOverview",
+                "Read the whole store inventory. CURRENT for what is on hand, remaining amounts, quantities, "
+                + "or a list without a threshold request. MINIMUMS for each item's reorder point alongside its quantity. "
+                + "LOW only for items running short or needing replenishment. Follow the latest correction, "
+                + "not a negated phrase. Never for stock changes, specific products, prices or general advice.",
+                Map.of("view", view), List.of("view"));
     }
 
     private ObjectNode buildSearchProductsDeclaration() {

@@ -41,6 +41,8 @@ class SarvamAIServiceTest {
                 case "/speech-to-text" -> {
                     assertTrue(payload.contains("RIFF") && payload.contains("WAVE") && payload.contains("saaras:v4"));
                     assertTrue(payload.contains("en-IN") && payload.contains("keyterms") && payload.contains("rice"));
+                    assertTrue(payload.contains("codemix"));
+                    assertFalse(payload.contains("minimum stock") || payload.contains("pending payments"));
                     yield "{\"transcript\":\"Rice?\"}";
                 }
                 case "/text-to-speech" -> {

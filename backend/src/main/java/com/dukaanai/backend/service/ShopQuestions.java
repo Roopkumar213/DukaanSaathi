@@ -66,6 +66,27 @@ public class ShopQuestions {
         public String customerId;
         public String product;
         public String page;
+        public InventoryView inventory;
+    }
+
+    public enum InventoryView { CURRENT, MINIMUMS, LOW }
+
+    public String inventoryAnswer(String shop, InventoryView view, Context ctx) {
+        ctx.inventory = view;
+        ctx.product = null;
+        var all = products.findByShopIdOrderByNameAsc(shop);
+        if (all.isEmpty()) return "Your inventory is empty.";
+        if (view == InventoryView.LOW) {
+            var low=all.stream().filter(p -> p.getQuantity().signum()>0 && p.getQuantity().compareTo(p.getMinStock())<=0).toList();
+            var out=all.stream().filter(p -> p.getQuantity().signum()==0).map(Product::getName).toList();
+            String summary=low.size()+" of "+all.size()+" products low on stock";
+            if (!low.isEmpty()) summary+=": "+low.stream().map(p -> p.getName()+" "+fmt(p.getQuantity())+" "+p.getUnit()
+                    +" (minimum "+fmt(p.getMinStock())+")").collect(Collectors.joining(", "));
+            return summary+"."+(out.isEmpty()?"":" Out of stock: "+String.join(", ",out)+".");
+        }
+        return all.stream().map(p -> stockLine(p.getName(), p.getQuantity(), p.getUnit(),
+                view == InventoryView.MINIMUMS ? p.getMinStock() : null))
+                .collect(Collectors.joining(".\n", "", "."));
     }
 
     private static final String AMOUNT="(\\d+(?:\\.\\d+)?)";
@@ -89,20 +110,11 @@ public class ShopQuestions {
 
     private String stockAnswer(String shop,String q,Context ctx) {
         if (has(q,"low on stock|low stock|low-stock|running low|below minimum|below their minimum")) {
-            var all=products.findByShopIdOrderByNameAsc(shop);
-            var low=all.stream().filter(p -> p.getQuantity().signum()>0 && p.getQuantity().compareTo(p.getMinStock())<=0).toList();
-            var out=all.stream().filter(p -> p.getQuantity().signum()==0).map(Product::getName).toList();
-            String summary=low.size()+" of "+all.size()+" products low on stock";
-            if (!low.isEmpty()) summary+=": "+low.stream().map(p -> p.getName()+" "+fmt(p.getQuantity())+" "+p.getUnit()
-                    +" (minimum "+fmt(p.getMinStock())+")").collect(Collectors.joining(", "));
-            return summary+"."+(out.isEmpty()?"":" Out of stock: "+String.join(", ",out)+".");
+            return inventoryAnswer(shop, InventoryView.LOW, ctx);
         }
         if (inventoryList(q)) {
-            var all = products.findByShopIdOrderByNameAsc(shop);
-            if (all.isEmpty()) return "Your inventory is empty.";
-            boolean minimum = has(q, "minimum|min|threshold|thresholds");
-            return all.stream().map(p -> stockLine(p.getName(), p.getQuantity(), p.getUnit(),
-                    minimum ? p.getMinStock() : null)).collect(Collectors.joining(".\n", "", "."));
+            return inventoryAnswer(shop, has(q, "minimum|min|threshold|thresholds")
+                    ? InventoryView.MINIMUMS : InventoryView.CURRENT, ctx);
         }
         var bags=BAGS.matcher(q);
         if (bags.find()) {

@@ -87,6 +87,17 @@ class GroqConversationTest {
         return message.toString();
     }
 
+    @Test void inventoryViewsAreConstrainedToReadOnlyChoices() {
+        var tools = new SarvamToolRegistry(mapper).buildToolsArray();
+        var fallback = mapper.createArrayNode();
+        replies.add(call("inventoryOverview", "{\"view\":\"CURRENT\"}"));
+        assertEquals("inventoryOverview", groq.selectRead("What have we got left on the shelves?", null, tools, () -> fallback)
+                .at("/0/function/name").asText());
+        replies.add(call("inventoryOverview", "{\"view\":\"DELETE\"}"));
+        replies.add(call("inventoryOverview", "{\"view\":\"UNKNOWN\"}"));
+        assertSame(fallback, groq.selectRead("What remains?", null, tools, () -> fallback));
+    }
+
     @Test void onlyValidatedReadCallsPassAndWritesBypassGroq() {
         var tools=new SarvamToolRegistry(mapper).buildToolsArray();
         var fallback=mapper.createArrayNode();
