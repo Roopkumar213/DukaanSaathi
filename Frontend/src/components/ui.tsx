@@ -21,7 +21,7 @@ export function Button({ variant = 'primary', size = 'md', loading, children, cl
     success:   'bg-[#16A34A] text-white hover:bg-[#15803D] active:bg-[#166534]',
   };
   return (
-    <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
+    <button data-variant={variant} className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} disabled={disabled || loading} {...props}>
       {loading && <Spinner size={14} color="currentColor" />}
       {children}
     </button>
@@ -169,7 +169,7 @@ export function Card({ children, className = '', onClick, padding = 'md' }: Card
   const paddings = { none: '', sm: 'p-4', md: 'p-5', lg: 'p-6' };
   return (
     <div
-      className={`bg-white border border-[#E2E8F0] rounded-[12px] ${paddings[padding]} ${onClick ? 'cursor-pointer hover:border-[#ACE4D6] hover:shadow-sm transition-all duration-150' : ''} ${className}`}
+      className={`shop-panel bg-white border border-[#E2E8F0] rounded-[12px] ${paddings[padding]} ${onClick ? 'cursor-pointer hover:border-[#ACE4D6] hover:shadow-sm transition-all duration-150' : ''} ${className}`}
       onClick={onClick} role={onClick?"button":undefined} tabIndex={onClick?0:undefined} onKeyDown={onClick?e=>{if(e.currentTarget===e.target&&(e.key==="Enter"||e.key===" ")){e.preventDefault();onClick()}}:undefined}
     >
       {children}
@@ -350,7 +350,7 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
 // ── Section Header ────────────────────────────────────────────────────────────
 export function SectionHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className="section-heading flex items-start justify-between gap-4">
       <div>
         <h1 className="text-[24px] font-semibold text-[#0F172A] leading-tight tracking-tight">{title}</h1>
         {subtitle && <p className="text-[#64748B] mt-1 text-sm">{subtitle}</p>}

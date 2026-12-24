@@ -126,7 +126,7 @@ export default function AIAssistant() {
   };
 
   return (
-    <div className={"flex flex-col h-full bg-[#F8FAFC] "+(immersive?"immersive-assistant":"")}>
+    <div className={"voice-room flex flex-col h-full bg-[#F8FAFC] "+(immersive?"immersive-assistant":"")}>
       {/* Top Bar / Header */}
       <div className="border-b border-[#E2E8F0] bg-white px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -185,7 +185,7 @@ export default function AIAssistant() {
       </div>
 
       {/* Main Assistant Body */}
-      <div className="flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-4xl w-full mx-auto flex flex-col gap-6">
+      <div className="voice-content flex-1 overflow-y-auto px-4 md:px-8 py-6 max-w-4xl w-full mx-auto flex flex-col gap-6">
         {/* Language Selection Pills */}
         <div className="flex flex-wrap items-center gap-1.5 bg-white p-2 rounded-lg border border-[#E2E8F0]">
           <span className="text-xs font-medium text-[#64748B] px-2">Spoken Language:</span>
@@ -211,12 +211,12 @@ export default function AIAssistant() {
         </div>
 
         {/* Central Voice Command Panel */}
-        <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 flex flex-col items-center justify-center text-center">
+        <div className="voice-stage bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 flex flex-col items-center justify-center text-center">
           <p className="text-xs uppercase tracking-wider text-[#64748B] font-semibold mb-3">
-            Natural Voice Command
+            Voice assistant
           </p>
           <p className="text-base text-[#0F172A] max-w-lg font-medium mb-6">
-            Say what you sold or ask about your shop naturally in your own language.
+            Ask about stock, record a sale or check a Khata balance.
             <br />
             <span className="text-xs text-[#64748B] font-normal">
               Example: &ldquo;Ramesh ki 1 kg rice ammanu&rdquo; or &ldquo;How much rice is left?&rdquo;
@@ -482,7 +482,7 @@ export default function AIAssistant() {
       </div>
 
       {/* Bottom Text Fallback Input */}
-      <div className="border-t border-[#E2E8F0] bg-white px-4 md:px-8 py-3">
+      <div className="voice-compose border-t border-[#E2E8F0] bg-white px-4 md:px-8 py-3">
         <form onSubmit={handleSendText} className="max-w-4xl mx-auto flex items-center gap-2">
           <input
             type="text"

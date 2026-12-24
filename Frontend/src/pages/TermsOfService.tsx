@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 export default function TermsOfService({onBack}: {onBack?:()=>void} = {}) {
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#334155] py-12 px-4 sm:px-6 lg:px-8">
+    <div className="shop-policy min-h-screen bg-[#F8F9FA] text-[#334155] py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto bg-white rounded-[10px] border border-[#E2E8F0] p-8 sm:p-10">
         <div className="mb-6 flex items-center justify-between border-b border-[#F1F5F9] pb-4">
           <div>
