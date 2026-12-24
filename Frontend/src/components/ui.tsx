@@ -1,4 +1,6 @@
-import { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef, useEffect, useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import {X} from 'lucide-react';
+import { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, LangCode } from '../i18n/i18n';
 
@@ -79,7 +81,8 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, hint, prefix, suffix, className = '', id, ...props }, ref) => {
-    const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+    const generatedId = useId();
+    const inputId = id || generatedId;
     return (
       <div className="flex flex-col gap-1.5">
         {label && <label htmlFor={inputId} className="text-sm font-medium text-[#374151]">{label}</label>}
@@ -88,6 +91,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             id={inputId}
+            aria-invalid={!!error}
+            aria-describedby={error || hint ? inputId+'-info' : undefined}
             className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 placeholder-[#94A3B8] transition-colors
               focus:outline-none focus:border-[#00786C] focus:ring-2 focus:ring-[#E7FAF4]
               disabled:bg-[#F8F9FA] disabled:text-[#94A3B8] disabled:cursor-not-allowed
@@ -99,8 +104,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           />
           {suffix && <span className="absolute right-3 text-[#6B7280] text-sm pointer-events-none">{suffix}</span>}
         </div>
-        {error && <p className="text-xs text-[#DC2626]" role="alert">{error}</p>}
-        {hint && !error && <p className="text-xs text-[#94A3B8]">{hint}</p>}
+        {error && <p id={inputId+'-info'} className="text-xs text-[#DC2626]" role="alert">{error}</p>}
+        {hint && !error && <p id={inputId+'-info'} className="text-xs text-[#94A3B8]">{hint}</p>}
       </div>
     );
   }
@@ -114,12 +119,13 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export function Select({ label, error, className = '', children, id, ...props }: SelectProps) {
-  const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const generatedId = useId();
+  const selectId = id || generatedId;
   return (
     <div className="flex flex-col gap-1.5">
       {label && <label htmlFor={selectId} className="text-sm font-medium text-[#374151]">{label}</label>}
       <select
-        id={selectId}
+        id={selectId} aria-invalid={!!error} aria-describedby={error ? selectId+"-error" : undefined}
         className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 appearance-auto cursor-pointer
           focus:outline-none focus:border-[#00786C] focus:ring-2 focus:ring-[#E7FAF4]
           ${error ? 'border-[#DC2626]' : ''}
@@ -128,7 +134,7 @@ export function Select({ label, error, className = '', children, id, ...props }:
       >
         {children}
       </select>
-      {error && <p className="text-xs text-[#DC2626]" role="alert">{error}</p>}
+      {error && <p id={selectId+"-error"} className="text-xs text-[#DC2626]" role="alert">{error}</p>}
     </div>
   );
 }
@@ -140,19 +146,20 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
 }
 
 export function Textarea({ label, error, className = '', id, ...props }: TextareaProps) {
-  const textareaId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const generatedId = useId();
+  const textareaId = id || generatedId;
   return (
     <div className="flex flex-col gap-1.5">
       {label && <label htmlFor={textareaId} className="text-sm font-medium text-[#374151]">{label}</label>}
       <textarea
-        id={textareaId}
+        id={textareaId} aria-invalid={!!error} aria-describedby={error ? textareaId+"-error" : undefined}
         className={`w-full border border-[#E2E8F0] rounded-[8px] bg-white text-[#0F172A] text-sm px-3 py-2.5 placeholder-[#94A3B8] resize-none
           focus:outline-none focus:border-[#00786C] focus:ring-2 focus:ring-[#E7FAF4]
           ${error ? 'border-[#DC2626]' : ''}
           ${className}`}
         {...props}
       />
-      {error && <p className="text-xs text-[#DC2626]" role="alert">{error}</p>}
+      {error && <p id={textareaId+"-error"} className="text-xs text-[#DC2626]" role="alert">{error}</p>}
     </div>
   );
 }
@@ -218,51 +225,20 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, children, width = 'md' }: ModalProps) {
-  const dialogRef=useRef<HTMLDivElement>(null);
-  const closeRef=useRef(onClose);closeRef.current=onClose;
-  useEffect(()=>{
-    if(!open)return;
-    const previous=document.activeElement as HTMLElement|null;
-    const root=dialogRef.current;
-    const controls=()=>Array.from(root?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],[tabindex="0"]')??[]);
-    if(root&&!root.contains(document.activeElement))controls()[0]?.focus();
-    const keys=(e:KeyboardEvent)=>{
-      if(e.key==='Escape'){e.preventDefault();closeRef.current();return}
-      if(e.key!=='Tab')return;
-      const items=controls(),first=items[0],last=items[items.length-1];
-      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
-      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
-    };
-    root?.addEventListener('keydown',keys);
-    return()=>{root?.removeEventListener('keydown',keys);if(previous?.isConnected)previous.focus()}
-  },[open]);
-  if (!open) return null;
   const widths = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' };
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" ref={dialogRef} onClick={onClose} aria-label={title} role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-black/25 animate-fade-in" />
-      <div
-        className={`relative bg-white rounded-[14px] w-full ${widths[width]} shadow-lg animate-slide-up`}
-        onClick={e => e.stopPropagation()}
-      >
-        {title && (
-          <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E8F0]">
-            <h2 className="text-base font-semibold text-[#0F172A]">{title}</h2>
-            <button
-              onClick={onClose}
-              aria-label="Close"
-              className="w-7 h-7 rounded-full flex items-center justify-center text-[#64748B] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
-            >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-              </svg>
-            </button>
-          </div>
-        )}
-        <div className="p-5">{children}</div>
-      </div>
-    </div>
-  );
+  return <Dialog.Root open={open} onOpenChange={next=>{if(!next)onClose()}}>
+    <Dialog.Portal>
+      <Dialog.Overlay className="sheet-overlay"/>
+      <Dialog.Content className={'sheet-dialog '+widths[width]} aria-describedby={undefined}>
+        <div className="sheet-heading">
+          <Dialog.Title>{title || 'Review details'}</Dialog.Title>
+          <Dialog.Close aria-label="Close"><X size={18}/></Dialog.Close>
+        </div>
+        <div className="sheet-body">{children}</div>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>;
+
 }
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
@@ -274,11 +250,19 @@ interface TabsProps {
 
 export function Tabs({ tabs, active, onChange }: TabsProps) {
   return (
-    <div className="flex gap-1 bg-[#F1F5F9] rounded-[8px] p-1" role="tablist">
+    <div className="flex gap-1 bg-[#F1F5F9] rounded-[8px] p-1" role="tablist" onKeyDown={event=>{
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      const current=tabs.findIndex(t=>t.id===active);
+      const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:
+        (current+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+      event.preventDefault();
+      event.currentTarget.querySelectorAll('button')[next]?.focus();
+      onChange(tabs[next].id);
+    }}>
       {tabs.map(t => (
         <button
           key={t.id}
-          role="tab"
+          role="tab" tabIndex={active===t.id?0:-1}
           aria-selected={active === t.id}
           onClick={() => onChange(t.id)}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-sm font-medium transition-all duration-150 cursor-pointer
@@ -322,7 +306,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
+    <div className="shop-empty flex flex-col items-center justify-center py-16 gap-4 text-center">
       <div className="w-11 h-11 rounded-[10px] bg-[#F1F5F9] flex items-center justify-center text-[#94A3B8]">{icon}</div>
       <div>
         <p className="font-semibold text-[#374151]">{title}</p>
@@ -387,10 +371,9 @@ interface ConfirmModalProps {
 export function ConfirmModal({ open, onClose, onConfirm, title, description, confirmLabel = 'Confirm', confirmVariant = 'primary', loading }: ConfirmModalProps) {
   const { t } = useTranslation();
   return (
-    <Modal open={open} onClose={onClose} width="sm">
+    <Modal open={open} onClose={onClose} width="sm" title={title}>
       <div className="flex flex-col gap-4">
         <div>
-          <h3 className="font-semibold text-[#0F172A]">{title}</h3>
           {description && <p className="text-sm text-[#64748B] mt-1">{description}</p>}
         </div>
         <div className="flex gap-2 justify-end">

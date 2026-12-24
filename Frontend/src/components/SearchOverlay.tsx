@@ -1,3 +1,4 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import { useState, useEffect, useRef } from 'react';
 import { useApp } from '../store';
 
@@ -27,16 +28,18 @@ export default function SearchOverlay() {
   const matchedSales = q ? sales.filter(s => s.customer.toLowerCase().includes(q) || s.id.toLowerCase().includes(q)).slice(0, 3) : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4" onClick={() => setSearchOpen(false)}>
-      <div className="absolute inset-0 bg-black/30 animate-fade-in" />
-      <div className="relative bg-white rounded-[10px] w-full max-w-[540px] shadow-md border border-[#E2E8F0] animate-slide-up overflow-hidden" onClick={e => e.stopPropagation()}>
+    <Dialog.Root open={searchOpen} onOpenChange={setSearchOpen}>
+      <Dialog.Portal>
+      <Dialog.Overlay className="sheet-overlay"/>
+      <Dialog.Content className="sheet-dialog finder" aria-describedby={undefined}>
+        <Dialog.Title className="sr-only">Search shop records</Dialog.Title>
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#E2E8F0]">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-[#94A3B8] flex-shrink-0">
             <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.5"/>
             <path d="M11 11l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
           </svg>
           <input
-            ref={ref}
+            ref={ref} aria-label="Search shop records"
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search products, customers or sales…"
@@ -102,7 +105,8 @@ export default function SearchOverlay() {
             )}
           </div>
         )}
-      </div>
-    </div>
+      </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

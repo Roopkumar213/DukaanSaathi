@@ -15,7 +15,7 @@ export default function AssistantCard({ result: r, busy, decide }: Props) {
   useEffect(() => {
     ref.current?.scrollIntoView({block:'nearest', behavior:'smooth'});
   }, [r]);
-  const panel = 'rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm space-y-4 text-sm';
+  const panel = 'voice-review rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm space-y-4 text-sm';
   if (r.kind === 'payment' || r.kind === 'navigate' || r.kind === 'repayment' || r.kind === 'repayment_saved') return null;
   if (r.kind === 'report') {
     const percent = r.total ? Math.round(100 * r.received / r.total) : 0;

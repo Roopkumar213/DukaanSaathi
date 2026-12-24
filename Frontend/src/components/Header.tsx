@@ -42,7 +42,7 @@ export default function Header() {
   const pageTitle = titleKey ? t(titleKey, { defaultValue: page }) : page;
 
   return (
-    <header className="h-14 flex items-center justify-between px-4 md:px-6 border-b border-[#E2E8F0] bg-white sticky top-0 z-20">
+    <header className="shop-bar h-14 flex items-center justify-between px-4 md:px-6 border-b border-[#E2E8F0] bg-white sticky top-0 z-20">
       {/* Left: page title (hidden on mobile to make room for hamburger) */}
       <h2 className="text-[15px] font-semibold text-[#0F172A] hidden md:block">{pageTitle}</h2>
 
@@ -58,12 +58,12 @@ export default function Header() {
         {/* Search */}
         <button
           onClick={() => setSearchOpen(true)}
-          aria-label={t('common.search')}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-[7px] border border-[#E2E8F0] text-[#94A3B8] text-sm hover:border-[#CBD5E1] hover:text-[#475569] transition-colors"
+          aria-keyshortcuts="Control+k Meta+k"
+          className="find-trigger flex items-center gap-2 px-3 py-1.5 rounded-[7px] border border-[#E2E8F0] text-[#94A3B8] text-sm hover:border-[#CBD5E1] hover:text-[#475569] transition-colors"
         >
           <SearchIcon />
-          <span className="hidden sm:inline text-[#94A3B8]">{t('common.search')}</span>
-          <span className="hidden md:inline text-xs bg-[#F1F5F9] px-1.5 py-0.5 rounded text-[#94A3B8]">⌘K</span>
+          <span className="sr-only sm:not-sr-only text-[#94A3B8]">{t('common.search')}</span>
+          <span className="hidden md:inline text-xs bg-[#F1F5F9] px-1.5 py-0.5 rounded text-[#94A3B8]">{navigator.platform.includes('Mac') ? '\u2318 K' : 'Ctrl K'}</span>
         </button>
 
         {/* Language selector */}
@@ -78,7 +78,7 @@ export default function Header() {
         <button
           onClick={() => navigate('settings')}
           title={user?.fullName || user?.shopName || t('common.shopOwner')}
-          aria-label={t('nav.settings')}
+          aria-label={initials + " " + t("nav.settings")}
           className="w-8 h-8 rounded-full bg-[#0F172A] flex items-center justify-center text-white text-xs font-semibold cursor-pointer hover:bg-[#1E293B] transition-colors flex-shrink-0"
         >
           {initials}

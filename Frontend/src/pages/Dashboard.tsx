@@ -119,7 +119,7 @@ export default function Dashboard() {
     <div className="max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
       {/* Header: time-of-day greeting */}
       <div className="daily">
-        <img className="day-mark" src="/navigation/overview.png" alt="" width="54" height="54" />
+        <img className="day-mark" src="/market-basket.webp" alt="" width="96" height="96" />
         <div>
           <h1 className="text-2xl font-semibold text-[#0F172A] tracking-tight">
             {user?.shopName || getGreeting(t)}
@@ -182,26 +182,34 @@ export default function Dashboard() {
         />
       </div>
 
-      <DailyCollections/><RevenueTrend sales={sales}/>
-      {/* Quick Actions Strip */}
-      <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="dashboard-insights">
+        <RevenueTrend sales={sales}/>
+        <div className="dashboard-side">
+          <DailyCollections/>
+      <div className="action-shelf bg-white border border-[#E2E8F0] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs uppercase font-semibold text-[#64748B] tracking-wider">{t('dashboard.quickActions')}</span>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="secondary" onClick={() => navigate('sales')}>
+            <img alt="" width="28" height="28" src="/navigation/sales.png"/>
             {t('dashboard.recordSale')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => navigate('inventory')}>
+            <img alt="" width="28" height="28" src="/navigation/inventory.png"/>
             {t('dashboard.addProduct')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => navigate('payments')}>
+            <img alt="" width="28" height="28" src="/navigation/payments.png"/>
             {t('dashboard.recordPayment')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => navigate('ai-assistant')}>
+            <img alt="" width="28" height="28" src="/navigation/ai-assistant.png"/>
             {t('dashboard.askAI')}
           </Button>
         </div>
       </div>
 
+        </div>
+      </div>
       {/* Main Grid: Recent Sales & Low Stock */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Sales (2 cols) */}

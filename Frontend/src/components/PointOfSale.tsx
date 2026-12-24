@@ -1,6 +1,7 @@
+import {ProductVisual} from './ProductVisual';
 import { useAuth } from "../context/AuthContext";
 import { useEffect, useRef, useState } from "react";
-import { ShoppingBasket, PackagePlus, Trash2 } from "lucide-react";
+import { ShoppingBasket, Trash2 } from "lucide-react";
 import { fmt, useApp, type Product, type SaleItem } from "../store";
 import { Button, Input, Modal } from "./ui";
 export default function PointOfSale({ onBack }: { onBack: () => void }) {
@@ -151,7 +152,7 @@ export default function PointOfSale({ onBack }: { onBack: () => void }) {
               )
               .map((p) => (
                 <button disabled={p.quantity<=0} key={p.id} onClick={() => add(p)}>
-                  <PackagePlus /><span>{p.quantity>0 ? "+ Add" : "Sold out"}</span>
+                  <ProductVisual name={p.name} category={p.category} size={66}/><span>{p.quantity>0 ? "+ Add" : "Sold out"}</span>
                   <strong>{p.name}</strong>
                   <span>
                     {fmt(p.price)} / {p.unit}

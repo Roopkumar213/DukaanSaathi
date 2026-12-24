@@ -31,7 +31,7 @@ export default function Sales() {
   if (showManual) return <PointOfSale onBack={() => setShowManual(false)} />;
 
   return (
-    <div className="max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
+    <div className="sales-view max-w-[1200px] mx-auto p-6 flex flex-col gap-6">
       <SectionHeader
         title={t('sales.title')}
         action={

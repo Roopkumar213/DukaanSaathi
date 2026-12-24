@@ -2,7 +2,7 @@ import { ShopMark } from "./components/ShopMark";
 import { Storefront } from "./components/Storefront";
 import { lazy, Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import Landing from "./pages/Studio";
+const Landing = lazy(() => import("./pages/Studio"));
 
 import { AuthProvider, useAuth } from "./context/AuthContext";
 const MerchantWorkspace = lazy(() => import("./MerchantWorkspace"));

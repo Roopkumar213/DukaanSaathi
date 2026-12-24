@@ -30,7 +30,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="max-w-[720px] mx-auto p-6 flex flex-col gap-6">
+    <div className="preferences max-w-[720px] mx-auto p-6 flex flex-col gap-6">
       <SectionHeader title={t('settings.title')} action={<ThemeSwitcher/>} />
 
       {/* Shop Profile */}
