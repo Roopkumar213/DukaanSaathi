@@ -282,7 +282,7 @@ export default function AIAssistant() {
           {spokenReply && (
             <div className="mt-2 w-full bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-3 text-left">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#15803D]">DukaanSaathi:</span>
-              <p aria-live="polite" className="text-sm text-[#14532D] mt-0.5">{spokenReply}</p>
+              <p aria-live="polite" className="text-sm text-[#14532D] mt-0.5 whitespace-pre-line">{spokenReply}</p>
             </div>
           )}
         </div>

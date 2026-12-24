@@ -74,6 +74,19 @@ public class ShopQuestions {
     private static final List<String> COUNTS=List.of("zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve");
     private static final Pattern BAGS=Pattern.compile("\\b(?:fill|pack|make) (\\d+|"+String.join("|",COUNTS)+") "+AMOUNT+" (kg|g|l) bags? of (.+?)(?= with | from | using |[?.;]|$)");
 
+    static String stockLine(String name, BigDecimal quantity, String unit, BigDecimal minimum) {
+        return name + ": " + fmt(quantity) + " " + unit
+                + (minimum == null ? "" : " (minimum " + fmt(minimum) + " " + unit + ")");
+    }
+
+    private static boolean inventoryList(String q) {
+        // Leave filtered searches, price requests and stock changes to their own handlers.
+        return q.matches("(?:please )?(?:(?:can|could|would) you )?(?:list(?: out)?|show|read out|tell|give|what are|which)"
+                + "(?: me)?(?: all)?(?: the| my| our| those| these)? (?:products|items|inventory)"
+                + "(?: (?:in|and|with|their|the|my|our|current|available|inventory|stock|on hand|minimum|min|thresholds?|levels?|quantit(?:y|ies)|please))*")
+                && !q.matches("show me (?:the )?inventory");
+    }
+
     private String stockAnswer(String shop,String q,Context ctx) {
         if (has(q,"low on stock|low stock|low-stock|running low|below minimum|below their minimum")) {
             var all=products.findByShopIdOrderByNameAsc(shop);
@@ -83,6 +96,13 @@ public class ShopQuestions {
             if (!low.isEmpty()) summary+=": "+low.stream().map(p -> p.getName()+" "+fmt(p.getQuantity())+" "+p.getUnit()
                     +" (minimum "+fmt(p.getMinStock())+")").collect(Collectors.joining(", "));
             return summary+"."+(out.isEmpty()?"":" Out of stock: "+String.join(", ",out)+".");
+        }
+        if (inventoryList(q)) {
+            var all = products.findByShopIdOrderByNameAsc(shop);
+            if (all.isEmpty()) return "Your inventory is empty.";
+            boolean minimum = has(q, "minimum|min|threshold|thresholds");
+            return all.stream().map(p -> stockLine(p.getName(), p.getQuantity(), p.getUnit(),
+                    minimum ? p.getMinStock() : null)).collect(Collectors.joining(".\n", "", "."));
         }
         var bags=BAGS.matcher(q);
         if (bags.find()) {

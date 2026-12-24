@@ -571,6 +571,31 @@ class VoiceSessionHandlerTest {
         assertTrue(ask(s,"What were the total sales yesterday?").contains(yesterday.toString()));
     }
 
+    @Test void inventoryListsReadActualQuantitiesAndRequestedMinimums() throws Exception {
+        var session = connect();
+        inventoryService.createProduct(shop.getId(), ProductRequest.builder().name("Sunflower Oil")
+                .category("Oil").quantity(new BigDecimal("2.50")).minStock(BigDecimal.ONE)
+                .unit("L").price(BigDecimal.TEN).build());
+        inventoryService.createProduct(shop.getId(), ProductRequest.builder().name("Salt")
+                .category("Groceries").quantity(BigDecimal.ZERO).minStock(BigDecimal.TEN)
+                .unit("kg").price(BigDecimal.TEN).build());
+        String list = ask(session, "List the products in inventory and their quantities.");
+        assertEquals("Rice: 25 kg.\nSalt: 0 kg.\nSunflower Oil: 2.5 L.", list);
+        var stream = mock(SarvamRealtime.class);
+        when(sarvam.stream(eq("en"), any())).thenReturn(stream);
+        when(stream.finish()).thenReturn("List out those products and the minimum stock");
+        when(sarvam.synthesize(anyString(), anyString())).thenReturn("audio");
+        handler.handleTextMessage(session, microphoneChunk());
+        handler.handleTextMessage(session, microphoneChunk());
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio_end\"}"));
+        String minimums = lastEvent(session, "reply").path("spokenReply").asText();
+        verify(sarvam).synthesize(eq(minimums), anyString());
+        assertEquals("Rice: 25 kg (minimum 5 kg).\nSalt: 0 kg (minimum 10 kg).\nSunflower Oil: 2.5 L (minimum 1 L).", minimums);
+        assertEquals(minimums, voiceBusinessTools.searchProducts(shop.getId(), "").getMessage());
+        assertEquals("Rice: 25 kg (minimum 5 kg).", voiceBusinessTools.searchProducts(shop.getId(), "Rice").getMessage());
+        verify(sarvam, never()).selectTool(anyString(), any());
+    }
+
     @Test void explicitProductAndThresholdQuestionsUseInventory() throws Exception {
         var s=connect();
         assertTrue(ask(s,"Are any products low on stock?").contains("0 of 1"));

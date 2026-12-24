@@ -132,6 +132,13 @@ public class VoiceBusinessTools {
     // ─────────────────────────────────────────────────────────────────────────────
     // 2. SEARCH PRODUCTS
     // ─────────────────────────────────────────────────────────────────────────────
+    private static String describeProducts(List<ProductDto> products) {
+        if (products.isEmpty()) return "Your inventory is empty.";
+        return products.stream().map(p -> ShopQuestions.stockLine(
+                p.getName(), p.getQuantity(), p.getUnit(), p.getMinStock()))
+                .collect(Collectors.joining(".\n", "", "."));
+    }
+
     public ToolExecutionResult searchProducts(String shopId, String query) {
         if (query == null || query.trim().isEmpty()) {
             List<ProductDto> all = inventoryService.getProducts(shopId);
@@ -139,7 +146,7 @@ public class VoiceBusinessTools {
                     .success(true)
                     .toolName("search_products")
                     .data(all)
-                    .message("Found " + all.size() + " product(s).")
+                    .message(describeProducts(all))
                     .build();
         }
 
@@ -157,7 +164,7 @@ public class VoiceBusinessTools {
                 .success(true)
                 .toolName("search_products")
                 .data(matches)
-                .message("Found " + matches.size() + " product(s) matching '" + query + "'.")
+                .message(describeProducts(matches))
                 .build();
     }
 
