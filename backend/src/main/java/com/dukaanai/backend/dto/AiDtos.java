@@ -68,5 +68,6 @@ public class AiDtos {
         private Object data;
         private String actionLabel;
         private String actionPage;
+        private com.dukaanai.backend.service.ConversationHistory.Turn turn;
     }
 }

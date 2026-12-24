@@ -11,6 +11,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.time.LocalDate;
+import com.dukaanai.backend.service.ConversationHistory;
 
 @RestController
 @RequestMapping("/api/ai")
@@ -18,6 +20,14 @@ import java.util.Map;
 public class AIController {
 
     private final AIService aiService;
+    private final ConversationHistory history;
+
+    @GetMapping("/history")
+    public ConversationHistory.Page history(@AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(required = false) LocalDate date, @RequestParam(required = false) String before) {
+        return history.read(principal.getShopId(), principal.getId(), date, before);
+    }
+
     private final AiQueryService aiQueryService;
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -38,7 +48,10 @@ public class AIController {
     @PostMapping("/query")
     public ResponseEntity<AiQueryResponse> executeAiQuery(@AuthenticationPrincipal UserPrincipal principal,
                                                          @Valid @RequestBody AiQueryRequest req) {
-        return ResponseEntity.ok(aiQueryService.executeQuery(principal.getShopId(), req.getQuestion(), req.getLanguage()));
+        var response = aiQueryService.executeQuery(principal.getShopId(), req.getQuestion(), req.getLanguage());
+        if (!"CREATE_SALE".equals(response.getQueryType()))
+            response.setTurn(history.save(principal.getShopId(), principal.getId(), req.getQuestion(), response.getReply(), false));
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/ask")

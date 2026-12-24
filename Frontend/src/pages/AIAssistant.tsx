@@ -1,3 +1,4 @@
+import { HistorySheet, Thread, useHistoryPage, mergeTurns } from '../components/ConversationHistory';
 import AssistantCard from '../components/AssistantCard';
 import { ShopMark } from "../components/ShopMark";
 import { useState, useRef, useEffect } from 'react';
@@ -53,7 +54,7 @@ export default function AIAssistant() {
 
   const {
     state,
-    result, decideStock, editPayment,
+    turns, historyUnavailable, result, decideStock, editPayment,
     energy,playbackLevel,
     transcript,
     spokenReply,
@@ -83,7 +84,15 @@ export default function AIAssistant() {
     setReceived('');
     if (pendingSale) reviewRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [pendingSale]);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const recent = useHistoryPage();
+  const timeline = mergeTurns(recent.items, turns);
+  const latest = turns.at(-1);
+  const archived = latest && (latest.answer === spokenReply ||
+    (spokenReply === 'Sale cancelled. Nothing was saved.' && latest.answer === 'Sale draft cancelled.'));
+  const threadEnd = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (latest && !pendingSale) threadEnd.current?.scrollIntoView({block: 'nearest'});
+  }, [latest, pendingSale]);
 
   useEffect(() => {
     if (result === null && needsPayment) {
@@ -143,7 +152,10 @@ export default function AIAssistant() {
           </div>
         </div>
 
-        <button className="voice-expand" aria-pressed={immersive} onClick={()=>setImmersive(!immersive)}>{immersive?"Exit full screen":"Full screen"}</button>
+        <div className="conversation-head">
+          <HistorySheet live={turns} />
+          <button className="voice-expand" aria-pressed={immersive} onClick={()=>setImmersive(!immersive)}>{immersive?"Exit full screen":"Full screen"}</button>
+        </div>
         {/* State Indicator Badge */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-md border border-[#E2E8F0] bg-[#F1F5F9] text-xs">
@@ -211,8 +223,10 @@ export default function AIAssistant() {
           ))}
         </div>
 
+        {recent.failed && <p role="alert">Could not load recent conversations. <button onClick={recent.retry}>Retry</button></p>}
+        {historyUnavailable && <p role="alert">Some replies could not be saved to history.</p>}
         {/* Central Voice Command Panel */}
-        <div className="voice-stage bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 flex flex-col items-center justify-center text-center">
+        <div data-thread={timeline.length > 0} className="voice-stage bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 flex flex-col items-center justify-center text-center">
           <p className="text-xs uppercase tracking-wider text-[#64748B] font-semibold mb-3">
             Voice assistant
           </p>
@@ -270,7 +284,7 @@ export default function AIAssistant() {
             Hands-free - Keep listening after each reply
           </label>
           {/* Active Transcript */}
-          {transcript && (
+          {transcript && !archived && (
             <div className="mt-4 w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3 text-left">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">{state === 'LISTENING' ? 'Live transcript' : state === 'PROCESSING' ? 'Transcript' : 'You said'}</span>
               <p className="text-sm font-semibold text-[#0F172A] mt-0.5">&ldquo;{transcript}&rdquo;</p>
@@ -279,7 +293,7 @@ export default function AIAssistant() {
 
           {/* Spoken Reply Text */}
           {state === 'PROCESSING' && !spokenReply && <p role="status" className="text-sm text-teal-800 mt-2">Checking this request...</p>}
-          {spokenReply && (
+          {spokenReply && !archived && (
             <div className="mt-2 w-full bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-3 text-left">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#15803D]">DukaanSaathi:</span>
               <p aria-live="polite" className="text-sm text-[#14532D] mt-0.5 whitespace-pre-line">{spokenReply}</p>
@@ -287,6 +301,8 @@ export default function AIAssistant() {
           )}
         </div>
 
+        {timeline.length > 0 && <Thread items={timeline} active />}
+        <div ref={threadEnd} className="conversation-end" />
         {/* Section 19: Visual Confirmation Card */}
         {result && <AssistantCard result={result} busy={busy} decide={decideStock} />}
         {pendingSale && (
@@ -480,7 +496,7 @@ export default function AIAssistant() {
           </div>
         )}
 
-        <div ref={messagesEndRef} />
+
       </div>
 
       {/* Bottom Text Fallback Input */}

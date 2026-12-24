@@ -45,6 +45,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     private final ShopQuestions questions;
     private final ShopDrafts draftsService;
     private final GroqConversation conversation;
+    private final com.dukaanai.backend.service.ConversationHistory history;
 
     @Value("${dukaanai.ai.provider:sarvam}")
     private String provider = "sarvam";
@@ -55,6 +56,8 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     private static class ClientSessionContext {
         String shopId;
         String userId;
+        String question;
+        boolean voiceQuestion;
         WebSocketSession webSocketSession;
         volatile String activeDraftId;
         StockDraft stock;
@@ -132,6 +135,13 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         try {
             JsonNode node = objectMapper.readTree(message.getPayload());
             String type = node.path("type").asText();
+            ctx.voiceQuestion = false;
+            ctx.question = switch (type) {
+                case "confirm_sale" -> "Confirm sale";
+                case "cancel_sale" -> "Cancel sale";
+                case "stock_decision" -> node.path("confirm").asBoolean() ? "Confirm stock update" : "Cancel stock update";
+                default -> null;
+            };
             if ("interrupt".equals(type)) {
                 ctx.resetAudio();
                 return;
@@ -228,6 +238,8 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 return;
             }
             sendMessage(session, objectMapper.createObjectNode().put("type", "transcript").put("text", text));
+            ctx.question = text;
+            ctx.voiceQuestion = voice;
             process(ctx, text, voice);
         } catch (Exception ex) {
             ctx.resetAudio();
@@ -336,7 +348,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     ctx.mode=null;
                     ctx.paid=null;
                     ctx.partial=false;
-                    sendMessage(ctx.webSocketSession,card);
+                    sendAnswer(ctx, card);
                     if (voice) speakDraft(ctx,text,direct.getMessage());
                     return;
                 }
@@ -487,12 +499,12 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                         if (ctx.paid != null) {
                             event.put("spokenReply", "Received " + ctx.paid + " rupees. Was that cash or UPI?");
                         }
-                        sendMessage(ctx.webSocketSession, event);
+                        sendAnswer(ctx, event);
                         // Confirmation must not queue behind localization or speech synthesis.
                         if (voice) speakDraft(ctx, text, event.path("spokenReply").asText());
                         return;
                     }
-                    sendMessage(ctx.webSocketSession, event);
+                    sendAnswer(ctx, event);
                 }
                 if (!result.getFrontendEvents().isEmpty()) return;
                 JsonNode facts = result.getSarvamToolResponse().at("/toolResponse/functionResponses/0/response");
@@ -560,7 +572,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         ctx.paid = null;
         ctx.mode = null;
         ctx.partial = false;
-        sendMessage(ctx.webSocketSession, card);
+        sendAnswer(ctx, card);
         if (voice) speakDraft(ctx, command, card.path("spokenReply").asText());
     }
 
@@ -719,7 +731,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         if (wrongScript(ctx,text)) text="\u0c26\u0c2f\u0c1a\u0c47\u0c38\u0c3f \u0c2e\u0c30\u0c4b\u0c38\u0c3e\u0c30\u0c3f \u0c1a\u0c46\u0c2a\u0c4d\u0c2a\u0c02\u0c21\u0c3f.";
         ObjectNode reply = objectMapper.createObjectNode().put("type", "reply").put("spokenReply", text);
         reply.set("data", objectMapper.valueToTree(data));
-        sendMessage(ctx.webSocketSession, reply);
+        sendAnswer(ctx, reply);
         if (voice) speak(ctx, text);
         else sendState(ctx.webSocketSession, "READY");
     }
@@ -765,7 +777,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             resp.put("type", "sale_finalized");
             resp.put("spokenReply", result.getMessage());
             resp.set("data", objectMapper.valueToTree(result.getData()));
-            sendMessage(ctx.webSocketSession, resp);
+            sendAnswer(ctx, resp);
         } else {
             if (!"CLARIFY_PAYMENT".equals(result.getErrorCode())) ctx.activeDraftId = null;
             sendError(ctx.webSocketSession, result.getErrorCode(), result.getMessage());
@@ -781,7 +793,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         ObjectNode cancelNode = objectMapper.createObjectNode();
         cancelNode.put("type", "sale_cancelled");
         cancelNode.put("message", "Sale draft cancelled.");
-        sendMessage(ctx.webSocketSession, cancelNode);
+        sendAnswer(ctx, cancelNode);
     }
 
     private void sendState(WebSocketSession session, String state) {
@@ -801,6 +813,17 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         errMsg.put("errorCode", errorCode != null ? errorCode : "VOICE_ERROR");
         errMsg.put("message", message != null ? message : "An unexpected voice error occurred.");
         sendMessage(session, errMsg);
+    }
+
+    private void sendAnswer(ClientSessionContext ctx, ObjectNode event) {
+        String answer = event.path("spokenReply").asText(event.path("message").asText());
+        if (ctx.question != null && !answer.isBlank()) {
+            var turn = history.save(ctx.shopId, ctx.userId, ctx.question, answer, ctx.voiceQuestion);
+            if (turn != null) event.set("turnRecord", objectMapper.valueToTree(turn));
+            else event.put("historyUnavailable", true);
+            ctx.question = null;
+        }
+        sendMessage(ctx.webSocketSession, event);
     }
 
     private void sendMessage(WebSocketSession session, JsonNode payload) {

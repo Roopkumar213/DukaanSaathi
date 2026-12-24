@@ -18,7 +18,17 @@ export interface NaturalSaleParseResponse {
   rawText: string;
 }
 
+export interface ConversationTurn {
+  id: string;
+  day: string;
+  time: number;
+  question: string;
+  answer: string;
+  voice: boolean;
+}
+
 export interface AiQueryResponse {
+  turn?: ConversationTurn;
   queryType: string;
   reply: string;
   data: any;
@@ -27,6 +37,12 @@ export interface AiQueryResponse {
 }
 
 export const aiApi = {
+  history: async (date?: string, before?: string) => {
+    const res = await apiClient.get<{turns: ConversationTurn[]; next: string | null}>(
+      '/ai/history', { params: { date: date || undefined, before } }
+    );
+    return res.data;
+  },
   parseSale: async (text: string): Promise<NaturalSaleParseResponse> => {
     const res = await apiClient.post<NaturalSaleParseResponse>('/ai/parse-sale', { text });
     return res.data;

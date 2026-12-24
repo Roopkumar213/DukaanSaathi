@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '../api/client';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { aiApi } from '../api/aiApi';
+import { aiApi, type ConversationTurn } from '../api/aiApi';
 
 export type VoiceState =
   | 'DISCONNECTED'
@@ -48,6 +48,8 @@ export type AssistantResult =
   | { kind: 'bill'; bill: import('../api/salesApi').SaleResponse };
 
 export interface VoiceSessionHook {
+  turns: ConversationTurn[];
+  historyUnavailable: boolean;
   result: AssistantResult | null;
   decideStock: (id: string, confirm: boolean) => void;
   energy: {current:number};
@@ -74,6 +76,8 @@ export interface VoiceSessionHook {
 }
 
 export function useVoiceSession(handsFree = false): VoiceSessionHook {
+  const [turns, setTurns] = useState<ConversationTurn[]>([]);
+  const [historyUnavailable, setHistoryUnavailable] = useState(false);
   const [continuous, setContinuous] = useState(false);
   const enabled = useRef(false);
   const { token } = useAuth();
@@ -266,6 +270,8 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         if (wsRef.current !== ws) return;
         try {
           const msg = JSON.parse(event.data);
+          if (msg.turnRecord) setTurns(old => [...old, msg.turnRecord]);
+          if (msg.historyUnavailable) setHistoryUnavailable(true);
           switch (msg.type) {
             case 'session_ready':
               if (Array.isArray(msg.vocabulary)) {
@@ -568,6 +574,8 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         } else {
           if (res.queryType === 'SHOP_ANSWER' && (res.data as { page?: string })?.page === 'inventory')
             setResult({kind:'navigate', page:'inventory'});
+          if (res.turn) setTurns(old => [...old, res.turn!]);
+          else setHistoryUnavailable(true);
           setSpokenReply(res.reply);
           setState('READY');
         }
@@ -643,6 +651,8 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
 
   // Connect ONLY ONCE on mount or when token actually changes
   useEffect(() => {
+    setTurns([]);
+    setHistoryUnavailable(false);
     if (token) {
       connect();
     }
@@ -652,7 +662,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
   }, [token, connect, disconnect]);
 
   return {
-    result, decideStock, editPayment,
+    turns, historyUnavailable, result, decideStock, editPayment,
     energy,playbackLevel,
     state,
     transcript,
