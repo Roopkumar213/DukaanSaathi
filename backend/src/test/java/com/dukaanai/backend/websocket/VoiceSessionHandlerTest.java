@@ -83,7 +83,8 @@ class VoiceSessionHandlerTest {
                 aiQueryService,
                 sarvamToolRegistry,
                 sarvamToolDispatcher,
-                objectMapper, questions, drafts
+                objectMapper, questions, drafts, new com.dukaanai.backend.service.GroqConversation(objectMapper,
+                        org.springframework.web.client.RestClient.builder(), "")
         );
         owner = userRepository.save(User.builder()
                 .email("ws-owner-" + System.nanoTime() + "@dukaansaathi.test")
@@ -440,6 +441,19 @@ class VoiceSessionHandlerTest {
     private String ask(WebSocketSession session,String text) throws Exception {
         say(session,text);
         return lastEvent(session,"reply").path("spokenReply").asText();
+    }
+
+    @Test
+    void adviceHistoryFollowsTheSocketAndCanBeCleared() throws Exception {
+        var s=connect();
+        when(sarvam.askAssistant(anyString(),anyString())).thenReturn("Try small bundles","Pair rice and dal","New plan");
+        assertEquals("Try small bundles",ask(s,"How can I attract customers?"));
+        assertEquals("Pair rice and dal",ask(s,"Give me an example"));
+        verify(sarvam).askAssistant(contains("Try small bundles"),anyString());
+        assertEquals("Conversation cleared.",ask(s,"clear memory"));
+        assertEquals("New plan",ask(s,"Help me plan a display"));
+        verify(sarvam).askAssistant(eq("Help me plan a display"),anyString());
+        verify(sarvam,never()).selectTool(anyString(),any());
     }
 
     @Test

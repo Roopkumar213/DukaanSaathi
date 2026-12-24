@@ -132,3 +132,13 @@ mvn clean test
 - `SARVAM_API_KEY` is strictly held on the backend and is **never** sent to the client browser.
 - All WebSocket connections (`/ws/voice-assistant`) require a cryptographically verified JWT token.
 - Multi-tenant data isolation ensures a shopkeeper can only query and modify their own shop's data.
+
+## Optional Groq conversations on Render
+
+Keep AI_PROVIDER=sarvam and SARVAM_API_KEY in the backend environment. Set GROQ_API_KEY as a backend secret and redeploy to enable Groq. Leave it blank to use Sarvam alone. Never expose these keys through Vite.
+
+The assistant WebSocket uses Groq GPT-OSS 120B for advice and read-only routing, then tries 20B on model failures. Authentication or connection failures skip the second model and fall back to Sarvam. Affected models pause for one minute after rate limits or server failures. Sarvam handles speech and translation. Shop calculations and transaction confirmations remain in the backend.
+
+Groq may receive typed or transcribed questions, a recent product name and up to four prior advice exchanges. The server does not include database results or pending bills in that history. Advice history expires after 15 minutes of inactivity or disconnect. Say "clear memory" outside a draft to reset it. Review provider data handling before enabling this with real customer information.
+
+After deployment, ask "How can I attract customers?" followed by "Give me an example". Check Groq usage in its console. Then try "clear memory" and a read-only stock lookup.
