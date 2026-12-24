@@ -596,6 +596,20 @@ class VoiceSessionHandlerTest {
         verify(sarvam, never()).selectTool(anyString(), any());
     }
 
+    @Test void semanticInventoryTurnsUseFreshShopFactsAndRespectCorrections() throws Exception {
+        var session = connect();
+        when(sarvam.selectTool(eq("Show the reorder point for each thing on my shelves"), any()))
+                .thenReturn(tool("inventoryOverview", "{\"view\":\"MINIMUMS\"}"));
+        assertTrue(ask(session, "Show the reorder point for each thing on my shelves").contains("minimum 5 kg"));
+        when(sarvam.selectTool(contains("Previous read-only inventory view: MINIMUMS"), any()))
+                .thenReturn(tool("inventoryOverview", "{\"view\":\"CURRENT\"}"));
+        assertEquals("Rice: 25 kg.", ask(session, "No, I meant how much of each I have left"));
+        when(sarvam.selectTool(contains("Previous read-only inventory view: CURRENT"), any()))
+                .thenReturn(tool("inventoryOverview", "{\"view\":\"LOW\"}"));
+        assertTrue(ask(session, "Which ones need replenishing?").contains("0 of 1"));
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
     @Test void explicitProductAndThresholdQuestionsUseInventory() throws Exception {
         var s=connect();
         assertTrue(ask(s,"Are any products low on stock?").contains("0 of 1"));

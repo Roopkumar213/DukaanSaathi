@@ -40,6 +40,7 @@ public final class SarvamRealtime implements WebSocket.Listener, AutoCloseable {
 
     void connect(String key, String language, String terms) {
         URI endpoint = URI.create("wss://api.sarvam.ai/speech-to-text-realtime/ws?model=saaras:v4"
+                + "&mode=" + SarvamAIService.SPEECH_MODE
                 + "&stream_type=fast&encoding=linear16&sample_rate=16000&endpointing=manual"
                 + "&language_code=" + SarvamAIService.locale(language)
                 + "&keyterms=" + URLEncoder.encode(terms, StandardCharsets.UTF_8));

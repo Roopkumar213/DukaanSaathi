@@ -16,7 +16,7 @@ import java.util.function.*;
 @Service
 public class GroqConversation {
     private static final List<String> MODELS = List.of("openai/gpt-oss-120b", "openai/gpt-oss-20b");
-    private static final Set<String> READS = Set.of("searchProducts", "checkInventoryAndPrice",
+    private static final Set<String> READS = Set.of("inventoryOverview", "searchProducts", "checkInventoryAndPrice",
             "searchCustomerAndLedger", "querySalesSummary");
     private final ObjectMapper mapper;
     private final RestClient client;
@@ -71,9 +71,13 @@ public class GroqConversation {
         return answer;
     }
 
+    public static boolean possibleWrite(String command) {
+        return ShopQuestions.has(ShopQuestions.normalize(command),
+                "sold|sell|add|draft|purchase|record|paid|repay|update|change|remove|confirm|cancel|restock|save|create");
+    }
+
     public JsonNode selectRead(String command, String product, ArrayNode tools, Supplier<JsonNode> fallback) {
-        if (client == null || ShopQuestions.has(ShopQuestions.normalize(command),
-                "sold|sell|add|draft|purchase|record|paid|repay|update|change|remove|confirm|cancel|restock|save|create"))
+        if (client == null || possibleWrite(command))
             return fallback.get();
         var reads = mapper.createArrayNode();
         for (var tool : tools) if (READS.contains(tool.at("/function/name").asText())) reads.add(tool);
@@ -84,7 +88,7 @@ public class GroqConversation {
         params.putArray("required");
         var messages = mapper.createArrayNode();
         messages.addObject().put("role","system").put("content","Route one read-only kirana shop question. "
-                + "Use one matching tool or none. Never answer from memory or convert historical questions to today. "
+                + "Infer the goal of the whole utterance, respecting negation and self-corrections. Use one matching tool or none. Never answer from memory or convert historical questions to today. "
                 + "For pronouns only, last product name: " + mapper.valueToTree(product));
         messages.addObject().put("role","user").put("content",command);
         JsonNode calls = attempt(messages, reads, msg -> validate(msg.path("tool_calls"),reads));

@@ -252,6 +252,9 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 return;
             }
             String answerText = normalize(command);
+            // Context is valid for the immediately following turn only. Keep the transcript intact.
+            var previousView = ctx.memory.inventory;
+            ctx.memory.inventory = null;
             if (ctx.repayment != null) {
                 repaymentTurn(ctx,answerText,voice);
                 return;
@@ -292,7 +295,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             }
             boolean followUp = ctx.dialogue.active() && answerText.matches(
                     "(?:why(?: .*)?|how so|what else|what next|then what|tell me more|go on|continue|explain.*|give me an example.*|what about .*|make (?:it|that) .*|and then.*|can you elaborate.*)");
-            if (followUp || answerText.matches("(?:why should |how should i arrange|give me (?:tips|advice)|how (?:can|should|do) i (?:improve|increase|reduce|grow|organize|manage|attract|start)|suggest (?:ways|ideas)|tell me a joke|help me plan|i need advice.*|let's talk.*|i am (?:worried|struggling).*|business is slow.*).*")) {
+            if ((followUp && previousView == null) || answerText.matches("(?:why should |how should i arrange|give me (?:tips|advice)|how (?:can|should|do) i (?:improve|increase|reduce|grow|organize|manage|attract|start)|suggest (?:ways|ideas)|tell me a joke|help me plan|i need advice.*|let's talk.*|i am (?:worried|struggling).*|business is slow.*).*")) {
                 String advice=conversation.advice(ctx.dialogue,text,ctx.language,sarvam);
                 reply(ctx,advice,null,voice);
                 return;
@@ -373,7 +376,9 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 return;
             }
             var tools = sarvamToolRegistry.buildToolsArray();
-            JsonNode calls = conversation.selectRead(command,previous,tools,() -> sarvam.selectTool(command,tools));
+            String request = previousView == null || GroqConversation.possibleWrite(command) ? command
+                    : "Previous read-only inventory view: " + previousView + ". Resolve follow-ups only. Current request: " + command;
+            JsonNode calls = conversation.selectRead(request,previous,tools,() -> sarvam.selectTool(request,tools));
             if ("generalAdvice".equals(calls.at("/0/function/name").asText())) {
                 reply(ctx,conversation.advice(ctx.dialogue,text,ctx.language,sarvam),null,voice);
                 return;
@@ -410,6 +415,17 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 JsonNode selected = drafts.isEmpty() ? calls.get(0) : drafts.getFirst();
                 JsonNode fn = selected.path("function");
                 JsonNode arguments = objectMapper.readTree(fn.path("arguments").asText());
+                if ("inventoryOverview".equals(fn.path("name").asText())) {
+                    InventoryView view;
+                    try {
+                        view = InventoryView.valueOf(arguments.path("view").asText());
+                    } catch (IllegalArgumentException invalid) {
+                        reply(ctx, "Do you want current quantities, minimum levels or low-stock items?", null, voice);
+                        return;
+                    }
+                    reply(ctx, questions.inventoryAnswer(ctx.shopId, view, ctx.memory), null, voice);
+                    return;
+                }
                 if ("prepareStock".equals(fn.path("name").asText())) {
                     try {
                         var quantity = arguments.path("quantity");
