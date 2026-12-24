@@ -48,7 +48,7 @@ const LANGUAGE_PROMPTS: Record<string, SuggestedPrompt[]> = {
 export default function AIAssistant() {
   const { t, i18n } = useTranslation();
   const { navigate, refreshData } = useApp();
-  const [handsFree, setHandsFree] = useState(false);
+  const [handsFree, setHandsFree] = useState(true);
   const currentLang = i18n.language ? i18n.language.substring(0, 2) : 'en';
 
   const {
@@ -62,7 +62,7 @@ export default function AIAssistant() {
     errorMessage,
     shopVocabulary,
     connect,
-    startListening,
+    startListening, continuous, endSession,
     stopListening,
     sendTextCommand,
     confirmSale,
@@ -76,7 +76,7 @@ export default function AIAssistant() {
   const reviewRef = useRef<HTMLDivElement>(null);
   const [payment, setPayment] = useState('');
   const [received, setReceived] = useState('');
-  const busy = state === 'PROCESSING' || state === 'LISTENING';
+  const busy = state === 'PROCESSING' || (!continuous && state === 'LISTENING');
   const needsPayment = pendingSale?.paymentMode === 'PENDING';
   useEffect(() => {
     setPayment('');
@@ -103,6 +103,7 @@ export default function AIAssistant() {
   const prompts = LANGUAGE_PROMPTS[selectedLanguage] || LANGUAGE_PROMPTS.en;
 
   const handleMicClick = () => {
+    if (continuous) return endSession();
     if (state === 'SPEAKING') {
       interruptSpeaking();
       return;
@@ -227,8 +228,8 @@ export default function AIAssistant() {
           <div className="relative flex items-center justify-center mb-4">
             <button
               onClick={handleMicClick}
-              disabled={state === 'CONNECTING' || state === 'PROCESSING'}
-              aria-label={state === 'LISTENING' ? 'Stop listening' : 'Start speaking'}
+              disabled={!continuous && (state === 'CONNECTING' || state === 'PROCESSING')}
+              aria-label={continuous ? 'Stop conversation' : state === 'LISTENING' ? 'Stop listening' : 'Start speaking'}
               className={`w-20 h-20 rounded-full flex items-center justify-center transition-all ${
                 state === 'LISTENING'
                   ? 'bg-[#EF4444] text-white shadow-lg ring-4 ring-red-100 scale-105'
@@ -237,7 +238,7 @@ export default function AIAssistant() {
                   : 'bg-[#0F172A] text-white hover:bg-[#1E293B] shadow-sm'
               }`}
             >
-              {state === 'LISTENING' ? (
+              {continuous || state === 'LISTENING' ? (
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <rect x="6" y="6" width="12" height="12" rx="2" fill="white" />
                 </svg>
@@ -257,15 +258,16 @@ export default function AIAssistant() {
           </div>
 
           <p className="text-xs font-semibold text-[#334155]">
+            {continuous ? (state === 'LISTENING' ? 'Listening - Pause to send - Tap to stop' : 'Hands-free on - Tap to stop') : <>
             {state === 'LISTENING' && 'Pause briefly to send, or tap to finish'}
             {state === 'SPEAKING' && 'Assistant speaking • Tap to interrupt'}
             {state === 'PROCESSING' && 'Checking database records...'}
-            {state === 'READY' && 'Tap microphone to speak'}
+            {state === 'READY' && 'Tap microphone to speak'}</>}
           </p>
 
           <label className="mt-3 flex gap-2 items-center text-xs text-slate-600">
-            <input type="checkbox" checked={handsFree} onChange={e=>setHandsFree(e.target.checked)} />
-            Hands-free follow-ups (reopen mic after spoken questions)
+            <input type="checkbox" checked={handsFree} disabled={!continuous && state === "LISTENING"} onChange={e=>{if(continuous) endSession(); setHandsFree(e.target.checked)}} />
+            Hands-free - Keep listening after each reply
           </label>
           {/* Active Transcript */}
           {transcript && (
@@ -377,7 +379,7 @@ export default function AIAssistant() {
                     <span className="ml-2">Khata due &#8377;{Math.max(0, pendingSale.totalAmount - Number(received)).toFixed(2)}</span>
                   </label>
                 )}
-                <p className="w-full text-xs">Tap the mic and say &ldquo;full cash&rdquo;, &ldquo;80 by UPI&rdquo; or &ldquo;on Khata&rdquo;. Review, then say &ldquo;confirm sale&rdquo;.</p>
+                <p className="w-full text-xs">Say &ldquo;full cash&rdquo;, &ldquo;80 by UPI&rdquo; or &ldquo;on Khata&rdquo;. Review, then say &ldquo;confirm sale&rdquo;.</p>
               </fieldset>
             )}
             {/* Confirmation Buttons */}
