@@ -223,6 +223,10 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 sendError(session, "NO_SPEECH", "No speech detected. Please try again.");
                 return;
             }
+            if (voice && normalize(text).matches("kilo|kg|kilogram|litre|liter|l|grams?|g|uh|um")) {
+                sendError(session,"NO_SPEECH","I heard only a fragment. Please repeat the full question.");
+                return;
+            }
             sendMessage(session, objectMapper.createObjectNode().put("type", "transcript").put("text", text));
             process(ctx, text, voice);
         } catch (Exception ex) {
@@ -279,9 +283,16 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 reply(ctx,"Conversation cleared.",null,voice);
                 return;
             }
+            if (answerText.matches(".*\\b(?:do not|don't|never) (?:check|look up|fetch|read|show)\\b.*")) {
+                var adviceOnly=java.util.regex.Pattern.compile("\\b(?:explain|why|how should|give me advice)\\b.*").matcher(command.toLowerCase(Locale.ROOT));
+                String response=adviceOnly.find()?conversation.advice(ctx.dialogue,adviceOnly.group(),ctx.language,sarvam)
+                        :"I won't look up records. What would you like to discuss?";
+                reply(ctx,response,null,voice);
+                return;
+            }
             boolean followUp = ctx.dialogue.active() && answerText.matches(
-                    "(?:why|how so|what else|what next|then what|tell me more|go on|continue|explain.*|give me an example.*|what about .*|make (?:it|that) .*|and then.*|can you elaborate.*)");
-            if (followUp || answerText.matches("(?:give me (?:tips|advice)|how (?:can|should|do) i (?:improve|increase|reduce|grow|organize|manage|attract|start)|suggest (?:ways|ideas)|tell me a joke|help me plan|i need advice.*|let's talk.*|i am (?:worried|struggling).*|business is slow.*).*")) {
+                    "(?:why(?: .*)?|how so|what else|what next|then what|tell me more|go on|continue|explain.*|give me an example.*|what about .*|make (?:it|that) .*|and then.*|can you elaborate.*)");
+            if (followUp || answerText.matches("(?:why should |how should i arrange|give me (?:tips|advice)|how (?:can|should|do) i (?:improve|increase|reduce|grow|organize|manage|attract|start)|suggest (?:ways|ideas)|tell me a joke|help me plan|i need advice.*|let's talk.*|i am (?:worried|struggling).*|business is slow.*).*")) {
                 String advice=conversation.advice(ctx.dialogue,text,ctx.language,sarvam);
                 reply(ctx,advice,null,voice);
                 return;
