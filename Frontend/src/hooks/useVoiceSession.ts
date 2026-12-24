@@ -36,6 +36,9 @@ export interface PendingSaleDraftData {
 }
 
 export type AssistantResult =
+  | { kind: 'navigate'; page: 'inventory' }
+  | { kind: 'repayment'; ready: boolean }
+  | { kind: 'repayment_saved' }
   | { kind: 'report'; count: number; total: number; received: number; due: number;
       top: {name: string; sales: number}[]; lowCount: number; low: string[] }
   | { kind: 'stock'; draft: {id: string; name: string; quantity: number; unit: string;
@@ -280,7 +283,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
 
             case 'reply':
               saving.current = false;
-              setResult(['report', 'stock', 'stock_saved', 'payment'].includes(msg.data?.kind) ? msg.data : null);
+              setResult(['report', 'stock', 'stock_saved', 'payment', 'navigate', 'repayment', 'repayment_saved'].includes(msg.data?.kind) ? msg.data : null);
               if (msg.spokenReply) {
                 setSpokenReply(msg.spokenReply);
                 setState('SPEAKING');
@@ -344,7 +347,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         if (saving.current) setErrorMessage('Connection lost while saving. Check Sales before retrying.');
         saving.current = false;
         setPendingSale(null);
-        setResult(old => old?.kind === 'stock' || old?.kind === 'payment' ? null : old);
+        setResult(old => old?.kind === 'stock' || old?.kind === 'repayment' || old?.kind === 'payment' ? null : old);
         isConnectingRef.current = false;
         wsRef.current = null;
         setState('DISCONNECTED');
@@ -499,6 +502,8 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
           setErrorMessage('A live connection is required to review this sale. Reconnect and repeat the command, or use manual billing.');
           setState('ERROR');
         } else {
+          if (res.queryType === 'SHOP_ANSWER' && (res.data as { page?: string })?.page === 'inventory')
+            setResult({kind:'navigate', page:'inventory'});
           setSpokenReply(res.reply);
           setState('READY');
         }

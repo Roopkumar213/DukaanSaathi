@@ -36,7 +36,7 @@ class SaleParsingTest {
     void missingPaymentOnlyMeansZeroForExplicitKhata() {
         var inventory = mock(InventoryService.class);
         var ai = mock(AIService.class);
-        var service = new AiQueryService(inventory, null, null, ai);
+        var service = new AiQueryService(inventory, null, null, ai, null);
         var rice = ProductDto.builder().name("Rice").unit("kg").quantity(BigDecimal.TEN)
                 .price(BigDecimal.valueOf(60)).build();
         when(inventory.assistantMatches("shop", "Rice")).thenReturn(List.of(rice));

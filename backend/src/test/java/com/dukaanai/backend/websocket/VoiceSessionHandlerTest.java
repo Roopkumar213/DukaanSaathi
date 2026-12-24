@@ -68,6 +68,8 @@ class VoiceSessionHandlerTest {
     @Autowired
     private SaleRepository saleRepository;
 
+    @Autowired private com.dukaanai.backend.service.ShopQuestions questions;
+    @Autowired private com.dukaanai.backend.service.ShopDrafts drafts;
     private VoiceSessionHandler handler;
     private Shop shop;
     private User owner;
@@ -81,7 +83,7 @@ class VoiceSessionHandlerTest {
                 aiQueryService,
                 sarvamToolRegistry,
                 sarvamToolDispatcher,
-                objectMapper
+                objectMapper, questions, drafts
         );
         owner = userRepository.save(User.builder()
                 .email("ws-owner-" + System.nanoTime() + "@dukaansaathi.test")
@@ -253,6 +255,9 @@ class VoiceSessionHandlerTest {
                 "Rice", "litre", BigDecimal.ONE, BigDecimal.TEN));
         say(session, "Add sugar");
         say(session, "confirm");
+        assertEquals(1, inventoryService.getProducts(shop.getId()).size(), "A model-supplied price needs review");
+        say(session, "65 rupees");
+        say(session, "confirm");
         assertEquals(2, inventoryService.getProducts(shop.getId()).size());
     }
 
@@ -422,5 +427,133 @@ class VoiceSessionHandlerTest {
                 .anyMatch(p -> p.contains("\"type\":\"reply\"") && p.toLowerCase().contains("sugar")
                         && p.toLowerCase().contains("not currently available"));
         assertTrue(mentionsSugarNotAvailable, "Should report Sugar missing instead of hardcoded Rice");
+    }
+
+    @Autowired private com.dukaanai.backend.repository.CustomerRepository customers;
+    @Autowired private com.dukaanai.backend.repository.PaymentRepository payments;
+
+    private com.dukaanai.backend.entity.Customer debtor(String name,int balance) {
+        return customers.save(com.dukaanai.backend.entity.Customer.builder().shopId(shop.getId())
+                .name(name).balance(BigDecimal.valueOf(balance)).build());
+    }
+
+    private String ask(WebSocketSession session,String text) throws Exception {
+        say(session,text);
+        return lastEvent(session,"reply").path("spokenReply").asText();
+    }
+
+    @Test
+    void outstandingIsNotReceiptsAndPercentUsesLastCustomer() throws Exception {
+        var s=connect();
+        debtor("Suresh",190);
+        debtor("Ramu",10);
+        payments.save(com.dukaanai.backend.entity.Payment.builder().shopId(shop.getId()).amount(BigDecimal.valueOf(400)).build());
+        for (var q:List.of("Who has pending payments?", "Spending payments","Who has pendng paymnts?", "Who has pendign payments?")) {
+            var a=ask(s,q);
+            assertTrue(a.contains("Suresh") && a.contains("Ramu") && a.contains("200") && !a.contains("400"),a);
+        }
+        assertTrue(ask(s,"Who has the highest outstanding balance?").contains("190"));
+        assertTrue(ask(s,"What percentage of the total outstanding is that?").contains("95%"));
+        assertTrue(ask(s,"190 is what percent of 200?").contains("95%"));
+        verify(sarvam,never()).selectTool(anyString(),any());
+    }
+
+    @Test
+    void repaymentIsOnlyWrittenAfterExplicitConfirmation() throws Exception {
+        var s=connect();
+        var c=debtor("E2E TEST CUSTOMER 2312",10);
+        assertTrue(ask(s,"ETU test customer 2312 paid 10 rupees cash today.").contains("exact"));
+        assertTrue(ask(s,"E2E test customer 2312 paid ten rupees cash today.").contains("CASH"));
+        ask(s,"cancel");
+        assertTrue(payments.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        String review=ask(s,"Record a 10 rupee cash payment from E2E TEST CUSTOMER 2312 today to clear their Khata balance");
+        assertTrue(review.contains("Remaining Khata \u20b90"),review);
+        assertEquals(10,customers.findById(c.getId()).orElseThrow().getBalance().intValue());
+        ask(s,"confirm repayment");
+        assertEquals(0,customers.findById(c.getId()).orElseThrow().getBalance().signum());
+        assertEquals(1,payments.findByShopIdOrderByCreatedAtDesc(shop.getId()).size());
+    }
+
+    @Test
+    void missingMethodRequiresClarification() throws Exception {
+        var s=connect();
+        debtor("Suresh",190);
+        assertTrue(ask(s,"Suresh paid 50 rupees towards his Khata").contains("cash or UPI"));
+        ask(s,"confirm repayment");
+        assertTrue(payments.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        assertTrue(ask(s,"UPI").contains("140"));
+        ask(s,"cancel");
+        assertTrue(ask(s,"Suresh paid 50 rupees by UPI towards his Khata").contains("140"));
+        ask(s,"cancel");
+    }
+
+    @Test
+    void concreteAndContextualExamplesNeverWrite() throws Exception {
+        var s=connect();
+        when(sarvam.selectTool(anyString(),any())).thenReturn(tool("checkInventoryAndPrice","{\"productName\":\"Rice\"}"));
+        ask(s,"rice stock");
+        assertTrue(ask(s,"If I sell 2 kg of it, how many kg would remain? This is hypothetical; do not change any records.").contains("23 kg"));
+        assertTrue(ask(s,"If I start with 13 kg rice and sell 2 kg how much is left?").contains("11 kg"));
+        assertTrue(ask(s,"Ramu owed 10 yesterday and paid 10 today.").contains("\u20b90"));
+        assertTrue(ask(s,"How many kilograms of rice can I sell before reaching minimum stock?").contains("20 kg"));
+        assertTrue(ask(s,"1 kg price").contains("170"));
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        say(s,"Open inventory");
+        assertEquals("inventory",lastEvent(s,"reply").at("/data/page").asText());
+    }
+
+    @Test
+    void priceChangeIsNotAssumedAndMustBeSpoken() throws Exception {
+        var s=connect();
+        String a=ask(s,"Draft adding 500 grams of rice to stock at 180 rupees per kilogram. Do not save it");
+        assertTrue(a.contains("cost or selling"),a);
+        assertTrue(ask(s,"confirm").contains("cost or selling"));
+        String b=ask(s,"selling price");
+        assertTrue(b.contains("0.5 kg") && b.contains("170 to 180"),b);
+        ask(s,"cancel");
+        assertTrue(ask(s,"Add 500 grams of rice; keep the current selling price unchanged").contains("170"));
+        ask(s,"cancel");
+        ask(s,"Add 10 kg rice to inventory");
+        assertTrue(ask(s,"Keep it at 170 rupees per kg.").contains("170"));
+        ask(s,"cancel");
+        assertEquals(25,inventoryService.getProducts(shop.getId()).getFirst().getQuantity().intValue());
+    }
+
+    @Test
+    void explicitCashAndLitreAliasesProduceReviewOnly() throws Exception {
+        var s=connect();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Fortune Sunflower Oil")
+                .category("Oil").quantity(BigDecimal.TEN).minStock(BigDecimal.ONE).unit("L").price(BigDecimal.valueOf(2)).build());
+        for (String q:List.of("Draft a cash sale of one litre Fortune Sunflower Oil",
+                "Craft a cash sale of 1 liter Fortune sunflower oil, do not say it.",
+                "Sold 1 kg rice to Suresh for 170 rupees, received 170 cash.",
+                "Draft only: Sold 1 kg rice, paid fully in cash. Do not save.")) {
+            say(s,q);
+            var data=lastEvent(s,"confirmation_card").path("data");
+            assertEquals("CASH",data.path("paymentMode").asText());
+            assertEquals(0,data.path("amountCredit").decimalValue().signum());
+            say(s,"cancel");
+        }
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        assertTrue(ask(s,"Stock of Rice and Fortune Sunflower Oil").contains("10 L"));
+    }
+
+    @Test
+    void datedSalesReceiptsAndLastActivityAreDistinct() throws Exception {
+        var s=connect();
+        var d=java.time.LocalDateTime.of(2026,12,23,12,0);
+        for (int i=0;i<2;i++) saleRepository.save(com.dukaanai.backend.entity.Sale.builder().shopId(shop.getId())
+                .customerName("Suresh").createdAt(d.plusHours(i)).totalAmount(BigDecimal.valueOf(190))
+                .outstandingAmount(BigDecimal.valueOf(190)).build());
+        payments.save(com.dukaanai.backend.entity.Payment.builder().shopId(shop.getId()).customerName("Suresh")
+                .paymentMode("UPI").amount(BigDecimal.valueOf(200)).createdAt(d).build());
+        payments.save(com.dukaanai.backend.entity.Payment.builder().shopId(shop.getId()).customerName("Other")
+                .paymentMode("UPI").amount(BigDecimal.TEN).createdAt(d).build());
+        assertTrue(ask(s,"How much did I sell to Suresh on credit on December 23, 2026, before repayments?").contains("380"));
+        assertTrue(ask(s,"How much did Suresh pay by UPI on December 23, 2026?").contains("200"));
+        assertTrue(ask(s,"How much did I sell on December 23, 2026?").contains("2 sales"));
+        assertTrue(ask(s,"What is the most recent activity in my shop: a sale or a payment?").contains("sale to Suresh"));
+        var yesterday=java.time.LocalDate.now(com.dukaanai.backend.service.ShopQuestions.INDIA).minusDays(1);
+        assertTrue(ask(s,"What were the total sales yesterday?").contains(yesterday.toString()));
     }
 }

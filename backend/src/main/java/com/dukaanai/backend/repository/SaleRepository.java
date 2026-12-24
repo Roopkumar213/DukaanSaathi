@@ -12,6 +12,10 @@ import java.util.Optional;
 
 @Repository
 public interface SaleRepository extends MongoRepository<Sale, String> {
+    java.util.Optional<Sale> findFirstByShopIdOrderByCreatedAtDesc(String shopId);
+    @org.springframework.data.mongodb.repository.Query("{'shopId': ?0, 'createdAt': {'$gte': ?1, '$lt': ?2}}")
+    List<Sale> inShopDay(
+            String shopId, java.time.LocalDateTime start, java.time.LocalDateTime end);
     List<Sale> findByShopIdOrderByCreatedAtDesc(String shopId);
 
     @Query(value = "{'shopId': ?0, 'createdAt': {$gte: ?1, $lte: ?2}}", sort = "{'createdAt': -1}")
