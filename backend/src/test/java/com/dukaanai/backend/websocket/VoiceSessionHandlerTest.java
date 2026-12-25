@@ -617,6 +617,41 @@ class VoiceSessionHandlerTest {
         assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
     }
 
+    @Autowired private org.springframework.web.context.WebApplicationContext web;
+    @Autowired private org.springframework.security.web.FilterChainProxy security;
+
+    @Test void historyIsAvailableThroughAuthenticatedHttp() throws Exception {
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
+                .addFilters(security).build();
+        var token = jwtTokenProvider.generateToken(UserPrincipal.create(owner, shop));
+        var turn = history.save(shop.getId(), owner.getId(), "Question", "Answer", true);
+        for (String suffix : List.of("", "?date=" + turn.day())) {
+            var result = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                    .get("/api/ai/history" + suffix).header("Authorization", "Bearer " + token))
+                    .andReturn().getResponse();
+            assertEquals(200, result.getStatus(), result.getContentAsString());
+            assertEquals(turn.id(),objectMapper.readTree(result.getContentAsString()).at("/turns/0/id").asText());
+        }
+    }
+
+    @Test void socketHistoryUsesAuthenticatedOwnerAndIgnoresSuppliedIdentity() throws Exception {
+        var session = connect();
+        var saved = history.save(shop.getId(), owner.getId(), "Mine", "Answer", true);
+        history.save("other","other","Private","Hidden",false);
+        handler.handleTextMessage(session,new TextMessage("""
+                {"type":"history_request","requestId":3,"shopId":"other","userId":"other","date":"%s"}
+                """.formatted(saved.day())));
+        var response = lastEvent(session,"history_page");
+        assertEquals(3,response.path("requestId").asInt());
+        assertEquals(1,response.at("/page/turns").size());
+        assertEquals("Mine",response.at("/page/turns/0/question").asText());
+        handler.handleTextMessage(session,new TextMessage("""
+                {"type":"history_request","requestId":4,"before":"bad"}
+                """));
+        assertTrue(lastEvent(session,"history_page").path("unavailable").asBoolean());
+        assertFalse(ask(session,"List inventory").isBlank());
+    }
+
     @Test void dailyHistoryIsPrivateAndPaged() {
         for (int i=0;i<32;i++) history.save(shop.getId(),owner.getId(),"Q"+i,"A"+i,false);
         var page = history.read(shop.getId(), owner.getId(), null, null);

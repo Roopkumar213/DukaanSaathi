@@ -1,3 +1,5 @@
+import { isAxiosError } from "axios";
+import type { HistoryReader } from "../api/aiApi";
 import { useEffect, useRef, useState } from "react";
 import * as Sheet from "@radix-ui/react-dialog";
 import { CalendarDays, History, Mic, X } from "lucide-react";
@@ -27,28 +29,55 @@ export function mergeTurns(saved: Turn[], live: Turn[]) {
   );
 }
 
-export function useHistoryPage(date = "") {
+export function useHistoryPage(date = "", fallback?: HistoryReader) {
   const { token } = useAuth();
+  const account = useRef(token);
   const [items, setItems] = useState<Turn[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [before, setBefore] = useState<string>();
   const [attempt, retry] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const [loading, setLoading] = useState(true);
   useEffect(() => {
+    if (account.current !== token) {
+      account.current = token;
+      setItems([]);
+      setBefore(undefined);
+      setNext(null);
+      if (before) return;
+    }
     let current = true;
     setLoading(true);
-    setFailed(false);
-    if (!before) setItems([]);
+    setFailed("");
     aiApi
       .history(date, before)
+      .catch(async (error) => {
+        const status = isAxiosError(error) ? error.response?.status : undefined;
+        if (!current || !fallback || status === 401 || status === 403)
+          throw error;
+        try {
+          return await fallback(date, before);
+        } catch {
+          throw error;
+        }
+      })
       .then((page) => {
         if (!current) return;
         setItems((old) => mergeTurns(before ? old : [], page.turns));
         setNext(page.next);
       })
-      .catch(() => {
-        if (current) setFailed(true);
+      .catch((error) => {
+        if (!current) return;
+        const status = isAxiosError(error) ? error.response?.status : undefined;
+        setFailed(
+          status === 403
+            ? "Sign in again to access history."
+            : status === 404
+              ? "History endpoint unavailable (404)."
+              : status
+                ? "History unavailable (" + status + ")."
+                : "Could not reach conversation history.",
+        );
       })
       .finally(() => {
         if (current) setLoading(false);
@@ -56,9 +85,9 @@ export function useHistoryPage(date = "") {
     return () => {
       current = false;
     };
-  }, [token, date, before, attempt]);
+  }, [token, date, before, attempt, fallback]);
   return {
-    items,
+    items: account.current === token ? items : [],
     loading,
     failed,
     retry: () => retry(attempt + 1),
@@ -121,8 +150,16 @@ export function Thread({
   );
 }
 
-function SavedDay({ date, live }: { date: string; live: Turn[] }) {
-  const page = useHistoryPage(date);
+function SavedDay({
+  date,
+  live,
+  fallback,
+}: {
+  date: string;
+  live: Turn[];
+  fallback?: HistoryReader;
+}) {
+  const page = useHistoryPage(date, fallback);
   const body = useRef<HTMLDivElement>(null);
   const positioned = useRef(false);
   useEffect(() => {
@@ -140,7 +177,7 @@ function SavedDay({ date, live }: { date: string; live: Turn[] }) {
       {page.loading ? (
         <p role="status">Loading conversations…</p>
       ) : page.failed ? (
-        <button onClick={page.retry}>Could not load history · Retry</button>
+        <button onClick={page.retry}>{page.failed} Retry</button>
       ) : page.more ? (
         <button onClick={page.more}>Load older conversations</button>
       ) : (
@@ -157,7 +194,13 @@ function SavedDay({ date, live }: { date: string; live: Turn[] }) {
   );
 }
 
-export function HistorySheet({ live }: { live: Turn[] }) {
+export function HistorySheet({
+  live,
+  fallback,
+}: {
+  live: Turn[];
+  fallback?: HistoryReader;
+}) {
   const [date, setDate] = useState("");
   return (
     <Sheet.Root>
@@ -204,7 +247,7 @@ export function HistorySheet({ live }: { live: Turn[] }) {
               />
             </label>
           </div>
-          <SavedDay key={date} date={date} live={live} />
+          <SavedDay key={date} date={date} live={live} fallback={fallback} />
         </Sheet.Content>
       </Sheet.Portal>
     </Sheet.Root>

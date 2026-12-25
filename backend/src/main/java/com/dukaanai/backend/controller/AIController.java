@@ -24,7 +24,9 @@ public class AIController {
 
     @GetMapping("/history")
     public ConversationHistory.Page history(@AuthenticationPrincipal UserPrincipal principal,
-            @RequestParam(required = false) LocalDate date, @RequestParam(required = false) String before) {
+            @RequestParam(name = "date", required = false)
+            @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+            LocalDate date, @RequestParam(name = "before", required = false) String before) {
         return history.read(principal.getShopId(), principal.getId(), date, before);
     }
 

@@ -54,7 +54,7 @@ export default function AIAssistant() {
 
   const {
     state,
-    turns, historyUnavailable, result, decideStock, editPayment,
+    turns, readHistory, historyUnavailable, result, decideStock, editPayment,
     energy,playbackLevel,
     transcript,
     spokenReply,
@@ -84,7 +84,7 @@ export default function AIAssistant() {
     setReceived('');
     if (pendingSale) reviewRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [pendingSale]);
-  const recent = useHistoryPage();
+  const recent = useHistoryPage("", readHistory);
   const timeline = mergeTurns(recent.items, turns);
   const latest = turns.at(-1);
   const archived = latest && (latest.answer === spokenReply ||
@@ -153,7 +153,7 @@ export default function AIAssistant() {
         </div>
 
         <div className="conversation-head">
-          <HistorySheet live={turns} />
+          <HistorySheet live={timeline} fallback={readHistory} />
           <button className="voice-expand" aria-pressed={immersive} onClick={()=>setImmersive(!immersive)}>{immersive?"Exit full screen":"Full screen"}</button>
         </div>
         {/* State Indicator Badge */}
@@ -223,7 +223,7 @@ export default function AIAssistant() {
           ))}
         </div>
 
-        {recent.failed && <p role="alert">Could not load recent conversations. <button onClick={recent.retry}>Retry</button></p>}
+        {recent.failed && <p role="alert">{recent.failed} <button onClick={recent.retry}>Retry</button></p>}
         {historyUnavailable && <p role="alert">Some replies could not be saved to history.</p>}
         {/* Central Voice Command Panel */}
         <div data-thread={timeline.length > 0} className="voice-stage bg-white rounded-xl border border-[#E2E8F0] shadow-sm p-6 flex flex-col items-center justify-center text-center">

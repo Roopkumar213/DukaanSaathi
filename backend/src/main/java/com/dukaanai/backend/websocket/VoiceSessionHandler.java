@@ -119,6 +119,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         ObjectNode readyMsg = objectMapper.createObjectNode();
         readyMsg.put("type", "session_ready");
         readyMsg.put("shopId", shopId);
+        readyMsg.put("historySupported", true);
         readyMsg.put("merchantName", merchantName);
         readyMsg.put("model", sarvam.model());
         readyMsg.put("provider", provider);
@@ -135,6 +136,10 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         try {
             JsonNode node = objectMapper.readTree(message.getPayload());
             String type = node.path("type").asText();
+            if ("history_request".equals(type)) {
+                sendHistory(ctx, node);
+                return;
+            }
             ctx.voiceQuestion = false;
             ctx.question = switch (type) {
                 case "confirm_sale" -> "Confirm sale";
@@ -813,6 +818,22 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         errMsg.put("errorCode", errorCode != null ? errorCode : "VOICE_ERROR");
         errMsg.put("message", message != null ? message : "An unexpected voice error occurred.");
         sendMessage(session, errMsg);
+    }
+
+    // A read must never reset a microphone stream, draft, or confirmation in progress.
+    private void sendHistory(ClientSessionContext ctx, JsonNode request) {
+        var response = objectMapper.createObjectNode().put("type", "history_page")
+                .put("requestId", request.path("requestId").asLong());
+        try {
+            String date = request.path("date").asText("");
+            var page = history.read(ctx.shopId, ctx.userId, date.isBlank() ? null : java.time.LocalDate.parse(date),
+                    request.path("before").asText(null));
+            response.set("page", objectMapper.valueToTree(page));
+        } catch (RuntimeException unavailable) {
+            log.warn("Assistant history read failed: {}", unavailable.getClass().getSimpleName());
+            response.put("unavailable", true);
+        }
+        sendMessage(ctx.webSocketSession, response);
     }
 
     private void sendAnswer(ClientSessionContext ctx, ObjectNode event) {
