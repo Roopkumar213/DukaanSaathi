@@ -71,6 +71,9 @@ class VoiceSessionHandlerTest {
     @Autowired private com.dukaanai.backend.service.ShopQuestions questions;
     @Autowired private com.dukaanai.backend.service.ShopDrafts drafts;
     @Autowired private com.dukaanai.backend.service.ConversationHistory history;
+    @Autowired private com.dukaanai.backend.service.PurchasePlanner planner;
+    @Autowired private com.dukaanai.backend.service.DailyClose closing;
+    @Autowired private com.dukaanai.backend.service.CorrectionNames correctionNames;
     private VoiceSessionHandler handler;
     private Shop shop;
     private User owner;
@@ -85,7 +88,7 @@ class VoiceSessionHandlerTest {
                 sarvamToolRegistry,
                 sarvamToolDispatcher,
                 objectMapper, questions, drafts, new com.dukaanai.backend.service.GroqConversation(objectMapper,
-                        org.springframework.web.client.RestClient.builder(), ""), history
+                        org.springframework.web.client.RestClient.builder(), ""), planner, closing, correctionNames, history
         );
         owner = userRepository.save(User.builder()
                 .email("ws-owner-" + System.nanoTime() + "@dukaansaathi.test")
@@ -310,6 +313,96 @@ class VoiceSessionHandlerTest {
         say(session,"full cash");
         say(session,"confirm sale");
         assertEquals(340,lastEvent(session,"sale_finalized").at("/data/bill/receivedAmount").asInt());
+    }
+
+    @Test void multiLineCorrectionPreservesOilAndRequiresFreshConfirmation() throws Exception {
+        inventoryService.createProduct(shop.getId(), ProductRequest.builder().name("Oil").category("Oil")
+                .quantity(BigDecimal.TEN).minStock(BigDecimal.ONE).price(BigDecimal.valueOf(150)).unit("L").build());
+        var s = connect();
+        when(sarvam.selectTool(anyString(),any())).thenReturn(tool("calculateSale", """
+            {"customerName":"Dev","items":[{"productName":"Rice","quantity":10,"unit":"kg"},{"productName":"Oil","quantity":1,"unit":"L"}]}
+            """));
+        say(s,"Sold 10 kg rice and 1 L oil to Dev");
+        var before = lastEvent(s,"confirmation_card").at("/data/draftId").asText();
+        say(s,"full cash");
+        assertTrue(ask(s,"make it two").contains("Which item"));
+        assertTrue(ask(s,"change rice to 40 kg").contains("unchanged"));
+        assertEquals(before,lastEvent(s,"confirmation_card").at("/data/draftId").asText());
+        say(s,"No, two kilos of rice. Keep the oil.");
+        var bill = lastEvent(s,"confirmation_card").path("data");
+        assertNotEquals(before,bill.path("draftId").asText());
+        assertEquals(490,bill.path("totalAmount").asInt());
+        correctionNames.approve(shop.getId(),bill.at("/items/0/productId").asText(),"daily grain");
+        assertTrue(correctionNames.names("other").isEmpty());
+        say(s,"change daily grain to 3 kg");
+        var latest=lastEvent(s,"confirmation_card").path("data");
+        assertEquals(660,latest.path("totalAmount").asInt());
+        handler.handleTextMessage(s,new TextMessage(objectMapper.createObjectNode().put("type","edit_line")
+                .put("index",1).put("draftId",latest.path("draftId").asText()).put("quantity","2").toString()));
+        assertEquals(810,lastEvent(s,"confirmation_card").at("/data/totalAmount").asInt());
+        handler.handleTextMessage(s,new TextMessage(objectMapper.createObjectNode().put("type","edit_line")
+                .put("index",1).put("draftId",latest.path("draftId").asText()).put("quantity","4").toString()));
+        assertTrue(lastEvent(s,"reply").path("spokenReply").asText().contains("changed"));
+        assertEquals(1,bill.at("/items/1/quantity").asInt());
+        assertEquals("PENDING",bill.path("paymentMode").asText());
+        say(s,"confirm sale");
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void buyingDetailsPersistAndClosingUsesAuthenticatedShop() throws Exception {
+        var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web)
+                .addFilters(security).build();
+        var auth="Bearer "+jwtTokenProvider.generateToken(UserPrincipal.create(owner,shop));
+        var rice=inventoryService.getProducts(shop.getId()).getFirst();
+        var details=java.util.Map.of("productId",rice.getId(),"unit","kg","cost",250,"pack",5,"lead",2,"shelf",0,"supplier","Mill");
+        var response=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/decisions/supply")
+                .header("Authorization",auth).contentType("application/json").content(objectMapper.writeValueAsBytes(details)))
+                .andReturn().getResponse();
+        assertEquals(204,response.getStatus(),response.getContentAsString());
+        var plan=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/decisions/plan")
+                .header("Authorization",auth).contentType("application/json").content("{\"budget\":500,\"days\":7,\"incoming\":{}}"))
+                .andReturn().getResponse();
+        assertEquals(200,plan.getStatus(),plan.getContentAsString());
+        assertEquals(250,objectMapper.readTree(plan.getContentAsString()).at("/lines/0/supply/cost").asInt());
+        assertTrue(planner.plan("other",BigDecimal.TEN,7,java.util.Map.of()).lines().isEmpty());
+        var close=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/decisions/close")
+                .header("Authorization",auth)).andReturn().getResponse();
+        assertEquals(200,close.getStatus());
+        assertEquals(0,objectMapper.readTree(close.getContentAsString()).path("cashSales").asInt(-1));
+    }
+
+    @Autowired private com.dukaanai.backend.repository.ProductRepository products;
+
+    @Test void forecastUsesCompletedIndianDaysAndDoesNotMutateInventory() {
+        var rice=products.findByShopIdOrderByNameAsc(shop.getId()).getFirst();
+        rice.setCreatedAt(java.time.LocalDateTime.now().minusDays(40));
+        rice.setQuantity(BigDecimal.valueOf(3));
+        rice.setMinStock(BigDecimal.ONE);
+        products.save(rice);
+        planner.save(shop.getId(),new com.dukaanai.backend.service.PurchasePlanner.Supply(
+                rice.getId(),"kg",BigDecimal.valueOf(250),BigDecimal.valueOf(5),2,0,"Mill"));
+        for (int days : new int[]{0,1,12,35}) {
+            var sale=com.dukaanai.backend.entity.Sale.builder().shopId(shop.getId())
+                    .createdAt(java.time.LocalDateTime.now().minusDays(days)).build();
+            sale.addItem(com.dukaanai.backend.entity.SaleItem.builder().productId(rice.getId()).unit("kg")
+                    .quantity(BigDecimal.valueOf(days==1 ? 14 : 42)).build());
+            saleRepository.insert(sale);
+        }
+        var normal=planner.plan(shop.getId(),BigDecimal.valueOf(500),2,java.util.Map.of());
+        assertEquals(2,normal.lines().getFirst().pace().intValueExact());
+        assertEquals(2,normal.lines().getFirst().buy());
+        var festive=planner.plan(shop.getId(),BigDecimal.valueOf(500),2,java.util.Map.of(),50);
+        assertEquals(3,festive.lines().getFirst().pace().intValueExact());
+        assertEquals(3,products.findById(rice.getId()).orElseThrow().getQuantity().intValueExact());
+    }
+
+    @Test void plansAndClosingAreReadOnly() throws Exception {
+        var session=connect();
+        ask(session,"I have 500 rupees. What should I buy?");
+        assertEquals(500,lastEvent(session,"reply").at("/data/budget").asInt());
+        ask(session,"Close the day");
+        assertEquals("closing",lastEvent(session,"reply").at("/data/kind").asText());
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
     }
 
     private TextMessage microphoneChunk() {
