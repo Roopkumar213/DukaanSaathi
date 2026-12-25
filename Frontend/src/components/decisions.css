@@ -1,0 +1,186 @@
+.decision-launch,
+.decision-total,
+.decision-row,
+.line-repair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.decision-launch {
+  font: inherit;
+  cursor: pointer;
+  width: 100%;
+  padding: 16px 20px;
+  background: var(--wash);
+  color: var(--active);
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  text-align: left;
+  margin: 8px 0 16px;
+}
+.decision-launch:hover {
+  box-shadow: var(--lift);
+  border-color: var(--active);
+}
+.decision-launch span {
+  flex: 1;
+}
+.decision-launch small,
+.decision small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+}
+.decision,
+.line-repair {
+  color: var(--type);
+  font: 500 14px/1.5 var(--ui);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.decision {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.decision article {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.decision-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.decision label,
+.line-repair label {
+  display: grid;
+  gap: 4px;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.decision input,
+.line-repair input {
+  width: 100%;
+  min-width: 0;
+  background: var(--desk);
+  color: var(--type);
+  padding: 8px 11px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  font: inherit;
+  min-height: 42px;
+}
+.decision button,
+.line-repair button {
+  border-radius: 10px;
+  min-height: 42px;
+  padding: 8px 12px;
+  background: var(--pine);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.decision button:disabled,
+.line-repair button:disabled {
+  opacity: 0.6;
+}
+.decision-total {
+  background: var(--wash);
+  color: var(--active);
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+.decision-total strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.decision summary {
+  color: var(--active);
+  cursor: pointer;
+  font-weight: 650;
+}
+.decision pre {
+  font: inherit;
+  white-space: pre-wrap;
+}
+.decision .review-note {
+  padding: 7px 10px;
+  background: #fff0ca;
+  color: #78420a;
+  border-radius: 8px;
+}
+.decision h3 {
+  font-size: 18px;
+}
+.line-repair {
+  padding: 12px;
+  background: var(--sheet);
+  border-radius: 12px;
+}
+.line-repair label {
+  flex: 1;
+  min-width: 100px;
+}
+.line-repair button:last-child {
+  color: var(--active);
+  background: var(--wash);
+}
+@media (max-width: 540px) {
+  .decision input,
+  .line-repair input {
+    font-size: 16px;
+  }
+  .decision-launch {
+    padding: 12px;
+  }
+  .decision-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.decision-choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--dim);
+  font-size: 13px;
+}
+.decision-choices button {
+  border: 1px solid var(--rule);
+  background: var(--sheet);
+  color: var(--active);
+  padding: 10px;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.decision-choices button:hover {
+  background: var(--wash);
+}
+.decision details p {
+  margin-top: 8px;
+}
+
+[data-theme="dark"] .decision .review-note {
+  background: #503811 !important;
+  color: #ffe9b0 !important;
+}
+.decision input[type="range"] {
+  padding: 0;
+  min-height: 24px;
+  accent-color: var(--active);
+}

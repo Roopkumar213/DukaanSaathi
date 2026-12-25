@@ -36,6 +36,8 @@ export interface PendingSaleDraftData {
 }
 
 export type AssistantResult =
+  | { kind: 'purchase'; budget: number }
+  | { kind: 'closing'; summary: import('../components/ShopDecisions').Summary }
   | { kind: 'navigate'; page: 'inventory' }
   | { kind: 'repayment'; ready: boolean }
   | { kind: 'repayment_saved' }
@@ -70,6 +72,7 @@ export interface VoiceSessionHook {
   endSession: () => void;
   stopListening: () => void;
   sendTextCommand: (text: string, language?: string) => Promise<void>;
+  editLine: (draftId:string,index:number,quantity:string) => void;
   editPayment: (draftId: string, mode: string, amount: string) => void;
   confirmSale: (draftId: string, paymentMode?: string, amount?: number) => void;
   cancelSale: (draftId: string) => void;
@@ -354,7 +357,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
 
             case 'reply':
               saving.current = false;
-              setResult(['report', 'stock', 'stock_saved', 'payment', 'navigate', 'repayment', 'repayment_saved'].includes(msg.data?.kind) ? msg.data : null);
+              setResult(['purchase', 'closing', 'report', 'stock', 'stock_saved', 'payment', 'navigate', 'repayment', 'repayment_saved'].includes(msg.data?.kind) ? msg.data : null);
               if (msg.spokenReply) {
                 setSpokenReply(msg.spokenReply);
                 setState(expectAudio.current ? 'SPEAKING' : 'READY');
@@ -634,6 +637,19 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     [interruptSpeaking, pendingSale, state, releaseMic, rememberTemporary]
   );
 
+  const editLine = useCallback((draftId:string,index:number,quantity:string) => {
+    const socket = wsRef.current;
+    if (socket?.readyState !== WebSocket.OPEN || saving.current) {
+      setErrorMessage("Reconnect to revise the bill.");
+      return;
+    }
+    interruptSpeaking();
+    setState("PROCESSING");
+    setSpokenReply("");
+    setErrorMessage(null);
+    socket.send(JSON.stringify({type:"edit_line",draftId,index,quantity}));
+  },[interruptSpeaking]);
+
   const editPayment = useCallback((draftId: string, mode: string, value: string) => {
     const socket = wsRef.current;
     if (socket?.readyState !== WebSocket.OPEN || saving.current) return;
@@ -709,7 +725,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
 
   return {
     readHistory: historySocket ? readHistory : undefined,
-    turns, historyUnavailable, result, decideStock, editPayment,
+    turns, historyUnavailable, result, decideStock, editPayment, editLine,
     energy,playbackLevel,
     state,
     transcript,

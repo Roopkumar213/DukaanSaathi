@@ -1,3 +1,4 @@
+import { DecisionLauncher, CorrectionName } from '../components/ShopDecisions';
 import {ProductVisual} from '../components/ProductVisual';
 import {StockScanner} from '../components/StockScanner';
 import { useState, useRef, useEffect } from 'react';
@@ -47,6 +48,7 @@ export default function Inventory() {
         }
       />
 
+      <DecisionLauncher type="purchase" />
       {/* Summary bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-[#E2E8F0] rounded-[8px] px-4 py-3 flex items-center justify-between">
@@ -236,6 +238,7 @@ export function ProductDetail() {
 
         <Card padding="none">
           <section className="p-5 space-y-2 text-sm">
+            <CorrectionName key={product.id} id={product.id} />
             <h3 className="font-semibold">Reorder estimate</h3>
             <label>Sales window <select className="border p-2 rounded" value={windowDays} onChange={e=>setWindowDays(+e.target.value)}>
               {[7,14,30].map(n=><option key={n} value={n}>{n} days</option>)}

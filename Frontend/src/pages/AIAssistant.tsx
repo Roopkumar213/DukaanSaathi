@@ -54,7 +54,7 @@ export default function AIAssistant() {
 
   const {
     state,
-    turns, readHistory, historyUnavailable, result, decideStock, editPayment,
+    turns, readHistory, historyUnavailable, result, decideStock, editPayment, editLine,
     energy,playbackLevel,
     transcript,
     spokenReply,
@@ -75,6 +75,8 @@ export default function AIAssistant() {
   const [textInput, setTextInput] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState(currentLang);
   const reviewRef = useRef<HTMLDivElement>(null);
+  const [lineIndex, setLineIndex] = useState<number | null>(null);
+  const [newQty,setNewQty] = useState("");
   const [payment, setPayment] = useState('');
   const [received, setReceived] = useState('');
   const busy = state === 'PROCESSING' || (!continuous && state === 'LISTENING');
@@ -82,6 +84,7 @@ export default function AIAssistant() {
   useEffect(() => {
     setPayment('');
     setReceived('');
+    setLineIndex(null);
     if (pendingSale) reviewRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [pendingSale]);
   const recent = useHistoryPage("", readHistory);
@@ -303,6 +306,15 @@ export default function AIAssistant() {
 
         {timeline.length > 0 && <Thread items={timeline} active />}
         <div ref={threadEnd} className="conversation-end" />
+        {spokenReply && !pendingSale && !result && /stock|quantity|quantities|inventory|minimum/i.test(transcript) &&
+          <div className="decision-choices" aria-label="Clarify inventory question" role="group">
+            <span>Show instead</span>
+            {[
+              ["On hand","List all products and their current quantities"],
+              ["Minimum levels","List products and minimum stock"],
+              ["Running low","Which products are low on stock?"]
+            ].map(([name,query])=><button key={name} disabled={busy} onClick={()=>sendTextCommand(query,selectedLanguage)}>{name}</button>)}
+          </div>}
         {/* Section 19: Visual Confirmation Card */}
         {result && <AssistantCard result={result} busy={busy} decide={decideStock} />}
         {pendingSale && (
@@ -348,7 +360,9 @@ export default function AIAssistant() {
                   {pendingSale.items.map((item, idx) => (
                     <tr key={idx} className="hover:bg-[#F8FAFC]">
                       <td className="px-3 py-2 font-medium text-[#0F172A]">{item.productName}</td>
-                      <td className="px-3 py-2 text-right">{item.quantity} {item.unit}</td>
+                      <td className="px-3 py-2 text-right"><button className="underline underline-offset-4 font-semibold" disabled={busy}
+                        aria-label={"Edit quantity for "+item.productName+", "+item.quantity+" "+item.unit} onClick={()=>{setLineIndex(idx);setNewQty(String(item.quantity))}}>
+                        {item.quantity} {item.unit}</button></td>
                       <td className="px-3 py-2 text-right font-mono">₹{item.unitPrice.toFixed(2)}</td>
                       <td className="px-3 py-2 text-right font-bold font-mono">₹{item.subtotal.toFixed(2)}</td>
                     </tr>
@@ -357,6 +371,15 @@ export default function AIAssistant() {
               </table>
             </div>
 
+            {lineIndex!==null && pendingSale.items[lineIndex] && <form className="line-repair" onSubmit={e=>{
+              e.preventDefault();if(!busy)editLine(pendingSale.draftId,lineIndex,newQty)
+            }}>
+              <label>{pendingSale.items[lineIndex].productName} ({pendingSale.items[lineIndex].unit})
+              <input autoFocus required type="number" min="0.001" max={pendingSale.items[lineIndex].availableStock} step="0.001" value={newQty} onChange={e=>setNewQty(e.target.value)} /></label>
+              <button disabled={busy}>Update bill</button>
+              <button type="button" onClick={()=>setLineIndex(null)}>Discard edit</button>
+            </form>}
+            {pendingSale.items.length>1 && <p className="text-sm">Tap a quantity or say “Change {pendingSale.items[0].productName} to 2 {pendingSale.items[0].unit}”. Check the revised total before confirming payment.</p>}
             {pendingSale.items.length===1 && <p className="text-sm text-slate-600">To correct the quantity, say &ldquo;Change quantity to 2 {pendingSale.items[0].unit}&rdquo;. Review payment again before saving.</p>}
             {/* Totals & Split */}
             <div className="bg-[#FFF7ED] p-3.5 rounded-lg border border-[#FFEDD5] flex items-center justify-between">
@@ -408,7 +431,7 @@ export default function AIAssistant() {
                 Cancel
               </button>
               <button
-                disabled={busy || (needsPayment && (!payment || (payment !== 'KHATA' &&
+                disabled={busy || lineIndex!==null || (needsPayment && (!payment || (payment !== 'KHATA' &&
                   (!/^\d+(\.\d{1,2})?$/.test(received) || Number(received) <= 0 || Number(received) > pendingSale.totalAmount))))}
                 onClick={() => confirmSale(pendingSale.draftId, needsPayment ? payment : undefined,
                   needsPayment && payment !== 'KHATA' ? Number(received) : undefined)}

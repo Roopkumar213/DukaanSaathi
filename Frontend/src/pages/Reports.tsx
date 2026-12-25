@@ -1,3 +1,4 @@
+import { DecisionLauncher } from '../components/ShopDecisions';
 import { useState } from "react";
 import { useApp, fmt } from "../store";
 import RevenueTrend from "../components/RevenueTrend";
@@ -15,6 +16,7 @@ export default function Reports() {
   return (
     <section className="reports">
       <h1>Sales and collections</h1>
+      <DecisionLauncher type="closing" />
       <div className="report-total">
         <label>
           Recorded sales{" "}

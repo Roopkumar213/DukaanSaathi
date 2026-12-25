@@ -1,3 +1,4 @@
+import { PurchasePanel, ClosingPanel } from './ShopDecisions';
 import { useEffect, useRef } from 'react';
 import { Printer, TrendingUp } from 'lucide-react';
 import { useApp } from '../store';
@@ -17,6 +18,8 @@ export default function AssistantCard({ result: r, busy, decide }: Props) {
   }, [r]);
   const panel = 'voice-review rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm space-y-4 text-sm';
   if (r.kind === 'payment' || r.kind === 'navigate' || r.kind === 'repayment' || r.kind === 'repayment_saved') return null;
+  if (r.kind === 'purchase') return <section ref={ref} className={panel}><PurchasePanel initial={r.budget} /></section>;
+  if (r.kind === 'closing') return <section ref={ref} className={panel}><ClosingPanel initial={r.summary} /></section>;
   if (r.kind === 'report') {
     const percent = r.total ? Math.round(100 * r.received / r.total) : 0;
     return <section ref={ref} className={panel} aria-label="Daily shop report">
