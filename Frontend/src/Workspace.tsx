@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import { App as NativeApp } from "@capacitor/app";
 import { useApp } from "./store";
 import { MobileNav } from "./components/MobileNav";
 import Sidebar from "./components/Sidebar";
@@ -32,6 +33,20 @@ export default function AppContent() {
   useEffect(() => {
     if (page === "sales" || page === "activity") void refreshData();
   }, [page, refreshData]);
+
+  useEffect(() => {
+    if (!document.documentElement.classList.contains("native")) return;
+    const listener = NativeApp.addListener("backButton", () => {
+      if (document.querySelector('[role="dialog"],dialog[open]')) {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      } else if (page === "overview") void NativeApp.minimizeApp();
+      else if (page === "sale-detail") navigate("sales");
+      else if (page === "product-detail" || page === "add-product") navigate("inventory");
+      else if (page === "customer-detail") navigate("khata");
+      else navigate("overview");
+    });
+    return () => { void listener.then(handle => handle.remove()); };
+  }, [page, navigate]);
 
   const pages: Record<string, React.ReactNode> = {
     overview: <Dashboard />,

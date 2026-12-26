@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { PurchasePanel, ClosingPanel } from './ShopDecisions';
 import { useEffect, useRef } from 'react';
 import { Printer, TrendingUp } from 'lucide-react';
@@ -73,7 +74,7 @@ export default function AssistantCard({ result: r, busy, decide }: Props) {
     <style>{'@media print {body * {visibility:hidden} .merchant-receipt,.merchant-receipt * {visibility:visible} .merchant-receipt {position:absolute;inset:0 auto auto 0;width:100%;box-shadow:none} .merchant-receipt button {display:none}}'}</style>
     <div className="flex justify-between items-center gap-3">
       <h2 className="font-bold text-lg">{user?.shopName || 'Sales receipt'}</h2>
-      <button onClick={()=>window.print()} className="flex items-center gap-2 text-teal-800"><Printer size={16}/> Print / PDF</button>
+      <button onClick={printBill} className="flex items-center gap-2 text-teal-800"><Printer size={16}/> Print / PDF</button>
     </div>
     <p className="text-slate-500">Bill #{b.id.slice(-8)} &middot; {new Date(b.createdAt).toLocaleString('en-IN')}</p>
     <p>Billed to <strong>{b.customerName}</strong></p>
@@ -87,4 +88,10 @@ export default function AssistantCard({ result: r, busy, decide }: Props) {
     <div className="flex justify-between"><span>Received ({b.paymentMode})</span>{money(b.receivedAmount)}</div>
     <div className="flex justify-between font-semibold"><span>Due at checkout</span>{money(b.outstandingAmount)}</div>
   </section>;
+}
+
+const printer = registerPlugin<{ print(): Promise<void> }>('ReceiptPrinter');
+function printBill() {
+  if (Capacitor.getPlatform() !== 'android') return window.print();
+  void printer.print().catch(() => window.alert('Printing is unavailable on this device.'));
 }

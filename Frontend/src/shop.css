@@ -1548,3 +1548,15 @@ select {
     bottom: calc(134px + env(safe-area-inset-bottom));
   }
 }
+
+/* The Android host already reserves the system bars and keyboard. */
+.native .shop-shell { height: 100dvh; }
+.native .shop-shell .mobile-dock { bottom: 8px; }
+.native .shop-shell .mobile-dock button { touch-action: manipulation; }
+.native .shop-toasts { bottom: 90px; }
+@media (max-width: 767px) {
+  .native .shop-shell .workspace { margin-bottom: 82px; }
+  .native input, .native textarea, .native select { font-size: 16px; }
+  .native .shop-shell:has(input:focus, textarea:focus) .mobile-dock { display: none; }
+  .native .shop-shell:has(input:focus, textarea:focus) .workspace { margin-bottom: 0; }
+}
