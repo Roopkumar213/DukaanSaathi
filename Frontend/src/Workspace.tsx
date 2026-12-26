@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { App as NativeApp } from "@capacitor/app";
+import { useAuth } from "./context/AuthContext";
 import { useApp } from "./store";
 import { MobileNav } from "./components/MobileNav";
 import Sidebar from "./components/Sidebar";
@@ -28,6 +29,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 import TermsOfService from "./pages/TermsOfService";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 export default function AppContent() {
+  const { demo, logout } = useAuth();
   const { page, navigate, dataError, loadingData, refreshData } = useApp();
 
   useEffect(() => {
@@ -59,7 +61,13 @@ export default function AppContent() {
     khata: <Khata />,
     "customer-detail": <CustomerDetail />,
     payments: <Payments />,
-    "ai-assistant": <AIAssistant />,
+    "ai-assistant": demo ? (
+      <section className="p-6">
+        <h2 className="text-xl font-bold">Voice assistant</h2>
+        <p className="my-3">Sign in to your own shop to use voice, billing and conversation history.</p>
+        <button className="rounded-xl bg-teal-800 p-3 text-white" onClick={logout}>Exit demo</button>
+      </section>
+    ) : <AIAssistant />,
     activity: <Activity />,
     settings: <Settings />,
     "terms-of-service": <TermsOfService onBack={()=>navigate("settings")} />,
@@ -71,6 +79,10 @@ export default function AppContent() {
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
+        {demo && <div className="flex items-center justify-between bg-amber-100 px-4 py-2 text-sm text-amber-950">
+          <span>Demo shop · Read only</span>
+          <button className="font-bold underline p-2" onClick={logout}>Exit demo</button>
+        </div>}
         <main key={page} data-page={page} className="workspace flex-1 overflow-y-auto">
           {dataError && (
             <div role="alert" className="p-3 text-sm bg-amber-50 text-amber-900">

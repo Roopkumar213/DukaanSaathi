@@ -35,19 +35,12 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
         password,
       });
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Registration failed. Email might already exist.');
+      setError(!err.response || err.response.status >= 500
+        ? 'Connection interrupted. Try signing in before submitting registration again.'
+        : err.response?.data?.message || 'Registration failed. Email might already exist.');
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleFillDemo = () => {
-    setShopName('Lakshmi Kirana & General Store');
-    setFullName('Lakshmi Rao');
-    setEmail(`tester_${Date.now().toString().slice(-4)}@dukaan.ai`);
-    setPhone('9876543210');
-    setPassword('password123');
-    setError(null);
   };
 
   return (
@@ -60,6 +53,7 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
           </div>
         )}
 
+        {loading && <p role="status">Connecting to your shop… First startup can take a minute.</p>}
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <Input
             label="Shop / Store Name *"
@@ -109,18 +103,6 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
             <Button type="submit" size="md" variant="primary" loading={loading} className="w-full">
               Create Store &amp; Start
             </Button>
-            <button
-              type="button"
-              onClick={handleFillDemo}
-              className="w-full py-2.5 px-4 text-xs font-semibold text-[#00786C] bg-[#E7FAF4] border border-[#ACE4D6] rounded-[8px] hover:bg-[#DBEAFE] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <polyline points="16 11 18 13 22 9" />
-              </svg>
-              Fill demo details
-            </button>
           </div>
         </form>
 

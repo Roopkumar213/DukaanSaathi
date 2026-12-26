@@ -10,7 +10,7 @@ interface LoginProps {
 }
 
 export default function Login({ onSwitchToRegister }: LoginProps) {
-  const { login } = useAuth();
+  const { login, preview } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,16 +27,12 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
     try {
       await login({ email: email.trim(), password });
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Invalid email or password.');
+      setError(!err.response || err.response.status >= 500
+        ? 'The server is taking longer than usual. Please try signing in again.'
+        : 'Invalid email or password.');
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleFillDemo = () => {
-    setEmail('demo@dukaan.ai');
-    setPassword('password123');
-    setError(null);
   };
 
   return (
@@ -49,6 +45,7 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
           </div>
         )}
 
+        {loading && <p role="status">Connecting to your shop… First startup can take a minute.</p>}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <CredentialsField value={email} update={setEmail}/>
           <CredentialsField password value={password} update={setPassword}/>
@@ -58,10 +55,10 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
             </Button>
             <button
               type="button"
-              onClick={handleFillDemo}
+              disabled={loading} onClick={preview}
               className="w-full py-2.5 px-4 text-xs font-semibold text-[#00786C] bg-[#E7FAF4] border border-[#ACE4D6] rounded-[8px] hover:bg-[#DBEAFE] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
             >
-              <Play size={16}/> Fill demo credentials
+              <Play size={16}/> Explore demo shop
             </button>
           </div>
         </form>
