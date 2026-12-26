@@ -5,10 +5,15 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      deploy_backend:
+        description: Deploy this build to production (master only)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
   frontend:
@@ -31,11 +36,28 @@ jobs:
     name: Backend tests and package
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      publish: ${{ steps.changes.outputs.publish }}
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check backend changes on master
+        id: changes
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.deploy_backend)
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ -n "$BEFORE" ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- .; then
+              exit 0
+            fi
+          fi
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -51,3 +73,87 @@ jobs:
           path: backend/target/surefire-reports/
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Preserve verified JAR
+        if: steps.changes.outputs.publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-jar
+          path: backend/target/dukaanai-backend-*.jar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  deploy:
+    name: Deploy backend to EC2
+    needs: backend
+    if: github.ref == 'refs/heads/master' && needs.backend.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: production-backend
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-south-2
+      BUCKET: ${{ vars.AWS_RELEASE_BUCKET }}
+      INSTANCE: ${{ vars.AWS_INSTANCE_ID }}
+    steps:
+      - name: Skip superseded backend revisions
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree() {
+            gh api "repos/$GITHUB_REPOSITORY/git/trees/$1" --jq '.tree[] | select(.path=="backend") | .sha'
+          }
+          built=$(tree "$GITHUB_SHA")
+          latest=$(tree master)
+          [[ -n "$built" && -n "$latest" ]]
+          if [[ "$built" == "$latest" ]]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Newer backend on master. Skipping deployment.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.current.outputs.ready == 'true'
+        with:
+          name: backend-jar
+          path: release
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        if: steps.current.outputs.ready == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-${{ github.run_id }}
+          aws-region: ap-south-2
+          role-duration-seconds: 900
+          retry-max-attempts: 3
+      - name: Install and wait for health check
+        if: steps.current.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          jars=(release/*.jar)
+          [[ ${#jars[@]} == 1 && -f "${jars[0]}" ]]
+          digest=$(sha256sum "${jars[0]}" | cut -d' ' -f1)
+          aws s3api put-object --bucket "$BUCKET" --key "backend/$GITHUB_SHA/$digest.jar" \
+            --body "${jars[0]}" >/dev/null
+          command=$(aws ssm send-command --document-name DukaanSaathi-DeployBackend \
+            --instance-ids "$INSTANCE" --timeout-seconds 60 \
+            --parameters "Sha=$GITHUB_SHA,Digest=$digest" --query Command.CommandId --output text)
+          echo "Systems Manager command $command"
+          for attempt in {1..72}; do
+            sleep 5
+            status=$(aws ssm get-command-invocation --command-id "$command" \
+              --instance-id "$INSTANCE" --query Status --output text) || continue
+            case "$status" in
+              Success)
+                echo "Healthy backend deployed from $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+                exit 0 ;;
+              Pending|InProgress|Delayed) continue ;;
+              *) echo "::error::Deployment $status. Check Systems Manager command $command"; exit 1 ;;
+            esac
+          done
+          echo "::error::Timed out waiting for Systems Manager"
+          exit 1
