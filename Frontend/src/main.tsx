@@ -1,4 +1,6 @@
 import React from 'react'
+import { Capacitor } from '@capacitor/core'
+if (Capacitor.isNativePlatform()) document.documentElement.classList.add('native')
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import '@fontsource-variable/dm-sans'

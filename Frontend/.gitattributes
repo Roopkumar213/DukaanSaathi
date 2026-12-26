@@ -147,3 +147,8 @@
 
 # Ship runtime artwork directly in deployment checkouts.
 public/** -filter -diff -merge -text
+
+# Android resources and bootstrap files must work without Git LFS.
+android/app/src/main/res/**/*.png -filter -diff -merge -text
+android/gradle/wrapper/gradle-wrapper.jar -filter -diff -merge -text
+android/gradlew text eol=lf

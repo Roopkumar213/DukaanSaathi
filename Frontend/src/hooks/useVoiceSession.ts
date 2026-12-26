@@ -196,7 +196,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
 
   useEffect(() => {
     const onHide = () => {
-      if (document.hidden && enabled.current) endSession();
+      if (document.hidden && (enabled.current || mediaStreamRef.current)) endSession();
     };
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);

@@ -13,6 +13,12 @@ backend/target/
 backend/.tools/
 *.class
 *.jar
+!Frontend/android/gradle/wrapper/gradle-wrapper.jar
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
 *.war
 *.ear
 .mvn/wrapper/maven-wrapper.jar

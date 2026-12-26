@@ -1,7 +1,7 @@
 import { ShopMark } from "./components/ShopMark";
 import { Storefront } from "./components/Storefront";
 import { lazy, Suspense } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 const Landing = lazy(() => import("./pages/Studio"));
 
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -31,7 +31,9 @@ function MainRouter() {
   }
 
   if (!isAuthenticated) {
-    if (!["/login", "/register"].includes(pathname)) return <Landing />;
+    if (!["/login", "/register"].includes(pathname)) {
+      return document.documentElement.classList.contains("native") ? <Navigate to="/login" replace /> : <Landing />;
+    }
     return (
       <Storefront>
         {pathname === "/register" ? (
