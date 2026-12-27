@@ -13,6 +13,7 @@ import com.dukaanai.backend.service.impl.SarvamRealtime;
 import com.dukaanai.backend.service.AiQueryService;
 import com.dukaanai.backend.service.InventoryService;
 import com.dukaanai.backend.service.VoiceBusinessTools;
+import com.dukaanai.backend.service.ShopIntent;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -75,11 +76,17 @@ class VoiceSessionHandlerTest {
     @Autowired private com.dukaanai.backend.service.DailyClose closing;
     @Autowired private com.dukaanai.backend.service.CorrectionNames correctionNames;
     private VoiceSessionHandler handler;
+    @Autowired private ShopIntent tools;
+    private ShopIntent intents;
     private Shop shop;
     private User owner;
 
     @BeforeEach
     void setUp() {
+        intents = spy(tools);
+        doReturn(java.util.List.of()).when(intents).speechTerms(anyString(),anyString());
+        // Legacy regression tests simulate an unavailable planner, never a live provider.
+        doReturn(null).when(intents).plan(anyString(), anyString(), anyString(), any(ShopIntent.Snapshot.class), anyString());
         handler = new VoiceSessionHandler(
                 jwtTokenProvider,
                 voiceBusinessTools,
@@ -88,7 +95,7 @@ class VoiceSessionHandlerTest {
                 sarvamToolRegistry,
                 sarvamToolDispatcher,
                 objectMapper, questions, drafts, new com.dukaanai.backend.service.GroqConversation(objectMapper,
-                        org.springframework.web.client.RestClient.builder(), ""), planner, closing, correctionNames, history
+                        org.springframework.web.client.RestClient.builder(), ""), planner, closing, correctionNames, history, intents
         );
         owner = userRepository.save(User.builder()
                 .email("ws-owner-" + System.nanoTime() + "@dukaansaathi.test")
@@ -538,6 +545,66 @@ class VoiceSessionHandlerTest {
     }
 
     @Test
+    void interruptionReadsLedgerAndPreservesUnconfirmedBill() throws Exception {
+        debtor("Meena",321);
+        var s=connect();
+        doReturn(objectMapper.readTree("""
+                {"op":"sale","customer":"Meena","items":[{"name":"Rice","qty":3,"unit":"kg"}]}
+                """),objectMapper.readTree("""
+                {"op":"dues","customer":"Meena"}
+                """),objectMapper.readTree("""
+                {"op":"correct","items":[{"name":"Rice","qty":2,"unit":"kg"}]}
+                """),objectMapper.readTree("""
+                {"op":"cancel"}
+                """)).when(intents).plan(eq(shop.getId()),anyString(),anyString(),any(ShopIntent.Snapshot.class),anyString());
+        say(s,"Meena took three kilos of rice");
+        assertEquals(510,lastEvent(s,"confirmation_card").at("/data/totalAmount").asInt());
+        assertTrue(ask(s,"What did she already owe?").contains("321"));
+        verify(intents).plan(eq(shop.getId()),eq("What did she already owe?"),anyString(),
+                argThat(memory -> memory.history().size()==1 && memory.history().getFirst().getFirst().contains("Meena") && "Meena".equals(memory.subjects().get("customer"))),contains("Meena"));
+        say(s,"Actually two kilos");
+        assertEquals(340,lastEvent(s,"confirmation_card").at("/data/totalAmount").asInt());
+        say(s,"Forget the bill");
+        assertEquals("sale_cancelled",lastEvent(s,"sale_cancelled").path("type").asText());
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test
+    void inventedStockNameCannotCreateADraft() throws Exception {
+        var s=connect();
+        doReturn(objectMapper.readTree("""
+                {"op":"restock","items":[{"name":"Coffee","qty":4,"unit":"kg"}],"price":77}
+                """)).when(intents).plan(anyString(),anyString(),anyString(),any(ShopIntent.Snapshot.class),anyString());
+        assertTrue(ask(s,"Put four kilos into stock").contains("not in inventory"));
+        assertTrue(lastEvent(s,"reply").at("/data/draft").isMissingNode());
+        assertEquals(1,inventoryService.getProducts(shop.getId()).size());
+    }
+
+    @Test
+    void decimalUnitsAndChangeComeFromShopPrices() throws Exception {
+        var p=objectMapper.readTree("""
+                {"op":"change","amount":200,"items":[{"name":"Rice","qty":750,"unit":"g","price":1}]}
+                """);
+        assertEquals("Total ₹127.5, change ₹72.5",tools.read(shop.getId(),p));
+        assertThrows(IllegalArgumentException.class,()->tools.read("other-shop",p));
+        assertThrows(IllegalArgumentException.class,()->ShopIntent.quantity(p.at("/items/0"),"litre"));
+        assertThrows(IllegalArgumentException.class,()->ShopIntent.quantity(objectMapper.readTree("{\"qty\":-2}"),"kg"));
+        assertNull(tools.read(shop.getId(),objectMapper.readTree("{\"op\":\"finalizeSale\"}")));
+    }
+
+    @Test
+    void memoryIsBoundedAndIndependentOfOtherConnections() {
+        var a=new ShopIntent.Memory();
+        var b=new ShopIntent.Memory();
+        for(int i=0;i<12;i++)a.remember("q"+i,"a"+i);
+        assertEquals(8,a.recent().size());
+        assertEquals("q4",a.recent().getFirst().getFirst());
+        assertTrue(b.recent().isEmpty());
+        a.clear();
+        assertTrue(a.recent().isEmpty());
+    }
+
+    @Test
     void adviceHistoryFollowsTheSocketAndCanBeCleared() throws Exception {
         var s=connect();
         when(sarvam.askAssistant(anyString(),anyString())).thenReturn("Try small bundles","Pair rice and dal","New plan");
@@ -797,6 +864,33 @@ class VoiceSessionHandlerTest {
         handler.handleTextMessage(s,new TextMessage(objectMapper.createObjectNode().put("type","audio").put("data",new byte[4096]).toString()));
         handler.handleTextMessage(s,new TextMessage("{\"type\":\"audio_end\"}"));
         assertEquals("NO_SPEECH",lastEvent(s,"error").path("errorCode").asText());
+        verify(sarvam,never()).selectTool(anyString(),any());
+    }
+
+    @Test void recoverTemporaryFailureBeforeRoutingOnlyOnce() throws Exception {
+        var s=connect();
+        when(sarvam.transcribe(any(),eq("en")))
+                .thenThrow(new org.springframework.web.client.ResourceAccessException("offline"))
+                .thenReturn("Kilo");
+        handler.handleTextMessage(s,new TextMessage(objectMapper.createObjectNode().put("type","audio").put("data",new byte[4096]).toString()));
+        handler.handleTextMessage(s,new TextMessage("{\"type\":\"audio_end\"}"));
+        verify(sarvam,times(2)).transcribe(any(),eq("en"));
+        assertEquals("NO_SPEECH",lastEvent(s,"error").path("errorCode").asText());
+        verify(sarvam,never()).selectTool(anyString(),any());
+    }
+
+    @Test void fallbackCannotApplySaleOrConfirmation() throws Exception {
+        var s=connect();
+        when(sarvam.transcribe(any(),eq("en"))).thenThrow(new org.springframework.web.client.ResourceAccessException("timeout"));
+        when(sarvam.localTranscript(any(),eq("en"))).thenReturn("sell 2 kg of rice");
+        doReturn(objectMapper.readTree("{\"op\":\"sale\"}")).when(intents)
+                .plan(anyString(),anyString(),anyString(),any(ShopIntent.Snapshot.class),anyString());
+        handler.handleTextMessage(s,new TextMessage(objectMapper.createObjectNode().put("type","audio").put("data",new byte[4096]).toString()));
+        handler.handleTextMessage(s,new TextMessage("{\"type\":\"audio_end\"}"));
+        assertEquals("local",lastEvent(s,"transcript").path("recognizer").asText());
+        assertTrue(lastEvent(s,"reply").path("reviewSpeech").asBoolean());
+        verify(intents,never()).plan(anyString(),anyString(),anyString(),any(),anyString());
+        assertTrue(lastEvent(s,"reply").path("spokenReply").asText().contains("Nothing was saved"));
         verify(sarvam,never()).selectTool(anyString(),any());
     }
 }

@@ -58,3 +58,6 @@ scratch/
 
 # Retired backend retained only in existing local checkouts
 /backend/legacy_aws/
+
+# Local model weights, benchmark workspaces and temporary databases
+/.tmp/

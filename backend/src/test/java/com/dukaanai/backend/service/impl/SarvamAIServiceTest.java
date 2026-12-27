@@ -50,7 +50,8 @@ class SarvamAIServiceTest {
                     yield "{\"audios\":[\"sample\"]}";
                 }
                 case "/v2/chat/completions" -> {
-                    assertTrue(payload.contains("sarvam-105b-conversations"));
+                    assertTrue(payload.contains("\"sarvam-105b\""));
+                    assertTrue(payload.contains("reasoning_effort"));
                     yield "{\"choices\":[{\"message\":{\"content\":\"No sales\"}}]}";
                 }
                 default -> throw new AssertionError();
@@ -65,5 +66,26 @@ class SarvamAIServiceTest {
         assertEquals("sample", service.synthesize("Rice", "te"));
         assertEquals("No sales", service.generateGroundedResponse("Sales?", "sales", "{}", "en"));
         assertNull(service.generateGroundedResponse("Sales?", "sales", "{}", "en"));
+    }
+
+    @Test void rejectWrongScriptsAndFragments() {
+        assertTrue(SarvamAIService.validScript("బియ్యం price ఎంత","te"));
+        assertTrue(SarvamAIService.validScript("दाम कितना","hi"));
+        assertFalse(SarvamAIService.validScript("دکان","te"));
+        assertFalse(SarvamAIService.validScript("₹250","hi"));
+    }
+    @Test void missingAudioRetriesOnlySpeechOnce() {
+        var calls=new AtomicInteger();
+        var builder=RestClient.builder().requestInterceptor((request,body,execution)->{
+            assertEquals("/text-to-speech",request.getURI().getPath());
+            String content=calls.incrementAndGet()==2 ? "{\"audios\":[\"voice\"]}" : "{\"audios\":[]}";
+            var response=new MockClientHttpResponse(content.getBytes(StandardCharsets.UTF_8),HttpStatus.OK);
+            response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+            return response;
+        });
+        var service=new SarvamAIService(new ObjectMapper(),builder,"fixture","unused");
+        assertEquals("voice",service.synthesize("hello","en"));
+        assertEquals("",service.synthesize("hello","en"));
+        assertEquals(4,calls.get());
     }
 }

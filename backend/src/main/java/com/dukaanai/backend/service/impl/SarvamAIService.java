@@ -27,30 +27,62 @@ public class SarvamAIService implements AIService {
     private final String model;
     private final boolean configured;
     private final String subscriptionKey;
+    @Value("${LOCAL_ASR_ENABLED:false}") private boolean localEnabled;
+    private final RestClient local=RestClient.builder().baseUrl("http://127.0.0.1:18767").build();
+
+    public boolean localEnabled() { return localEnabled; }
+
+    public String localTranscript(byte[] pcm,String language) {
+        if (!localEnabled || pcm.length<3200 || pcm.length>896000) return "";
+        String code=locale(language).substring(0,2);
+        if (!Set.of("te","hi","en").contains(code)) return "";
+        try {
+            var result=VoiceDeadline.call("/local-asr",()->local.post().uri("/transcribe/"+code)
+                    .contentType(MediaType.APPLICATION_OCTET_STREAM).contentLength(pcm.length)
+                    .body(pcm).retrieve().body(JsonNode.class));
+            String transcript=result==null?"":result.path("text").asText("").strip();
+            return validScript(transcript,code) ? transcript : "";
+        } catch (RestClientException unavailable) { return ""; }
+    }
+
+    static boolean validScript(String text,String lang) {
+        if (text.length()>800 || text.codePoints().filter(Character::isLetter).count()<3) return false;
+        return text.codePoints().filter(Character::isLetter).allMatch(c->{
+            var script=Character.UnicodeScript.of(c);
+            return script==Character.UnicodeScript.LATIN ||
+                    (lang.equals("te") && script==Character.UnicodeScript.TELUGU) ||
+                    (lang.equals("hi") && script==Character.UnicodeScript.DEVANAGARI);
+        });
+    }
 
     // Preserve English product names alongside Indic speech and keep quantities numeric.
     static final String SPEECH_MODE = "codemix";
 
     private String speechHints() {
         return mapper.createArrayNode().add("rice").add("dal").add("atta")
-                .add("sugar").add("kilogram").add("khata").add("UPI").add("litre").toString();
+                .add("sugar").add("salt").add("kilogram").add("khata").add("UPI").add("litre").toString();
     }
 
     public SarvamRealtime stream(String language, java.util.function.Consumer<String> partial) {
+        return stream(language,partial,java.util.List.of());
+    }
+
+    public SarvamRealtime stream(String language, java.util.function.Consumer<String> partial,
+                                 java.util.List<String> terms) {
         var stream = new SarvamRealtime(mapper, partial);
-        stream.connect(subscriptionKey, language, speechHints());
+        stream.connect(subscriptionKey, language, terms.isEmpty() ? speechHints() : mapper.valueToTree(terms).toString());
         return stream;
     }
 
     public SarvamAIService(ObjectMapper mapper, RestClient.Builder builder,
             @Value("${dukaanai.ai.sarvam.api-key:}") String key,
-            @Value("${dukaanai.ai.sarvam.model:sarvam-105b-conversations}") String model) {
+            @Value("${dukaanai.ai.sarvam.model:sarvam-105b}") String model) {
         this.mapper = mapper;
-        this.model = model;
+        this.model = "sarvam-105b-conversations".equals(model) ? "sarvam-105b" : model;
         this.subscriptionKey = key.trim();
         this.configured = !key.isBlank();
         var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(8000);
+        factory.setConnectTimeout(4000);
         factory.setReadTimeout(30000);
         this.client = builder.baseUrl("https://api.sarvam.ai")
                 .requestFactory(factory)
@@ -62,19 +94,30 @@ public class SarvamAIService implements AIService {
 
     private JsonNode post(String path, MediaType type, Object body) {
         if (!configured) throw new IllegalStateException("SARVAM_API_KEY is missing");
-        JsonNode result = client.post().uri(path).contentType(type).body(body)
-                .retrieve().body(JsonNode.class);
+        JsonNode result = VoiceDeadline.call(path, () -> client.post().uri(path).contentType(type).body(body)
+                .retrieve().body(JsonNode.class));
         if (result == null) throw new IllegalStateException("Empty Sarvam response");
         return result;
     }
 
     private JsonNode chat(String system, String user, ArrayNode tools) {
         ObjectNode payload = mapper.createObjectNode().put("model", model).put("temperature", 0.1);
+        if ("sarvam-105b".equals(model)) payload.put("reasoning_effort","none");
         var messages = payload.putArray("messages");
         messages.addObject().put("role", "system").put("content", system);
         messages.addObject().put("role", "user").put("content", user);
         if (tools != null) payload.set("tools", tools);
         return post("/v2/chat/completions", MediaType.APPLICATION_JSON, payload).at("/choices/0/message");
+    }
+
+    public JsonNode shopCompletion(ArrayNode messages, ObjectNode format, boolean reason) {
+        var payload = mapper.createObjectNode().put("model", model).put("temperature", 0.1)
+                .put("reasoning_effort", reason ? "low" : "none")
+                .put("max_tokens", reason ? 4096 : 768);
+        payload.set("messages", messages);
+        // Constrain fast extraction. Reasoning calls use the same contract checked in Java.
+        if (!reason) payload.set("response_format", format);
+        return post("/v2/chat/completions", MediaType.APPLICATION_JSON, payload).at("/choices/0");
     }
 
     public String normalizeCommand(String text) {
@@ -183,7 +226,10 @@ public class SarvamAIService implements AIService {
         form.add("mode", SPEECH_MODE);
         form.add("language_code", locale(language));
         // Generic terms only. Do not send a merchant's customer list as speech hints.
-        form.add("keyterms", speechHints());
+        form.add("keyterms", "te-IN".equals(locale(language))
+                ? mapper.createArrayNode().add("వందలు").add("రూపాయలు").add("నగదు")
+                    .add("చిల్లర").add("ఉప్పు").add("చక్కెర").toString()
+                : speechHints());
         form.add("file", new ByteArrayResource(wav.array()) {
             @Override public String getFilename() { return "voice.wav"; }
         });
@@ -191,9 +237,20 @@ public class SarvamAIService implements AIService {
     }
 
     public String synthesize(String text, String language) {
-        return post("/text-to-speech", MediaType.APPLICATION_JSON, Map.of(
+        var payload = Map.of(
                 "text", text, "target_language_code", locale(language), "model", "bulbul:v3",
-                "speaker", "shubh", "speech_sample_rate", 16000, "output_audio_codec", "wav"))
-                .at("/audios/0").asText("");
+                "speaker", "shubh", "speech_sample_rate", 16000, "output_audio_codec", "wav");
+        // Retry audio only on an empty response or a quick transient server error.
+        long start=System.nanoTime();
+        for (int attempt=0;attempt<2;attempt++) {
+            try {
+                String audio=post("/text-to-speech", MediaType.APPLICATION_JSON, payload).at("/audios/0").asText("");
+                if (!audio.isBlank()) return audio;
+            } catch (org.springframework.web.client.HttpServerErrorException ex) {
+                if (attempt>0 || System.nanoTime()-start>2_000_000_000L) throw ex;
+            }
+            if (System.nanoTime()-start>2_000_000_000L) break;
+        }
+        return "";
     }
 }

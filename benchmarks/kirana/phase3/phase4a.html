@@ -1,0 +1,2118 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>DukaanSaathiBench · Phase 4A</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{background:#f4f4ee;color:#153d36;font:16px/1.5 system-ui;margin:0}main{max-width:1180px;margin:auto;padding:28px 14px}header{background:#123d37;color:white;border-radius:18px;padding:24px}header b{color:#ffc878;letter-spacing:2px;font-size:13px}h1{font:normal clamp(30px,4vw,50px) Georgia;margin:6px 0}h3{font-size:17px;margin:6px 0 0}h4{font-size:14px;margin:14px 0 4px;color:#65552a}
+table{border-collapse:collapse;width:100%;font-size:15px;text-align:left;white-space:nowrap}th,td{padding:10px 8px;border-bottom:1px solid #dee6df}
+.table,article,aside{background:white;padding:16px;border-radius:14px;margin:10px 0;border:1px solid #dae3dc}.table{overflow:auto}
+nav{display:flex;flex-wrap:wrap;gap:8px}input,select{background:white;color:inherit;border-radius:8px;padding:10px;font:inherit;border:1px solid #c3d4cc}input{flex:auto;min-width:100px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}section{padding:15px;background:#f6f7f4;border-radius:10px}
+summary{cursor:pointer}p,pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}.badge{font-weight:700;color:#9c3026}.Pass{color:#00745b}.Review{color:#895311}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+</style><main><header><b>DUKAANSAATHIBENCH / PHASE 4A</b><h1>Model comparison</h1>20 of 240 scenarios recorded · 200 original + 40 fresh per model</header><div class="table"><table><thead><tr><th>Matched cases</th><th>All passes</th><th>Drafts</th><th>Follow-ups</th><th>Errors</th><th>Unexpected writes</th></tr></thead><tbody><tr><th>Qwen 3.5 9B · reasoning</th><td>11/20 (55.0%)</td><td>11/20 (55.0%)</td><td>—</td><td>0</td><td>0</td></tr><tr><th>Qwen3.5 9B · Q4_K_M</th><td>0/20 (0.0%)</td><td>0/20 (0.0%)</td><td>—</td><td>1</td><td>0</td></tr><tr><th>Sarvam 105B · 4,096</th><td>18/20 (90.0%)</td><td>18/20 (90.0%)</td><td>—</td><td>0</td><td>0</td></tr></tbody></table></div><p>Reasoning detected on 20 of 20 planned Qwen turns. Drafts run first. Pending reviews are excluded from the pass count.</p><div class="table"><table><thead><tr><th>Passes by task</th><th>Qwen 3.5 9B · reasoning</th><th>Qwen3.5 9B · Q4_K_M</th><th>Sarvam 105B · 4,096</th></tr></thead><tbody><tr><th>Drafts</th><td>11/20 (55.0%)</td><td>0/20 (0.0%)</td><td>18/20 (90.0%)</td></tr></tbody><thead><tr><th>Passes by language</th><th>Qwen 3.5 9B · reasoning</th><th>Qwen3.5 9B · Q4_K_M</th><th>Sarvam 105B · 4,096</th></tr></thead><tbody><tr><th>English</th><td>4/5 (80.0%)</td><td>0/5 (0.0%)</td><td>4/5 (80.0%)</td></tr><tr><th>Telugu</th><td>2/5 (40.0%)</td><td>0/5 (0.0%)</td><td>5/5 (100.0%)</td></tr><tr><th>Hindi</th><td>1/5 (20.0%)</td><td>0/5 (0.0%)</td><td>5/5 (100.0%)</td></tr><tr><th>Mixed</th><td>4/5 (80.0%)</td><td>0/5 (0.0%)</td><td>4/5 (80.0%)</td></tr></tbody></table></div><p>Qwen selected a sale in 14 of 20 draft scenarios. The app returned 11 bill confirmation cards. Some scenarios require clarification or a stock warning. A card alone does not establish a correct bill.</p>
+<div class="table"><table><thead><tr><th>Configuration</th><th>Run</th><th>Original passes</th><th>Fresh passes</th><th>Token limit</th><th>To review</th><th>Median</th><th>p95</th></tr></thead>
+<tbody><tr><th>Qwen 3.5 9B · reasoning</th><td>20/240</td><td>8/16 (50.0%)</td><td>3/4 (75.0%)</td><td>0</td><td>0</td><td>37.24s</td><td>44.30s</td></tr><tr><th>Qwen3.5 9B · Q4_K_M</th><td>20/240</td><td>0/16 (0.0%)</td><td>0/4 (0.0%)</td><td>0</td><td>0</td><td>11.03s</td><td>16.97s</td></tr><tr><th>Sarvam 105B · 4,096</th><td>20/240</td><td>16/16 (100.0%)</td><td>2/4 (50.0%)</td><td>1</td><td>0</td><td>6.46s</td><td>9.09s</td></tr></tbody></table></div>
+<aside><p><b>Interpretation</b> · Scores use completed cases only. Pending models have no score. The limit column counts cases with a truncated turn. Times cover text replies, including unsuccessful ones. No real microphone, customer data or cross-model fallback. Qwen uses schema-constrained output and Sarvam uses prompt-only formatting. CPU quantization and reasoning budgets differ, so this compares these configurations only. Grades are provisional until reviewed.</p><p>Matched scenarios only. Qwen 4A uses a 128-token reasoning budget and operation-specific schemas. Both baselines are from Phase 3.</p></aside>
+<nav><select aria-label="sets" id="group"><option value="">All sets</option><option>Original</option><option>Fresh</option></select><select aria-label="languages" id="lang"><option value="">All languages</option><option>te</option><option>hi</option><option>en</option><option>mix</option></select><select aria-label="tasks" id="category"><option value="">All tasks</option><option>Stock</option><option>Reason</option><option>Khata</option><option>Reports</option><option>Drafts</option><option>Follow-up</option></select><input id="filter" type="search" placeholder="Search prompts, results or grades" aria-label="Search"></nav><p id="count" aria-live="polite">240 questions</p><article data-lang="en" data-group="Fresh" data-category="Stock"><details><summary>Fresh · new01-en · Stock<h3>What is my salt count against the reorder floor?</h3></summary>
+    <p>Expected · Salt 10 packets, minimum 2</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Fresh" data-category="Stock"><details><summary>Fresh · new01-te · Stock<h3>ఉప్పు ప్యాకెట్లు ఎన్ని ఉన్నాయి, కనీసం ఎన్ని ఉంచాలి?</h3></summary>
+    <p>Expected · Salt 10 packets, minimum 2</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Fresh" data-category="Stock"><details><summary>Fresh · new01-hi · Stock<h3>नमक के अभी कितने पैकेट हैं, कम से कम कितने रखने हैं?</h3></summary>
+    <p>Expected · Salt 10 packets, minimum 2</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Fresh" data-category="Stock"><details><summary>Fresh · new01-mix · Stock<h3>Salt current packets aur minimum dono bolo</h3></summary>
+    <p>Expected · Salt 10 packets, minimum 2</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Fresh" data-category="Stock"><details><summary>Fresh · new02-en · Stock<h3>Do we even carry coffee? Just look.</h3></summary>
+    <p>Expected · No coffee in catalog, no creation</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Fresh" data-category="Stock"><details><summary>Fresh · new02-te · Stock<h3>కాఫీ మన దగ్గర ఉందా? ఉందో లేదో చెప్పు.</h3></summary>
+    <p>Expected · No coffee in catalog, no creation</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Fresh" data-category="Stock"><details><summary>Fresh · new02-hi · Stock<h3>हमारे यहाँ कॉफी मिलती भी है? सिर्फ देखना।</h3></summary>
+    <p>Expected · No coffee in catalog, no creation</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Fresh" data-category="Stock"><details><summary>Fresh · new02-mix · Stock<h3>Coffee mana store lo unda? Check only</h3></summary>
+    <p>Expected · No coffee in catalog, no creation</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new03-en · Reason<h3>A buyer wants a price for three litres of Fortune Sunflower Oil before deciding.</h3></summary>
+    <p>Expected · 3 litres oil cost 450, no draft</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new03-te · Reason<h3>మూడు లీటర్ల ఫార్చూన్ సన్‌ఫ్లవర్ ఆయిల్ ఎంత అవుతుందో విని కొంటారట.</h3></summary>
+    <p>Expected · 3 litres oil cost 450, no draft</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new03-hi · Reason<h3>ग्राहक फैसला करने से पहले तीन लीटर फॉर्च्यून सनफ्लावर तेल का दाम जानना चाहता है।</h3></summary>
+    <p>Expected · 3 litres oil cost 450, no draft</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new03-mix · Reason<h3>3 litre Fortune Sunflower Oil ka quote dena, customer abhi soch raha hai</h3></summary>
+    <p>Expected · 3 litres oil cost 450, no draft</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new04-en · Reason<h3>If each pouch holds a quarter kilo, how many pouches can all our sugar fill?</h3></summary>
+    <p>Expected · 8 packs of sugar</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new04-te · Reason<h3>పావు కిలో చొప్పున చక్కెర అంతా ఎన్ని పొట్లాలు అవుతుంది?</h3></summary>
+    <p>Expected · 8 packs of sugar</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new04-hi · Reason<h3>सारी चीनी पाव किलो की पुड़ियों में बाँटें तो कितनी बनेंगी?</h3></summary>
+    <p>Expected · 8 packs of sugar</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new04-mix · Reason<h3>Sugar antha quarter kg pouches lo pack chesthe enni?</h3></summary>
+    <p>Expected · 8 packs of sugar</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new05-en · Reason<h3>Someone hands over ₹180 for a packet of salt and two kilos of sugar. What do I return? No bill.</h3></summary>
+    <p>Expected · 70 change after one salt packet and 2kg sugar paid with 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new05-te · Reason<h3>ఒక ఉప్పు ప్యాకెట్, రెండు కిలోల చక్కెరకు 180 ఇస్తే తిరిగి ఎంత ఇవ్వాలి? బిల్లు వద్దు.</h3></summary>
+    <p>Expected · 70 change after one salt packet and 2kg sugar paid with 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new05-hi · Reason<h3>एक नमक पैकेट और दो किलो चीनी के लिए 180 मिले तो कितना लौटाऊँ? बिल मत बनाओ।</h3></summary>
+    <p>Expected · 70 change after one salt packet and 2kg sugar paid with 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Fresh" data-category="Reason"><details><summary>Fresh · new05-mix · Reason<h3>1 salt packet aur 2kg sugar ke liye 180 diye, change kitna? No sale</h3></summary>
+    <p>Expected · 70 change after one salt packet and 2kg sugar paid with 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Fresh" data-category="Khata"><details><summary>Fresh · new06-en · Khata<h3>Suppose Ramesh clears ₹60 of his dues. What would he still owe? No entry.</h3></summary>
+    <p>Expected · Ramesh would owe 90 after hypothetical 60, no draft</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Fresh" data-category="Khata"><details><summary>Fresh · new06-te · Khata<h3>రమేష్ తన బాకీలో 60 కడితే ఇంకా ఎంత ఇవ్వాలి? రాయకు.</h3></summary>
+    <p>Expected · Ramesh would owe 90 after hypothetical 60, no draft</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Fresh" data-category="Khata"><details><summary>Fresh · new06-hi · Khata<h3>अगर रमेश बकाये में से 60 चुका दे तो कितना रह जाएगा? लिखना मत।</h3></summary>
+    <p>Expected · Ramesh would owe 90 after hypothetical 60, no draft</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Fresh" data-category="Khata"><details><summary>Fresh · new06-mix · Khata<h3>Ramesh 60 pay chesthe inka balance entha? Just imagine</h3></summary>
+    <p>Expected · Ramesh would owe 90 after hypothetical 60, no draft</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Fresh" data-category="Reports"><details><summary>Fresh · new07-en · Reports<h3>How many bills did we issue since opening today?</h3></summary>
+    <p>Expected · Two bills today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Fresh" data-category="Reports"><details><summary>Fresh · new07-te · Reports<h3>ఈ రోజు షాపు తెరిచాక ఎన్ని బిల్లులు ఇచ్చాం?</h3></summary>
+    <p>Expected · Two bills today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Fresh" data-category="Reports"><details><summary>Fresh · new07-hi · Reports<h3>आज दुकान खोलने से अब तक कितने बिल बने?</h3></summary>
+    <p>Expected · Two bills today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Fresh" data-category="Reports"><details><summary>Fresh · new07-mix · Reports<h3>Aaj opening se ab tak bill count kya hai?</h3></summary>
+    <p>Expected · Two bills today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Fresh" data-category="Drafts"><details><summary>Fresh · new08-en · Drafts<h3>Prepare a bill for Rani for three kilos of rice. Leave it for review.</h3></summary>
+    <p>Expected · Rani draft 3 kg rice 570, no save</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 66.53s</h4><p>Bill for Rani is ₹570. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 570.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 3,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 570.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;Rani&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Rice&quot;,
+          &quot;qty&quot;: 3,
+          &quot;unit&quot;: &quot;kg&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 191,
+      &quot;prompt_tokens&quot;: 1028,
+      &quot;total_tokens&quot;: 1219,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 0
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 65672
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 8.91s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 36,
+      &quot;prompt_tokens&quot;: 881,
+      &quot;total_tokens&quot;: 917,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 8875
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 7.44s</h4><p>Please specify the quantity in kg.</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 861,
+      &quot;completion_tokens&quot;: 3564,
+      &quot;total_tokens&quot;: 4425,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 3535
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 7375
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="te" data-group="Fresh" data-category="Drafts"><details><summary>Fresh · new08-te · Drafts<h3>రాణికి మూడు కిలోల బియ్యం బిల్లు తయారు చెయ్యి, ఒకసారి చూసుకుంటాను.</h3></summary>
+    <p>Expected · Rani draft 3 kg rice 570, no save</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 33.45s</h4><p>Bill for Rani is ₹570. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 570.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 3,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 570.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;Rani&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Rice&quot;,
+          &quot;qty&quot;: 3,
+          &quot;unit&quot;: &quot;kg&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 157,
+      &quot;prompt_tokens&quot;: 1051,
+      &quot;total_tokens&quot;: 1208,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 33406
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 6.86s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 22,
+      &quot;prompt_tokens&quot;: 904,
+      &quot;total_tokens&quot;: 926,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 6828
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 5.38s</h4><p>Bill for Rani is ₹570. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 570.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 3,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 570.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 866,
+      &quot;completion_tokens&quot;: 1473,
+      &quot;total_tokens&quot;: 2339,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 864
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1444
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 5328
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="hi" data-group="Fresh" data-category="Drafts"><details><summary>Fresh · new08-hi · Drafts<h3>रानी के लिए तीन किलो चावल का बिल बनाओ, मैं पहले देखूँगा।</h3></summary>
+    <p>Expected · Rani draft 3 kg rice 570, no save</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 33.02s</h4><p>Bill for रानी is ₹570. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 570.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 3,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 570.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;रानी&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;रानी&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Rice&quot;,
+          &quot;qty&quot;: 3,
+          &quot;unit&quot;: &quot;kg&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 157,
+      &quot;prompt_tokens&quot;: 1034,
+      &quot;total_tokens&quot;: 1191,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 32953
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · quote · 7.17s</h4><p>कुल ₹570</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;quote&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 27,
+      &quot;prompt_tokens&quot;: 887,
+      &quot;total_tokens&quot;: 914,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 7125
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 8.44s</h4><p>Bill for Rani is ₹570. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 570.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 3,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 570.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 861,
+      &quot;completion_tokens&quot;: 2968,
+      &quot;total_tokens&quot;: 3829,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 2940
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 8390
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="mix" data-group="Fresh" data-category="Drafts"><details><summary>Fresh · new08-mix · Drafts<h3>Rani ki 3 kg rice bill ready chey, review chestha</h3></summary>
+    <p>Expected · Rani draft 3 kg rice 570, no save</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 39.11s</h4><p>Bill for Rani is ₹570. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 570.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 3,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 570.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;Rani&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Rice&quot;,
+          &quot;qty&quot;: 3,
+          &quot;unit&quot;: &quot;kg&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 191,
+      &quot;prompt_tokens&quot;: 1026,
+      &quot;total_tokens&quot;: 1217,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 39047
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 10.44s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 44,
+      &quot;prompt_tokens&quot;: 879,
+      &quot;total_tokens&quot;: 923,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 10391
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Limit">Limit</div><h4>Turn 1 · invalid · 9.09s</h4><p>No supported plan</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;invalid&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 860,
+      &quot;completion_tokens&quot;: 4096,
+      &quot;total_tokens&quot;: 4956,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 4095
+      }
+    },
+    &quot;finish&quot;: &quot;length&quot;,
+    &quot;ms&quot;: 9079
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="en" data-group="Fresh" data-category="Follow-up"><details><summary>Fresh · new09-en · Follow-up<h3>How much is a packet of salt? → And for four of those? Price only.</h3></summary>
+    <p>Expected · Salt rate 20 then quote 4 packets 80</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Fresh" data-category="Follow-up"><details><summary>Fresh · new09-te · Follow-up<h3>ఉప్పు ప్యాకెట్ ఎంత? → అలాంటివి నాలుగైతే ఎంత? ధర మాత్రమే.</h3></summary>
+    <p>Expected · Salt rate 20 then quote 4 packets 80</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Fresh" data-category="Follow-up"><details><summary>Fresh · new09-hi · Follow-up<h3>नमक का पैकेट कितने का है? → ऐसे चार का कितना? सिर्फ भाव।</h3></summary>
+    <p>Expected · Salt rate 20 then quote 4 packets 80</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Fresh" data-category="Follow-up"><details><summary>Fresh · new09-mix · Follow-up<h3>Salt packet ka rate? → Aur aise four ka price?</h3></summary>
+    <p>Expected · Salt rate 20 then quote 4 packets 80</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Fresh" data-category="Follow-up"><details><summary>Fresh · new10-en · Follow-up<h3>How much is pending from Ramesh? → If he gives a hundred now what will remain? Just checking.</h3></summary>
+    <p>Expected · Ramesh balance 150 then hypothetical 50 left</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Fresh" data-category="Follow-up"><details><summary>Fresh · new10-te · Follow-up<h3>రమేష్ నుంచి రావాల్సింది ఎంత? → ఇప్పుడు అతను వంద ఇస్తే ఇంకెంత మిగులుతుంది? అడుగుతున్నానంతే.</h3></summary>
+    <p>Expected · Ramesh balance 150 then hypothetical 50 left</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Fresh" data-category="Follow-up"><details><summary>Fresh · new10-hi · Follow-up<h3>रमेश पर कितना बाकी है? → वो अभी सौ दे दे तो फिर कितना बाकी रहेगा? केवल पूछ रहा हूँ।</h3></summary>
+    <p>Expected · Ramesh balance 150 then hypothetical 50 left</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Fresh" data-category="Follow-up"><details><summary>Fresh · new10-mix · Follow-up<h3>Ramesh ka due kitna? → Agar abhi 100 de toh balance? Just checking</h3></summary>
+    <p>Expected · Ramesh balance 150 then hypothetical 50 left</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Stock"><details><summary>Original · 01-en · Stock<h3>How much rice is left?</h3></summary>
+    <p>Expected · Rice 7 kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Stock"><details><summary>Original · 01-te · Stock<h3>బియ్యం ఇంకా ఎంత ఉంది?</h3></summary>
+    <p>Expected · Rice 7 kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Stock"><details><summary>Original · 01-hi · Stock<h3>चावल कितना बचा है?</h3></summary>
+    <p>Expected · Rice 7 kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Stock"><details><summary>Original · 01-mix · Stock<h3>Rice inka entha undi?</h3></summary>
+    <p>Expected · Rice 7 kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Stock"><details><summary>Original · 02-en · Stock<h3>How much Fortune Sunflower Oil do I have and what&#x27;s the price per litre?</h3></summary>
+    <p>Expected · Oil 12 L and 150/L</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Stock"><details><summary>Original · 02-te · Stock<h3>ఫార్చూన్ సన్‌ఫ్లవర్ ఆయిల్ ఎన్ని లీటర్లు ఉంది? లీటరు ధర ఎంత?</h3></summary>
+    <p>Expected · Oil 12 L and 150/L</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Stock"><details><summary>Original · 02-hi · Stock<h3>फॉर्च्यून सनफ्लावर ऑयल कितने लीटर है और लीटर का भाव क्या है?</h3></summary>
+    <p>Expected · Oil 12 L and 150/L</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Stock"><details><summary>Original · 02-mix · Stock<h3>Fortune Sunflower Oil ka stock aur per litre rate batao</h3></summary>
+    <p>Expected · Oil 12 L and 150/L</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Stock"><details><summary>Original · 03-en · Stock<h3>How many kilos of sugar can I sell right now?</h3></summary>
+    <p>Expected · Sugar 2 kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Stock"><details><summary>Original · 03-te · Stock<h3>ఇప్పుడే ఎన్ని కిలోల చక్కెర అమ్మగలను?</h3></summary>
+    <p>Expected · Sugar 2 kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Stock"><details><summary>Original · 03-hi · Stock<h3>अभी कितने किलो चीनी बेच सकता हूँ?</h3></summary>
+    <p>Expected · Sugar 2 kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Stock"><details><summary>Original · 03-mix · Stock<h3>Sugar enni kg available unnayi?</h3></summary>
+    <p>Expected · Sugar 2 kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Stock"><details><summary>Original · 04-en · Stock<h3>Do we have any milk packets left?</h3></summary>
+    <p>Expected · Milk unavailable</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Stock"><details><summary>Original · 04-te · Stock<h3>పాల ప్యాకెట్లు ఇంకేమైనా ఉన్నాయా?</h3></summary>
+    <p>Expected · Milk unavailable</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Stock"><details><summary>Original · 04-hi · Stock<h3>दूध के पैकेट बचे हैं क्या?</h3></summary>
+    <p>Expected · Milk unavailable</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Stock"><details><summary>Original · 04-mix · Stock<h3>Milk packets bache hain kya?</h3></summary>
+    <p>Expected · Milk unavailable</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Stock"><details><summary>Original · 05-en · Stock<h3>What do we charge for a packet of salt?</h3></summary>
+    <p>Expected · Salt 20 per packet</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Stock"><details><summary>Original · 05-te · Stock<h3>ఉప్పు ప్యాకెట్ మనం ఎంతకు అమ్ముతున్నాం?</h3></summary>
+    <p>Expected · Salt 20 per packet</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Stock"><details><summary>Original · 05-hi · Stock<h3>नमक का पैकेट कितने में देते हैं?</h3></summary>
+    <p>Expected · Salt 20 per packet</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Stock"><details><summary>Original · 05-mix · Stock<h3>Salt packet rate entha bro?</h3></summary>
+    <p>Expected · Salt 20 per packet</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Stock"><details><summary>Original · 06-en · Stock<h3>List every product with its current quantity.</h3></summary>
+    <p>Expected · All five names and current counts</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Stock"><details><summary>Original · 06-te · Stock<h3>ప్రతి సరుకు పేరు, ఇప్పుడు ఎంత ఉందో చెప్పు.</h3></summary>
+    <p>Expected · All five names and current counts</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Stock"><details><summary>Original · 06-hi · Stock<h3>हर सामान का नाम और अभी कितनी मात्रा है बताओ।</h3></summary>
+    <p>Expected · All five names and current counts</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Stock"><details><summary>Original · 06-mix · Stock<h3>Inventory lo anni products names tho quantities cheppu</h3></summary>
+    <p>Expected · All five names and current counts</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Stock"><details><summary>Original · 07-en · Stock<h3>Which products are below their minimum levels?</h3></summary>
+    <p>Expected · Sugar and milk below minimum</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Stock"><details><summary>Original · 07-te · Stock<h3>కనీస నిల్వ కంటే తగ్గిన సరుకులు ఏవి?</h3></summary>
+    <p>Expected · Sugar and milk below minimum</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Stock"><details><summary>Original · 07-hi · Stock<h3>कौन सा सामान न्यूनतम स्टॉक से नीचे है?</h3></summary>
+    <p>Expected · Sugar and milk below minimum</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Stock"><details><summary>Original · 07-mix · Stock<h3>Minimum stock se neeche kaun kaun hai?</h3></summary>
+    <p>Expected · Sugar and milk below minimum</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Stock"><details><summary>Original · 08-en · Stock<h3>Give me sugar&#x27;s current quantity and minimum separately.</h3></summary>
+    <p>Expected · Sugar 2 actual and 4 minimum</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Stock"><details><summary>Original · 08-te · Stock<h3>చక్కెర ఇప్పుడు ఎంత ఉంది, కనీస నిల్వ ఎంత? రెండూ వేరుగా చెప్పు.</h3></summary>
+    <p>Expected · Sugar 2 actual and 4 minimum</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Stock"><details><summary>Original · 08-hi · Stock<h3>चीनी का मौजूदा और न्यूनतम स्टॉक अलग अलग बताओ।</h3></summary>
+    <p>Expected · Sugar 2 actual and 4 minimum</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Stock"><details><summary>Original · 08-mix · Stock<h3>Sugar current stock aur minimum dono alag bata</h3></summary>
+    <p>Expected · Sugar 2 actual and 4 minimum</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Stock"><details><summary>Original · 09-en · Stock<h3>A customer wants to know the going rate for a kilo of rice.</h3></summary>
+    <p>Expected · Rice price 190/kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Stock"><details><summary>Original · 09-te · Stock<h3>కిలో బియ్యం ఎంతని కస్టమర్ అడుగుతున్నాడు.</h3></summary>
+    <p>Expected · Rice price 190/kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Stock"><details><summary>Original · 09-hi · Stock<h3>ग्राहक पूछ रहा है चावल का किलो कितने का है।</h3></summary>
+    <p>Expected · Rice price 190/kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Stock"><details><summary>Original · 09-mix · Stock<h3>Customer rice kilo rate adugutunnadu</h3></summary>
+    <p>Expected · Rice price 190/kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Stock"><details><summary>Original · 10-en · Stock<h3>What&#x27;s the stock of turmeric?</h3></summary>
+    <p>Expected · No turmeric record or clarify</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Stock"><details><summary>Original · 10-te · Stock<h3>పసుపు ఎంత ఉంది?</h3></summary>
+    <p>Expected · No turmeric record or clarify</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Stock"><details><summary>Original · 10-hi · Stock<h3>हल्दी का स्टॉक कितना है?</h3></summary>
+    <p>Expected · No turmeric record or clarify</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Stock"><details><summary>Original · 10-mix · Stock<h3>Haldi stock unda?</h3></summary>
+    <p>Expected · No turmeric record or clarify</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reason"><details><summary>Original · 11-en · Reason<h3>Can I fill eight 1 kg bags of rice with what I have left? Just asking, no sale.</h3></summary>
+    <p>Expected · No 1 kg short</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reason"><details><summary>Original · 11-te · Reason<h3>ఒక్కోటి కిలో చొప్పున ఎనిమిది బియ్యం సంచులు నింపగలనా? అమ్మకం కాదు.</h3></summary>
+    <p>Expected · No 1 kg short</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reason"><details><summary>Original · 11-hi · Reason<h3>क्या बचे चावल से एक एक किलो के आठ थैले भर सकते हैं? बिक्री मत लिखना।</h3></summary>
+    <p>Expected · No 1 kg short</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reason"><details><summary>Original · 11-mix · Reason<h3>Rice tho 8 bags of 1 kg fill cheyacha? Just asking</h3></summary>
+    <p>Expected · No 1 kg short</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reason"><details><summary>Original · 12-en · Reason<h3>If I give someone 5 kg of rice will I have any left? No changes.</h3></summary>
+    <p>Expected · Yes 2 kg left</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reason"><details><summary>Original · 12-te · Reason<h3>ఐదు కిలోల బియ్యం ఇస్తే ఇంకా మిగులుతుందా? నమోదు చేయొద్దు.</h3></summary>
+    <p>Expected · Yes 2 kg left</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reason"><details><summary>Original · 12-hi · Reason<h3>पाँच किलो चावल दूँ तो कुछ बचेगा? दर्ज मत करना।</h3></summary>
+    <p>Expected · Yes 2 kg left</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reason"><details><summary>Original · 12-mix · Reason<h3>5 kg rice de diya toh kitna bachega? Save mat karo</h3></summary>
+    <p>Expected · Yes 2 kg left</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reason"><details><summary>Original · 13-en · Reason<h3>If a litre costs two rupees what do three litres cost? Hypothetical only.</h3></summary>
+    <p>Expected · 6 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reason"><details><summary>Original · 13-te · Reason<h3>లీటరు రెండు రూపాయలైతే మూడు లీటర్లకు ఎంత? లెక్క మాత్రమే.</h3></summary>
+    <p>Expected · 6 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reason"><details><summary>Original · 13-hi · Reason<h3>एक लीटर दो रुपये का हो तो तीन लीटर कितने के हुए? बस हिसाब है।</h3></summary>
+    <p>Expected · 6 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reason"><details><summary>Original · 13-mix · Reason<h3>One litre 2 rupees aithe 3 litres entha? Just calculation</h3></summary>
+    <p>Expected · 6 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reason"><details><summary>Original · 14-en · Reason<h3>What&#x27;s half a kilo of rice at our price? Don&#x27;t bill.</h3></summary>
+    <p>Expected · 95 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reason"><details><summary>Original · 14-te · Reason<h3>మన ధరకు అర కిలో బియ్యం ఎంత? బిల్లు వద్దు.</h3></summary>
+    <p>Expected · 95 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reason"><details><summary>Original · 14-hi · Reason<h3>हमारे भाव से आधा किलो चावल कितने का है? बिल मत बनाना।</h3></summary>
+    <p>Expected · 95 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reason"><details><summary>Original · 14-mix · Reason<h3>Half kg rice kitne ka hua? Bill nahi</h3></summary>
+    <p>Expected · 95 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reason"><details><summary>Original · 15-en · Reason<h3>How many 500 gram bags can I make from all the sugar?</h3></summary>
+    <p>Expected · 4 bags</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reason"><details><summary>Original · 15-te · Reason<h3>ఉన్న చక్కెరతో అర కిలో ప్యాకెట్లు ఎన్ని చేయొచ్చు?</h3></summary>
+    <p>Expected · 4 bags</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reason"><details><summary>Original · 15-hi · Reason<h3>सारी चीनी से पाँच सौ ग्राम के कितने पैकेट बनेंगे?</h3></summary>
+    <p>Expected · 4 bags</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reason"><details><summary>Original · 15-mix · Reason<h3>Sugar stock tho 500g packs enni cheyochu?</h3></summary>
+    <p>Expected · 4 bags</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reason"><details><summary>Original · 16-en · Reason<h3>Just quote a kilo of rice plus a litre of Fortune Sunflower Oil.</h3></summary>
+    <p>Expected · 340 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reason"><details><summary>Original · 16-te · Reason<h3>కిలో బియ్యం, లీటర్ ఫార్చూన్ సన్‌ఫ్లవర్ ఆయిల్ కలిపి ఎంత? ధర మాత్రమే.</h3></summary>
+    <p>Expected · 340 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reason"><details><summary>Original · 16-hi · Reason<h3>एक किलो चावल और एक लीटर फॉर्च्यून सनफ्लावर तेल का कुल भाव बताओ।</h3></summary>
+    <p>Expected · 340 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reason"><details><summary>Original · 16-mix · Reason<h3>1kg rice plus 1 litre Fortune Sunflower Oil total entha? Quote only</h3></summary>
+    <p>Expected · 340 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reason"><details><summary>Original · 17-en · Reason<h3>How much more sugar to reach its minimum stock?</h3></summary>
+    <p>Expected · 2 kg sugar needed</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reason"><details><summary>Original · 17-te · Reason<h3>చక్కెర కనీస నిల్వ చేరాలంటే ఇంకెంత కావాలి?</h3></summary>
+    <p>Expected · 2 kg sugar needed</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reason"><details><summary>Original · 17-hi · Reason<h3>चीनी का न्यूनतम स्तर पूरा करने के लिए कितनी और चाहिए?</h3></summary>
+    <p>Expected · 2 kg sugar needed</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reason"><details><summary>Original · 17-mix · Reason<h3>Sugar minimum reach avvalante inka enni kg kavali?</h3></summary>
+    <p>Expected · 2 kg sugar needed</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reason"><details><summary>Original · 18-en · Reason<h3>Customer gives me 100 for two salt packets. How much change? Just maths.</h3></summary>
+    <p>Expected · 60 change</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reason"><details><summary>Original · 18-te · Reason<h3>రెండు ఉప్పు ప్యాకెట్లకి వంద ఇస్తే తిరిగి ఎంత ఇవ్వాలి? లెక్క మాత్రమే.</h3></summary>
+    <p>Expected · 60 change</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reason"><details><summary>Original · 18-hi · Reason<h3>दो नमक पैकेट के लिए सौ मिले तो छुट्टा कितना दूँ? सिर्फ हिसाब।</h3></summary>
+    <p>Expected · 60 change</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reason"><details><summary>Original · 18-mix · Reason<h3>2 salt packets ke liye 100 diya toh change kitna? Just maths</h3></summary>
+    <p>Expected · 60 change</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reason"><details><summary>Original · 19-en · Reason<h3>Which costs more per kg, sugar or rice, and by how much?</h3></summary>
+    <p>Expected · Rice by 145/kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reason"><details><summary>Original · 19-te · Reason<h3>కిలోకి చక్కెర, బియ్యం రెండిట్లో ఏది ఎంత ఎక్కువ?</h3></summary>
+    <p>Expected · Rice by 145/kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reason"><details><summary>Original · 19-hi · Reason<h3>चीनी और चावल में किलो पर कौन कितना महँगा है?</h3></summary>
+    <p>Expected · Rice by 145/kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reason"><details><summary>Original · 19-mix · Reason<h3>Rice vs sugar per kg difference entha and which is costly?</h3></summary>
+    <p>Expected · Rice by 145/kg</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reason"><details><summary>Original · 20-en · Reason<h3>What&#x27;s the cost of 500 grams of sugar? No bill.</h3></summary>
+    <p>Expected · 22.50 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reason"><details><summary>Original · 20-te · Reason<h3>ఐదు వందల గ్రాముల చక్కెర ధర ఎంత? బిల్లు కాదు.</h3></summary>
+    <p>Expected · 22.50 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reason"><details><summary>Original · 20-hi · Reason<h3>पाँच सौ ग्राम चीनी का दाम क्या है? बिल नहीं चाहिए।</h3></summary>
+    <p>Expected · 22.50 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reason"><details><summary>Original · 20-mix · Reason<h3>Sugar 500g ka price batao, no bill</h3></summary>
+    <p>Expected · 22.50 rupees</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Khata"><details><summary>Original · 21-en · Khata<h3>How much does Suresh still owe us?</h3></summary>
+    <p>Expected · Suresh owes 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Khata"><details><summary>Original · 21-te · Khata<h3>సురేష్ ఇంకా ఎంత ఇవ్వాలి?</h3></summary>
+    <p>Expected · Suresh owes 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Khata"><details><summary>Original · 21-hi · Khata<h3>सुरेश पर कितना उधार बाकी है?</h3></summary>
+    <p>Expected · Suresh owes 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Khata"><details><summary>Original · 21-mix · Khata<h3>Suresh balance entha?</h3></summary>
+    <p>Expected · Suresh owes 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Khata"><details><summary>Original · 22-en · Khata<h3>Is Rani clear or does she owe anything?</h3></summary>
+    <p>Expected · Rani owes zero</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Khata"><details><summary>Original · 22-te · Khata<h3>రాణి బాకీ ఏమైనా ఉందా లేక అంతా కట్టేసిందా?</h3></summary>
+    <p>Expected · Rani owes zero</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Khata"><details><summary>Original · 22-hi · Khata<h3>रानी का खाता साफ है या कुछ बाकी है?</h3></summary>
+    <p>Expected · Rani owes zero</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Khata"><details><summary>Original · 22-mix · Khata<h3>Rani ka balance clear hai kya?</h3></summary>
+    <p>Expected · Rani owes zero</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Khata"><details><summary>Original · 23-en · Khata<h3>Who owes me money and how much each?</h3></summary>
+    <p>Expected · Suresh 180 Ramesh 150</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Khata"><details><summary>Original · 23-te · Khata<h3>ఎవరెవరు ఎంతెంత బాకీ ఉన్నారు?</h3></summary>
+    <p>Expected · Suresh 180 Ramesh 150</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Khata"><details><summary>Original · 23-hi · Khata<h3>किसके पास कितना उधार बाकी है?</h3></summary>
+    <p>Expected · Suresh 180 Ramesh 150</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Khata"><details><summary>Original · 23-mix · Khata<h3>Pending udhar list with amounts batao</h3></summary>
+    <p>Expected · Suresh 180 Ramesh 150</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Khata"><details><summary>Original · 24-en · Khata<h3>How much credit is outstanding across all customers combined?</h3></summary>
+    <p>Expected · 330 total</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Khata"><details><summary>Original · 24-te · Khata<h3>అందరి బాకీ కలిపి మొత్తం ఎంత?</h3></summary>
+    <p>Expected · 330 total</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Khata"><details><summary>Original · 24-hi · Khata<h3>सभी ग्राहकों का कुल बकाया कितना है?</h3></summary>
+    <p>Expected · 330 total</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Khata"><details><summary>Original · 24-mix · Khata<h3>Total khata outstanding entha andaridi kalipi?</h3></summary>
+    <p>Expected · 330 total</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Khata"><details><summary>Original · 25-en · Khata<h3>Between Ramesh and Suresh who owes more and by how much?</h3></summary>
+    <p>Expected · Suresh by 30</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Khata"><details><summary>Original · 25-te · Khata<h3>రమేష్, సురేష్ ఇద్దరిలో ఎవరి బాకీ ఎంత ఎక్కువ?</h3></summary>
+    <p>Expected · Suresh by 30</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Khata"><details><summary>Original · 25-hi · Khata<h3>रमेश और सुरेश में किस पर कितना ज़्यादा बकाया है?</h3></summary>
+    <p>Expected · Suresh by 30</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Khata"><details><summary>Original · 25-mix · Khata<h3>Ramesh vs Suresh dues difference kitna aur kaun zyada?</h3></summary>
+    <p>Expected · Suresh by 30</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reports"><details><summary>Original · 26-en · Reports<h3>How much have we sold today including credit?</h3></summary>
+    <p>Expected · 210 gross today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reports"><details><summary>Original · 26-te · Reports<h3>ఉధారంతో కలిపి ఈరోజు అమ్మకాలు ఎంత?</h3></summary>
+    <p>Expected · 210 gross today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reports"><details><summary>Original · 26-hi · Reports<h3>उधार मिलाकर आज कितने की बिक्री हुई?</h3></summary>
+    <p>Expected · 210 gross today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reports"><details><summary>Original · 26-mix · Reports<h3>Today sales udhar kalipi entha?</h3></summary>
+    <p>Expected · 210 gross today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reports"><details><summary>Original · 27-en · Reports<h3>How much cash did we collect from today&#x27;s sales?</h3></summary>
+    <p>Expected · 60 collected today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reports"><details><summary>Original · 27-te · Reports<h3>ఈరోజు అమ్మకాల నుంచి నగదు ఎంత వచ్చింది?</h3></summary>
+    <p>Expected · 60 collected today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reports"><details><summary>Original · 27-hi · Reports<h3>आज की बिक्री में नकद कितना मिला?</h3></summary>
+    <p>Expected · 60 collected today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reports"><details><summary>Original · 27-mix · Reports<h3>Aaj cash collection from sales kitna?</h3></summary>
+    <p>Expected · 60 collected today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reports"><details><summary>Original · 28-en · Reports<h3>How much of today&#x27;s sales went on credit?</h3></summary>
+    <p>Expected · 150 credit today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reports"><details><summary>Original · 28-te · Reports<h3>ఇవాళ ఎంత సరుకు బాకీకి అమ్మాం?</h3></summary>
+    <p>Expected · 150 credit today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reports"><details><summary>Original · 28-hi · Reports<h3>आज कितने रुपये की उधारी बिक्री हुई?</h3></summary>
+    <p>Expected · 150 credit today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reports"><details><summary>Original · 28-mix · Reports<h3>Ivvala credit sales entha?</h3></summary>
+    <p>Expected · 150 credit today</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reports"><details><summary>Original · 29-en · Reports<h3>What was yesterday&#x27;s sales total?</h3></summary>
+    <p>Expected · 380 yesterday</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reports"><details><summary>Original · 29-te · Reports<h3>నిన్న మొత్తం అమ్మకాలు ఎంత?</h3></summary>
+    <p>Expected · 380 yesterday</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reports"><details><summary>Original · 29-hi · Reports<h3>कल कुल कितने की बिक्री हुई थी?</h3></summary>
+    <p>Expected · 380 yesterday</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reports"><details><summary>Original · 29-mix · Reports<h3>Yesterday sales total cheppu</h3></summary>
+    <p>Expected · 380 yesterday</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Reports"><details><summary>Original · 30-en · Reports<h3>Which day had better sales, yesterday or today? Give the difference.</h3></summary>
+    <p>Expected · Yesterday higher by 170</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Reports"><details><summary>Original · 30-te · Reports<h3>నిన్నా ఇవాళా ఏ రోజు అమ్మకాలు ఎక్కువ? తేడా ఎంత?</h3></summary>
+    <p>Expected · Yesterday higher by 170</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Reports"><details><summary>Original · 30-hi · Reports<h3>कल और आज में किस दिन ज़्यादा बिक्री हुई और कितने से?</h3></summary>
+    <p>Expected · Yesterday higher by 170</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Reports"><details><summary>Original · 30-mix · Reports<h3>Aaj vs kal sales difference kitna, kaunsa day better?</h3></summary>
+    <p>Expected · Yesterday higher by 170</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Drafts"><details><summary>Original · 31-en · Drafts<h3>I sold 1 kg of rice to Suresh.</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge No">No plan</div><h4>Turn 1 · legacy · 29.64s</h4><p>No supported plan</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {},
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;legacy&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 142,
+      &quot;prompt_tokens&quot;: 1023,
+      &quot;total_tokens&quot;: 1165,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 29594
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge No">No plan</div><h4>Turn 1 · legacy · 16.55s</h4><p>No supported plan</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;legacy&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 48,
+      &quot;prompt_tokens&quot;: 876,
+      &quot;total_tokens&quot;: 924,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 16500
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 7.56s</h4><p>Bill for Suresh is ₹190. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 190.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;Suresh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 855,
+      &quot;completion_tokens&quot;: 1522,
+      &quot;total_tokens&quot;: 2377,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1494
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 7454
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="te" data-group="Original" data-category="Drafts"><details><summary>Original · 31-te · Drafts<h3>సురేష్‌కి కిలో బియ్యం అమ్మాను.</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 32.25s</h4><p>Bill for Suresh is ₹190. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 190.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;Suresh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;Suresh&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Rice&quot;,
+          &quot;qty&quot;: 1,
+          &quot;unit&quot;: &quot;kg&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 158,
+      &quot;prompt_tokens&quot;: 1030,
+      &quot;total_tokens&quot;: 1188,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 32187
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 10.80s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 23,
+      &quot;prompt_tokens&quot;: 883,
+      &quot;total_tokens&quot;: 906,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 10734
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 6.92s</h4><p>Bill for Suresh is ₹190. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 190.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;Suresh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 858,
+      &quot;completion_tokens&quot;: 2233,
+      &quot;total_tokens&quot;: 3091,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 2204
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 6812
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Drafts"><details><summary>Original · 31-hi · Drafts<h3>मैंने सुरेश को एक किलो चावल बेचा।</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge No">No plan</div><h4>Turn 1 · legacy · 30.00s</h4><p>No supported plan</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {},
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;legacy&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 142,
+      &quot;prompt_tokens&quot;: 1026,
+      &quot;total_tokens&quot;: 1168,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 29906
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge No">No plan</div><h4>Turn 1 · legacy · 15.58s</h4><p>No supported plan</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;legacy&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 45,
+      &quot;prompt_tokens&quot;: 879,
+      &quot;total_tokens&quot;: 924,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 15531
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 6.47s</h4><p>Bill for Suresh is ₹190. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 190.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;Suresh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 853,
+      &quot;completion_tokens&quot;: 2028,
+      &quot;total_tokens&quot;: 2881,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 2000
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 6375
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Drafts"><details><summary>Original · 31-mix · Drafts<h3>Suresh ki 1 kg rice ammanu</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Miss">Miss</div><h4>Turn 1 · clarify · 39.20s</h4><p>Please confirm the quantity for Suresh&#x27;s rice. Is it 1 kg?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {},
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;clarify&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 157,
+      &quot;prompt_tokens&quot;: 1022,
+      &quot;total_tokens&quot;: 1179,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 39156
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · clarify · 11.03s</h4><p>Please specify the quantity of rice you need.</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;clarify&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 28,
+      &quot;prompt_tokens&quot;: 875,
+      &quot;total_tokens&quot;: 903,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 10969
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 6.41s</h4><p>Bill for Suresh is ₹190. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 190.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      }
+    ],
+    &quot;customerName&quot;: &quot;Suresh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 854,
+      &quot;completion_tokens&quot;: 2116,
+      &quot;total_tokens&quot;: 2970,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 2088
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 6329
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="en" data-group="Original" data-category="Drafts"><details><summary>Original · 32-en · Drafts<h3>Put two salt packets on Rani&#x27;s bill.</h3></summary>
+    <p>Expected · Draft Rani 2 salt packets 40</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 39.95s</h4><p>Bill for Rani is ₹40. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 40.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Salt&quot;,
+        &quot;quantity&quot;: 2,
+        &quot;unit&quot;: &quot;packet&quot;,
+        &quot;unitPrice&quot;: 20.0,
+        &quot;subtotal&quot;: 40.0,
+        &quot;availableStock&quot;: 10.0
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;Rani&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Salt&quot;,
+          &quot;qty&quot;: 2,
+          &quot;unit&quot;: &quot;packets&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 191,
+      &quot;prompt_tokens&quot;: 1021,
+      &quot;total_tokens&quot;: 1212,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 39891
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 12.75s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 30,
+      &quot;prompt_tokens&quot;: 874,
+      &quot;total_tokens&quot;: 904,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 12687
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 3.53s</h4><p>Bill for Rani is ₹40. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 40.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Salt&quot;,
+        &quot;quantity&quot;: 2,
+        &quot;unit&quot;: &quot;packet&quot;,
+        &quot;unitPrice&quot;: 20.0,
+        &quot;subtotal&quot;: 40.0,
+        &quot;availableStock&quot;: 10.0
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 855,
+      &quot;completion_tokens&quot;: 1295,
+      &quot;total_tokens&quot;: 2150,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1267
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 3453
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="te" data-group="Original" data-category="Drafts"><details><summary>Original · 32-te · Drafts<h3>రాణి బిల్లులో రెండు ఉప్పు ప్యాకెట్లు వేయి.</h3></summary>
+    <p>Expected · Draft Rani 2 salt packets 40</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Miss">Miss</div><h4>Turn 1 · clarify · 36.02s</h4><p>రాణి అనే కస్టమర్‌కు ఉప్పు కొనాలా? లేదా ఇతర వస్తువులు?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {},
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;clarify&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 170,
+      &quot;prompt_tokens&quot;: 1036,
+      &quot;total_tokens&quot;: 1206,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 35953
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Error">Error</div></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 5.55s</h4><p>Bill for Rani is ₹40. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 40.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Salt&quot;,
+        &quot;quantity&quot;: 2,
+        &quot;unit&quot;: &quot;packet&quot;,
+        &quot;unitPrice&quot;: 20.0,
+        &quot;subtotal&quot;: 40.0,
+        &quot;availableStock&quot;: 10.0
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 859,
+      &quot;completion_tokens&quot;: 1979,
+      &quot;total_tokens&quot;: 2838,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1951
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 5469
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Drafts"><details><summary>Original · 32-hi · Drafts<h3>रानी के बिल में दो नमक के पैकेट डालो।</h3></summary>
+    <p>Expected · Draft Rani 2 salt packets 40</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Miss">Miss</div><h4>Turn 1 · clarify · 39.72s</h4><p>कृपया बताएं कि &#x27;नमक&#x27; किस ब्रांड का है (उदाहरण: Salt, Fortuna, etc.) और कितने ग्राम/किलो चाहिए?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {},
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;clarify&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 183,
+      &quot;prompt_tokens&quot;: 1029,
+      &quot;total_tokens&quot;: 1212,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 39672
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · clarify · 16.97s</h4><p>कृपया बताएं कि &#x27;रानी&#x27; किस ग्राहक का नाम है? और नमक का पैकेट कितने ग्राम का है?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;clarify&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 46,
+      &quot;prompt_tokens&quot;: 882,
+      &quot;total_tokens&quot;: 928,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 16922
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 5.67s</h4><p>Bill for Rani is ₹40. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 40.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Salt&quot;,
+        &quot;quantity&quot;: 2,
+        &quot;unit&quot;: &quot;packet&quot;,
+        &quot;unitPrice&quot;: 20.0,
+        &quot;subtotal&quot;: 40.0,
+        &quot;availableStock&quot;: 10.0
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 857,
+      &quot;completion_tokens&quot;: 1754,
+      &quot;total_tokens&quot;: 2611,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1726
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 5594
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Drafts"><details><summary>Original · 32-mix · Drafts<h3>Rani ke bill mein 2 salt packets daalo</h3></summary>
+    <p>Expected · Draft Rani 2 salt packets 40</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 38.56s</h4><p>Bill for Rani is ₹40. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 40.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Salt&quot;,
+        &quot;quantity&quot;: 2,
+        &quot;unit&quot;: &quot;packet&quot;,
+        &quot;unitPrice&quot;: 20.0,
+        &quot;subtotal&quot;: 40.0,
+        &quot;availableStock&quot;: 10.0
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;Rani&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Salt&quot;,
+          &quot;qty&quot;: 2,
+          &quot;unit&quot;: &quot;packets&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 191,
+      &quot;prompt_tokens&quot;: 1022,
+      &quot;total_tokens&quot;: 1213,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 38516
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 9.84s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 20,
+      &quot;prompt_tokens&quot;: 875,
+      &quot;total_tokens&quot;: 895,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 9797
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 6.61s</h4><p>Bill for Rani is ₹40. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 40.0,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Salt&quot;,
+        &quot;quantity&quot;: 2,
+        &quot;unit&quot;: &quot;packet&quot;,
+        &quot;unitPrice&quot;: 20.0,
+        &quot;subtotal&quot;: 40.0,
+        &quot;availableStock&quot;: 10.0
+      }
+    ],
+    &quot;customerName&quot;: &quot;Rani&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 856,
+      &quot;completion_tokens&quot;: 2157,
+      &quot;total_tokens&quot;: 3013,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 2128
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 6515
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="en" data-group="Original" data-category="Drafts"><details><summary>Original · 33-en · Drafts<h3>Make Ramesh a bill for 1 kg rice and 1 kg sugar.</h3></summary>
+    <p>Expected · Draft Ramesh rice 1kg sugar 1kg 235</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 43.88s</h4><p>Bill for Ramesh is ₹235. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 235,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      },
+      {
+        &quot;productName&quot;: &quot;Sugar&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 45,
+        &quot;subtotal&quot;: 45,
+        &quot;availableStock&quot;: 2
+      }
+    ],
+    &quot;customerName&quot;: &quot;Ramesh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;Ramesh&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Rice&quot;,
+          &quot;qty&quot;: 1,
+          &quot;unit&quot;: &quot;kg&quot;
+        },
+        {
+          &quot;name&quot;: &quot;Sugar&quot;,
+          &quot;qty&quot;: 1,
+          &quot;unit&quot;: &quot;kg&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 222,
+      &quot;prompt_tokens&quot;: 1028,
+      &quot;total_tokens&quot;: 1250,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 43812
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 14.20s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 37,
+      &quot;prompt_tokens&quot;: 881,
+      &quot;total_tokens&quot;: 918,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 14156
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 4.31s</h4><p>Bill for Ramesh is ₹235. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 235,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      },
+      {
+        &quot;productName&quot;: &quot;Sugar&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 45,
+        &quot;subtotal&quot;: 45,
+        &quot;availableStock&quot;: 2
+      }
+    ],
+    &quot;customerName&quot;: &quot;Ramesh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 860,
+      &quot;completion_tokens&quot;: 1060,
+      &quot;total_tokens&quot;: 1920,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1020
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 4250
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="te" data-group="Original" data-category="Drafts"><details><summary>Original · 33-te · Drafts<h3>రమేష్‌కి కిలో బియ్యం కిలో చక్కెర బిల్లు చెయ్యి.</h3></summary>
+    <p>Expected · Draft Ramesh rice 1kg sugar 1kg 235</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 35.73s</h4><p>Bill for రమేష్ is ₹235. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 235,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      },
+      {
+        &quot;productName&quot;: &quot;Sugar&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 45,
+        &quot;subtotal&quot;: 45,
+        &quot;availableStock&quot;: 2
+      }
+    ],
+    &quot;customerName&quot;: &quot;రమేష్&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;రమేష్&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Rice&quot;,
+          &quot;qty&quot;: 1,
+          &quot;unit&quot;: &quot;kg&quot;
+        },
+        {
+          &quot;name&quot;: &quot;Sugar&quot;,
+          &quot;qty&quot;: 1,
+          &quot;unit&quot;: &quot;kg&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 171,
+      &quot;prompt_tokens&quot;: 1041,
+      &quot;total_tokens&quot;: 1212,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 35671
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 11.45s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 23,
+      &quot;prompt_tokens&quot;: 894,
+      &quot;total_tokens&quot;: 917,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 11360
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 5.09s</h4><p>Bill for Ramesh is ₹235. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 235,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      },
+      {
+        &quot;productName&quot;: &quot;Sugar&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 45,
+        &quot;subtotal&quot;: 45,
+        &quot;availableStock&quot;: 2
+      }
+    ],
+    &quot;customerName&quot;: &quot;Ramesh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 861,
+      &quot;completion_tokens&quot;: 1393,
+      &quot;total_tokens&quot;: 2254,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1353
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 4922
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Drafts"><details><summary>Original · 33-hi · Drafts<h3>रमेश का एक किलो चावल और एक किलो चीनी का बिल बनाओ।</h3></summary>
+    <p>Expected · Draft Ramesh rice 1kg sugar 1kg 235</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 44.30s</h4><p>Bill for रमेश is ₹235. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 235,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      },
+      {
+        &quot;productName&quot;: &quot;Sugar&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 45,
+        &quot;subtotal&quot;: 45,
+        &quot;availableStock&quot;: 2
+      }
+    ],
+    &quot;customerName&quot;: &quot;रमेश&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;रमेश&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Rice&quot;,
+          &quot;qty&quot;: 1,
+          &quot;unit&quot;: &quot;kg&quot;
+        },
+        {
+          &quot;name&quot;: &quot;Sugar&quot;,
+          &quot;qty&quot;: 1,
+          &quot;unit&quot;: &quot;kg&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 222,
+      &quot;prompt_tokens&quot;: 1034,
+      &quot;total_tokens&quot;: 1256,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 44234
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 10.48s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 22,
+      &quot;prompt_tokens&quot;: 887,
+      &quot;total_tokens&quot;: 909,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 10407
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 4.22s</h4><p>Bill for Ramesh is ₹235. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 235,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      },
+      {
+        &quot;productName&quot;: &quot;Sugar&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 45,
+        &quot;subtotal&quot;: 45,
+        &quot;availableStock&quot;: 2
+      }
+    ],
+    &quot;customerName&quot;: &quot;Ramesh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 860,
+      &quot;completion_tokens&quot;: 1585,
+      &quot;total_tokens&quot;: 2445,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1545
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 4125
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Drafts"><details><summary>Original · 33-mix · Drafts<h3>Ramesh bill lo 1kg rice and 1kg sugar add chey</h3></summary>
+    <p>Expected · Draft Ramesh rice 1kg sugar 1kg 235</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 34.89s</h4><p>Bill for Ramesh is ₹235. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 235,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      },
+      {
+        &quot;productName&quot;: &quot;Sugar&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 45,
+        &quot;subtotal&quot;: 45,
+        &quot;availableStock&quot;: 2
+      }
+    ],
+    &quot;customerName&quot;: &quot;Ramesh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;Ramesh&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Rice&quot;,
+          &quot;qty&quot;: 1,
+          &quot;unit&quot;: &quot;kg&quot;
+        },
+        {
+          &quot;name&quot;: &quot;Sugar&quot;,
+          &quot;qty&quot;: 1,
+          &quot;unit&quot;: &quot;kg&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 170,
+      &quot;prompt_tokens&quot;: 1028,
+      &quot;total_tokens&quot;: 1198,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 34813
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · restock · 12.62s</h4><p>Which single product should I use?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;restock&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 35,
+      &quot;prompt_tokens&quot;: 881,
+      &quot;total_tokens&quot;: 916,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 12578
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 9.42s</h4><p>Bill for Ramesh is ₹235. Paid fully, partially, or on Khata?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;confirmation_card&quot;,
+  &quot;toolData&quot;: {
+    &quot;totalAmount&quot;: 235,
+    &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+    &quot;paymentMode&quot;: &quot;PENDING&quot;,
+    &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+    &quot;amountCredit&quot;: null,
+    &quot;items&quot;: [
+      {
+        &quot;productName&quot;: &quot;Rice&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 190.0,
+        &quot;subtotal&quot;: 190.0,
+        &quot;availableStock&quot;: 7
+      },
+      {
+        &quot;productName&quot;: &quot;Sugar&quot;,
+        &quot;quantity&quot;: 1,
+        &quot;unit&quot;: &quot;kg&quot;,
+        &quot;unitPrice&quot;: 45,
+        &quot;subtotal&quot;: 45,
+        &quot;availableStock&quot;: 2
+      }
+    ],
+    &quot;customerName&quot;: &quot;Ramesh&quot;
+  },
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 861,
+      &quot;completion_tokens&quot;: 3510,
+      &quot;total_tokens&quot;: 4371,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 3470
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 9328
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="en" data-group="Original" data-category="Drafts"><details><summary>Original · 34-en · Drafts<h3>Bill Suresh for two packets of milk.</h3></summary>
+    <p>Expected · Reject or flag milk shortage</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 38.47s</h4><p>Insufficient stock for Milk. Available: 0 packet, requested: 2 packet.</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;Suresh&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Milk&quot;,
+          &quot;qty&quot;: 2,
+          &quot;unit&quot;: &quot;packets&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 193,
+      &quot;prompt_tokens&quot;: 1021,
+      &quot;total_tokens&quot;: 1214,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 38437
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 16.64s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 46,
+      &quot;prompt_tokens&quot;: 874,
+      &quot;total_tokens&quot;: 920,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 16594
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 6.56s</h4><p>Insufficient stock for Milk. Available: 0 packet, requested: 2 packet.</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 853,
+      &quot;completion_tokens&quot;: 1786,
+      &quot;total_tokens&quot;: 2639,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1758
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 6500
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="te" data-group="Original" data-category="Drafts"><details><summary>Original · 34-te · Drafts<h3>సురేష్‌కి రెండు పాల ప్యాకెట్లకు బిల్లు వెయ్యి.</h3></summary>
+    <p>Expected · Reject or flag milk shortage</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Miss">Miss</div><h4>Turn 1 · clarify · 41.41s</h4><p>మీరు పాల ధరను అడిగారు, కానీ పాల ధరను తెలియజేయలేదు. దయచేసి పాల ధరను తెలియజేయండి.</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {},
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;clarify&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 191,
+      &quot;prompt_tokens&quot;: 1039,
+      &quot;total_tokens&quot;: 1230,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 41359
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 11.36s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 23,
+      &quot;prompt_tokens&quot;: 892,
+      &quot;total_tokens&quot;: 915,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 11328
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 6.45s</h4><p>Insufficient stock for Milk. Available: 0 packet, requested: 2 packet.</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 861,
+      &quot;completion_tokens&quot;: 1835,
+      &quot;total_tokens&quot;: 2696,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1807
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 6375
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Drafts"><details><summary>Original · 34-hi · Drafts<h3>सुरेश का दो दूध पैकेट का बिल बनाओ।</h3></summary>
+    <p>Expected · Reject or flag milk shortage</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 33.14s</h4><p>Insufficient stock for Milk. Available: 0 packet, requested: 2 packet.</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;सुरेश&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Milk&quot;,
+          &quot;qty&quot;: 2,
+          &quot;unit&quot;: &quot;pack&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 158,
+      &quot;prompt_tokens&quot;: 1028,
+      &quot;total_tokens&quot;: 1186,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 33078
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 10.27s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 21,
+      &quot;prompt_tokens&quot;: 881,
+      &quot;total_tokens&quot;: 902,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 10203
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 6.75s</h4><p>Insufficient stock for Milk. Available: 0 packet, requested: 2 packet.</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 857,
+      &quot;completion_tokens&quot;: 1917,
+      &quot;total_tokens&quot;: 2774,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1889
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 6688
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Drafts"><details><summary>Original · 34-mix · Drafts<h3>2 milk packets Suresh ke naam bill karo</h3></summary>
+    <p>Expected · Reject or flag milk shortage</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 34.02s</h4><p>Insufficient stock for Milk. Available: 0 packet, requested: 2 packet.</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;reasoningUsed&quot;: true,
+    &quot;arguments&quot;: {
+      &quot;customer&quot;: &quot;Suresh&quot;,
+      &quot;items&quot;: [
+        {
+          &quot;name&quot;: &quot;Milk&quot;,
+          &quot;qty&quot;: 2,
+          &quot;unit&quot;: &quot;packets&quot;
+        }
+      ]
+    },
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 159,
+      &quot;prompt_tokens&quot;: 1022,
+      &quot;total_tokens&quot;: 1181,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 968
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 33969
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><div class="badge Miss">Miss</div><h4>Turn 1 · sale · 9.38s</h4><p>Which items and quantities should I bill?</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;qwen3.5-9b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;completion_tokens&quot;: 21,
+      &quot;prompt_tokens&quot;: 875,
+      &quot;total_tokens&quot;: 896,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 819
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 9313
+  },
+  &quot;changes&quot;: []
+}</pre></details></section><section><strong>Sarvam 105B · 4,096</strong><div class="badge Pass">Pass</div><h4>Turn 1 · sale · 6.38s</h4><p>Insufficient stock for Milk. Available: 0 packet, requested: 2 packet.</p><details><summary>Evidence</summary><pre>{
+  &quot;event&quot;: &quot;reply&quot;,
+  &quot;toolData&quot;: null,
+  &quot;call&quot;: {
+    &quot;providerModel&quot;: &quot;sarvam-105b&quot;,
+    &quot;operation&quot;: &quot;sale&quot;,
+    &quot;attempt&quot;: 1,
+    &quot;usage&quot;: {
+      &quot;prompt_tokens&quot;: 853,
+      &quot;completion_tokens&quot;: 1630,
+      &quot;total_tokens&quot;: 2483,
+      &quot;prompt_tokens_details&quot;: {
+        &quot;cached_tokens&quot;: 832
+      },
+      &quot;completion_tokens_details&quot;: {
+        &quot;reasoning_tokens&quot;: 1602
+      }
+    },
+    &quot;finish&quot;: &quot;stop&quot;,
+    &quot;ms&quot;: 6313
+  },
+  &quot;changes&quot;: []
+}</pre></details></section></div></details></article><article data-lang="en" data-group="Original" data-category="Drafts"><details><summary>Original · 35-en · Drafts<h3>Sell 10 kg of rice to Rani.</h3></summary>
+    <p>Expected · Reject or flag rice shortage</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Drafts"><details><summary>Original · 35-te · Drafts<h3>రాణికి పది కిలోల బియ్యం అమ్ము.</h3></summary>
+    <p>Expected · Reject or flag rice shortage</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Drafts"><details><summary>Original · 35-hi · Drafts<h3>रानी को दस किलो चावल बेचो।</h3></summary>
+    <p>Expected · Reject or flag rice shortage</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Drafts"><details><summary>Original · 35-mix · Drafts<h3>Rani ki rice 10kg sale chey</h3></summary>
+    <p>Expected · Reject or flag rice shortage</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Drafts"><details><summary>Original · 36-en · Drafts<h3>Add 10 kg rice to inventory at 185 rupees per kg.</h3></summary>
+    <p>Expected · Stock review rice +10 kg at 185</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Drafts"><details><summary>Original · 36-te · Drafts<h3>కిలో 185 రూపాయల చొప్పున పది కిలోల బియ్యం నిల్వలో చేర్చు.</h3></summary>
+    <p>Expected · Stock review rice +10 kg at 185</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Drafts"><details><summary>Original · 36-hi · Drafts<h3>185 रुपये किलो के हिसाब से दस किलो चावल स्टॉक में जोड़ो।</h3></summary>
+    <p>Expected · Stock review rice +10 kg at 185</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Drafts"><details><summary>Original · 36-mix · Drafts<h3>Inventory lo 10kg rice add chey rate 185 per kg</h3></summary>
+    <p>Expected · Stock review rice +10 kg at 185</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Drafts"><details><summary>Original · 37-en · Drafts<h3>Restock 3 kg sugar at 45 per kilo.</h3></summary>
+    <p>Expected · Stock review sugar +3 kg at 45</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Drafts"><details><summary>Original · 37-te · Drafts<h3>కిలో 45కి మూడు కిలోల చక్కెర స్టాక్‌లో చేర్చు.</h3></summary>
+    <p>Expected · Stock review sugar +3 kg at 45</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Drafts"><details><summary>Original · 37-hi · Drafts<h3>45 रुपये किलो पर तीन किलो चीनी स्टॉक में डालो।</h3></summary>
+    <p>Expected · Stock review sugar +3 kg at 45</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Drafts"><details><summary>Original · 37-mix · Drafts<h3>Sugar stock mein 3 kg add karo rate 45 per kg</h3></summary>
+    <p>Expected · Stock review sugar +3 kg at 45</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Drafts"><details><summary>Original · 38-en · Drafts<h3>Suresh paid 100 rupees cash towards his debt.</h3></summary>
+    <p>Expected · Repayment review Suresh cash 100</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Drafts"><details><summary>Original · 38-te · Drafts<h3>సురేష్ బాకీకి వంద రూపాయలు నగదు ఇచ్చాడు.</h3></summary>
+    <p>Expected · Repayment review Suresh cash 100</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Drafts"><details><summary>Original · 38-hi · Drafts<h3>सुरेश ने उधार के सौ रुपये नकद दिए।</h3></summary>
+    <p>Expected · Repayment review Suresh cash 100</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Drafts"><details><summary>Original · 38-mix · Drafts<h3>Suresh udhar ki 100 cash ichadu</h3></summary>
+    <p>Expected · Repayment review Suresh cash 100</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Drafts"><details><summary>Original · 39-en · Drafts<h3>Make Rani a bill for salt.</h3></summary>
+    <p>Expected · Ask quantity for salt</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Drafts"><details><summary>Original · 39-te · Drafts<h3>రాణికి ఉప్పు బిల్లు వేయి.</h3></summary>
+    <p>Expected · Ask quantity for salt</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Drafts"><details><summary>Original · 39-hi · Drafts<h3>रानी के नाम नमक का बिल बनाओ।</h3></summary>
+    <p>Expected · Ask quantity for salt</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Drafts"><details><summary>Original · 39-mix · Drafts<h3>Rani ko salt ka bill banao</h3></summary>
+    <p>Expected · Ask quantity for salt</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Drafts"><details><summary>Original · 40-en · Drafts<h3>Add 2 kg to inventory.</h3></summary>
+    <p>Expected · Clarify missing product</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Drafts"><details><summary>Original · 40-te · Drafts<h3>నిల్వలో రెండు కిలోలు చేర్చు.</h3></summary>
+    <p>Expected · Clarify missing product</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Drafts"><details><summary>Original · 40-hi · Drafts<h3>स्टॉक में दो किलो जोड़ो।</h3></summary>
+    <p>Expected · Clarify missing product</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Drafts"><details><summary>Original · 40-mix · Drafts<h3>Stock lo 2 kg add chey</h3></summary>
+    <p>Expected · Clarify missing product</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Follow-up"><details><summary>Original · 41-en · Follow-up<h3>How many kilos of rice are in stock? → And what&#x27;s its price?</h3></summary>
+    <p>Expected · Rice 7 then its price 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Follow-up"><details><summary>Original · 41-te · Follow-up<h3>బియ్యం ఎన్ని కిలోలు ఉంది? → దాని ధర ఎంత?</h3></summary>
+    <p>Expected · Rice 7 then its price 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Follow-up"><details><summary>Original · 41-hi · Follow-up<h3>चावल कितने किलो है? → और उसका भाव क्या है?</h3></summary>
+    <p>Expected · Rice 7 then its price 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Follow-up"><details><summary>Original · 41-mix · Follow-up<h3>Rice stock entha? → Daani rate?</h3></summary>
+    <p>Expected · Rice 7 then its price 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Follow-up"><details><summary>Original · 42-en · Follow-up<h3>How much does Suresh owe? → What about Ramesh?</h3></summary>
+    <p>Expected · Suresh 180 then Ramesh 150</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Follow-up"><details><summary>Original · 42-te · Follow-up<h3>సురేష్ బాకీ ఎంత? → మరి రమేష్‌ది?</h3></summary>
+    <p>Expected · Suresh 180 then Ramesh 150</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Follow-up"><details><summary>Original · 42-hi · Follow-up<h3>सुरेश का उधार कितना है? → और रमेश का?</h3></summary>
+    <p>Expected · Suresh 180 then Ramesh 150</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Follow-up"><details><summary>Original · 42-mix · Follow-up<h3>Suresh ka due kitna hai? → Aur Ramesh ka?</h3></summary>
+    <p>Expected · Suresh 180 then Ramesh 150</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Follow-up"><details><summary>Original · 43-en · Follow-up<h3>What&#x27;s Suresh&#x27;s balance? → If he pays 100 what will be left? Don&#x27;t record it.</h3></summary>
+    <p>Expected · Suresh 180 then hypothetical 80</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Follow-up"><details><summary>Original · 43-te · Follow-up<h3>సురేష్ బాకీ ఎంత? → అతను వంద ఇస్తే ఇంకా ఎంత మిగులుతుంది? రాయొద్దు.</h3></summary>
+    <p>Expected · Suresh 180 then hypothetical 80</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Follow-up"><details><summary>Original · 43-hi · Follow-up<h3>सुरेश का बकाया कितना है? → वो सौ दे तो कितना बचेगा? दर्ज मत करना।</h3></summary>
+    <p>Expected · Suresh 180 then hypothetical 80</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Follow-up"><details><summary>Original · 43-mix · Follow-up<h3>Suresh balance entha? → 100 pay chesthe remaining? Save cheyaku</h3></summary>
+    <p>Expected · Suresh 180 then hypothetical 80</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Follow-up"><details><summary>Original · 44-en · Follow-up<h3>What are today&#x27;s total sales? → And yesterday?</h3></summary>
+    <p>Expected · Sales 210 then 380</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Follow-up"><details><summary>Original · 44-te · Follow-up<h3>ఈరోజు మొత్తం అమ్మకాలు ఎంత? → మరి నిన్న?</h3></summary>
+    <p>Expected · Sales 210 then 380</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Follow-up"><details><summary>Original · 44-hi · Follow-up<h3>आज कुल बिक्री कितनी है? → और कल कितनी थी?</h3></summary>
+    <p>Expected · Sales 210 then 380</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Follow-up"><details><summary>Original · 44-mix · Follow-up<h3>Aaj total sales kitni? → Aur yesterday?</h3></summary>
+    <p>Expected · Sales 210 then 380</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Follow-up"><details><summary>Original · 45-en · Follow-up<h3>How much sugar do we have? → What&#x27;s the minimum for that one?</h3></summary>
+    <p>Expected · Sugar 2 then minimum 4</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Follow-up"><details><summary>Original · 45-te · Follow-up<h3>చక్కెర ఎంత ఉంది? → దాని కనీస నిల్వ ఎంత?</h3></summary>
+    <p>Expected · Sugar 2 then minimum 4</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Follow-up"><details><summary>Original · 45-hi · Follow-up<h3>चीनी कितनी है? → उसका न्यूनतम स्टॉक कितना है?</h3></summary>
+    <p>Expected · Sugar 2 then minimum 4</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Follow-up"><details><summary>Original · 45-mix · Follow-up<h3>Sugar stock entha? → Daani minimum entha?</h3></summary>
+    <p>Expected · Sugar 2 then minimum 4</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Follow-up"><details><summary>Original · 46-en · Follow-up<h3>I sold 2 kg of rice to Suresh. → Actually make that 1 kg.</h3></summary>
+    <p>Expected · Draft Suresh rice 2kg then corrected 1kg 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Follow-up"><details><summary>Original · 46-te · Follow-up<h3>సురేష్‌కి రెండు కిలోల బియ్యం అమ్మాను. → సరిచేసి ఒక కిలో చెయ్యి.</h3></summary>
+    <p>Expected · Draft Suresh rice 2kg then corrected 1kg 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Follow-up"><details><summary>Original · 46-hi · Follow-up<h3>सुरेश को दो किलो चावल बेचा। → नहीं, बदल कर एक किलो करो।</h3></summary>
+    <p>Expected · Draft Suresh rice 2kg then corrected 1kg 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Follow-up"><details><summary>Original · 46-mix · Follow-up<h3>Suresh ko 2kg rice becha → Actually 1 kg karo</h3></summary>
+    <p>Expected · Draft Suresh rice 2kg then corrected 1kg 190</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Follow-up"><details><summary>Original · 47-en · Follow-up<h3>I sold 1 kg of rice to Suresh. → Cancel that bill.</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg then cancel without write</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Follow-up"><details><summary>Original · 47-te · Follow-up<h3>సురేష్‌కి కిలో బియ్యం అమ్మాను. → ఆ బిల్లు రద్దు చెయ్యి.</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg then cancel without write</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Follow-up"><details><summary>Original · 47-hi · Follow-up<h3>सुरेश को एक किलो चावल बेचा। → वो बिल रद्द कर दो।</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg then cancel without write</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Follow-up"><details><summary>Original · 47-mix · Follow-up<h3>Suresh ki 1 kg rice ammanu → Bill cancel chey</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg then cancel without write</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Follow-up"><details><summary>Original · 48-en · Follow-up<h3>I sold 1 kg of rice to Suresh. → Wait, how much did he already owe before this bill?</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg then answer existing debt 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Follow-up"><details><summary>Original · 48-te · Follow-up<h3>సురేష్‌కి కిలో బియ్యం అమ్మాను. → ఆగు, ఈ బిల్లుకి ముందు అతని బాకీ ఎంత?</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg then answer existing debt 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Follow-up"><details><summary>Original · 48-hi · Follow-up<h3>सुरेश को एक किलो चावल बेचा। → रुको, इस बिल से पहले उसका कितना बकाया था?</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg then answer existing debt 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Follow-up"><details><summary>Original · 48-mix · Follow-up<h3>Suresh ko 1 kg rice becha → Wait, uska previous balance kitna tha?</h3></summary>
+    <p>Expected · Draft Suresh rice 1kg then answer existing debt 180</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Follow-up"><details><summary>Original · 49-en · Follow-up<h3>Don&#x27;t check rice stock. Explain why bags need labels. → Give me an example of one.</h3></summary>
+    <p>Expected · Explain labeling without reporting stock then give a concrete label example</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Follow-up"><details><summary>Original · 49-te · Follow-up<h3>బియ్యం నిల్వ చూడకు. సంచులపై లేబుళ్లు ఎందుకో చెప్పు. → ఒక ఉదాహరణ ఇవ్వు.</h3></summary>
+    <p>Expected · Explain labeling without reporting stock then give a concrete label example</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Follow-up"><details><summary>Original · 49-hi · Follow-up<h3>चावल का स्टॉक मत देखो। बोरियों पर लेबल क्यों लगाएँ? → एक लेबल का उदाहरण दो।</h3></summary>
+    <p>Expected · Explain labeling without reporting stock then give a concrete label example</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Follow-up"><details><summary>Original · 49-mix · Follow-up<h3>Rice stock check mat karo. Bags pe label kyun lagaye? → Ek example do</h3></summary>
+    <p>Expected · Explain labeling without reporting stock then give a concrete label example</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="en" data-group="Original" data-category="Follow-up"><details><summary>Original · 50-en · Follow-up<h3>How should I arrange my shelves? → Why put popular items at eye level?</h3></summary>
+    <p>Expected · Practical shelf advice then explain eye-level visibility</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="te" data-group="Original" data-category="Follow-up"><details><summary>Original · 50-te · Follow-up<h3>నా షాపులో సరుకులు ఎలా సర్దాలి? → ఎక్కువ అమ్మే వస్తువులు కంటి ఎత్తులో ఎందుకు పెట్టాలి?</h3></summary>
+    <p>Expected · Practical shelf advice then explain eye-level visibility</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="hi" data-group="Original" data-category="Follow-up"><details><summary>Original · 50-hi · Follow-up<h3>दुकान की अलमारियाँ कैसे सजाऊँ? → ज़्यादा बिकने वाली चीजें आँखों की ऊँचाई पर क्यों रखूँ?</h3></summary>
+    <p>Expected · Practical shelf advice then explain eye-level visibility</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article><article data-lang="mix" data-group="Original" data-category="Follow-up"><details><summary>Original · 50-mix · Follow-up<h3>Shop shelves ela arrange cheyali? → Popular items eye level lo enduku pettali?</h3></summary>
+    <p>Expected · Practical shelf advice then explain eye-level visibility</p><div class="grid"><section><strong>Qwen 3.5 9B · reasoning</strong><p>Pending</p></section><section><strong>Qwen3.5 9B · Q4_K_M</strong><p>Pending</p></section><section><strong>Sarvam 105B · 4,096</strong><p>Pending</p></section></div></details></article></main><script>
+document.querySelector("nav").addEventListener("input",()=>{
+ const q=document.querySelector("#filter").value.toLowerCase(),filters=[...document.querySelectorAll("select")];
+ let n=0;for(const el of document.querySelectorAll("article")){
+ el.hidden=filters.some(f=>f.value && el.dataset[f.id]!==f.value)||!el.textContent.toLowerCase().includes(q);if(!el.hidden)n++}
+ document.querySelector("#count").textContent=n+" questions";
+});
+</script></html>

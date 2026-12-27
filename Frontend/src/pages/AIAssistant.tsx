@@ -56,7 +56,7 @@ export default function AIAssistant() {
     state,
     turns, readHistory, historyUnavailable, result, decideStock, editPayment, editLine,
     energy,playbackLevel,
-    transcript,
+    reviewSpeech, transcript,
     spokenReply,
     pendingSale,
     saleSuccessMessage,
@@ -524,6 +524,12 @@ export default function AIAssistant() {
 
       {/* Bottom Text Fallback Input */}
       <div className="voice-compose border-t border-[#E2E8F0] bg-white px-4 md:px-8 py-3">
+        {reviewSpeech && <div className="max-w-4xl mx-auto mb-2 text-sm text-teal-950" role="status">
+          <p>{spokenReply}</p>
+          <p className="break-words">{reviewSpeech}</p>
+          <button type="button" disabled={busy || !!textInput.trim()} className="underline font-semibold disabled:opacity-50"
+            onClick={()=>setTextInput(reviewSpeech)}>Edit transcript before sending</button>
+        </div>}
         <form onSubmit={handleSendText} className="max-w-4xl mx-auto flex items-center gap-2">
           <input
             type="text"

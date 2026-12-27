@@ -68,6 +68,7 @@ export interface VoiceSessionHook {
   connect: () => void;
   disconnect: () => void;
   startListening: (language?: string) => Promise<void>;
+  reviewSpeech: string;
   continuous: boolean;
   endSession: () => void;
   stopListening: () => void;
@@ -112,6 +113,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     const turn = {id: 'temporary-' + ++serial.current, day, time, question, answer, voice};
     setTurns(old => [...old, turn]);
   }, []);
+  const [reviewSpeech,setReviewSpeech] = useState("");
   const [continuous, setContinuous] = useState(false);
   const enabled = useRef(false);
   const { token } = useAuth();
@@ -306,6 +308,15 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         if (wsRef.current !== ws) return;
         try {
           const msg = JSON.parse(event.data);
+          if (msg.reviewSpeech) {
+            disableLoop();
+            expectAudio.current=false;
+            setReviewSpeech(pendingQuestion.current);
+            pendingQuestion.current="";
+            setSpokenReply(msg.spokenReply);
+            setState("READY");
+            return;
+          }
           if (msg.type === 'history_page') {
             requests.current.get(msg.requestId)?.(msg.page);
             return;
@@ -467,6 +478,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       setContinuous(handsFree);
     }
     const clearPrevious = () => {
+      setReviewSpeech("");
       setErrorMessage(null);
       setSaleSuccessMessage(null);
       setTranscript('');
@@ -593,6 +605,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       const turn = generation.current;
       setResult(null);
       setSpokenReply('');
+      setReviewSpeech("");
       pendingQuestion.current = text;
       setTranscript(text);
       setState('PROCESSING');
@@ -738,7 +751,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     connect,
     disconnect,
     startListening: listen,
-    continuous, endSession,
+    reviewSpeech, continuous, endSession,
     stopListening,
     sendTextCommand,
     confirmSale,
