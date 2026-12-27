@@ -117,6 +117,15 @@ public class GroqConversation {
         return null;
     }
 
+    public JsonNode plan(ArrayNode messages) {
+        return attempt(messages, null, msg -> {
+            try {
+                var p=mapper.readTree(msg.path("content").asText(""));
+                return p!=null && p.path("op").isTextual()?p:null;
+            } catch (java.io.IOException ignored) { return null; }
+        });
+    }
+
     private <T> T attempt(ArrayNode messages, ArrayNode tools, Function<JsonNode,T> parse) {
         if (client == null) return null;
         for (String model : MODELS) {

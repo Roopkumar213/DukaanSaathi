@@ -72,7 +72,7 @@ public final class SarvamRealtime implements WebSocket.Listener, AutoCloseable {
                 .thenCompose(ws -> ws.sendText("{\"event\":\"end\"}", true))
                 .exceptionally(error -> { close(); return null; });
         try {
-            return result.get(5, TimeUnit.SECONDS);
+            return result.get(2, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return null;

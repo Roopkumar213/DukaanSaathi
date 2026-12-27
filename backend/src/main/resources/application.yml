@@ -25,7 +25,7 @@ dukaanai:
     provider: ${AI_PROVIDER:sarvam}
     sarvam:
       api-key: ${SARVAM_API_KEY:}
-      model: ${SARVAM_MODEL:sarvam-105b-conversations}
+      model: ${SARVAM_MODEL:sarvam-105b}
   payment:
     webhook-secret: ${UPI_WEBHOOK_SECRET:dukaansaathi-upi-webhook-test-secret}
     verification-provider: ${UPI_VERIFICATION_PROVIDER:manual}

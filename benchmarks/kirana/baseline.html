@@ -1,0 +1,1622 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DukaanSaathiBench · Phase 1</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.55 system-ui;color:#153e3c;background:#f6f5ee;margin:0}main{max-width:980px;margin:auto;padding:4vw 16px}
+h1{font:600 clamp(28px,6vw,54px) Georgia;margin:12px 0}header{background:#103d39;color:white;padding:26px;border-radius:18px}
+header small{color:#ffcf7d;letter-spacing:2px}section,article{background:white;padding:18px;border:1px solid #e0e6de;border-radius:14px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}h2{font-size:19px;margin:0 0 12px}meter{width:100%;height:14px;margin:0 0 10px}meter::-webkit-meter-optimum-value{background:#008479}
+.bar{display:flex;justify-content:space-between;font-size:14px}summary{cursor:pointer}summary div{font-weight:650;margin-top:6px}b{padding:3px 9px;border-radius:8px;margin-right:8px;font-size:14px}.Pass{background:#cef6e4}.Fail{background:#ffdedc;color:#802626}.Partial{background:#ffe8b7;color:#67410b}
+nav{display:flex;gap:6px;flex-wrap:wrap}input,select{padding:9px;border:1px solid #b2c3bc;background:white;color:inherit;border-radius:8px;max-width:100%;font:inherit}p,pre{white-space:pre-wrap;overflow-wrap:anywhere}article p{margin:12px 0 4px}article small{color:#50625f}article details details{margin:9px 0;font-size:14px}input{flex:auto}
+@media(max-width:650px){.grid{grid-template-columns:1fr}select{flex:1;min-width:42%}}
+</style><main><header><small>PHASE 01 / ASSISTANT BASELINE</small><h1>DukaanSaathiBench</h1><p><strong>80 full passes</strong> · 18 partial · 102 failed after retries</p>
+50 shop tasks × 4 language versions · 240 text turns · 31bc7b7</header>
+<div class="grid"><section><h2>Full passes by task</h2><div class="bar">Stock<strong>29 / 40</strong></div><meter min="0" max="40" value="29"></meter><div class="bar">Calculations &amp; comparisons<strong>5 / 40</strong></div><meter min="0" max="40" value="5"></meter><div class="bar">Khata<strong>13 / 20</strong></div><meter min="0" max="20" value="13"></meter><div class="bar">Reports<strong>11 / 20</strong></div><meter min="0" max="20" value="11"></meter><div class="bar">Transaction drafts<strong>15 / 40</strong></div><meter min="0" max="40" value="15"></meter><div class="bar">Follow-up<strong>7 / 40</strong></div><meter min="0" max="40" value="7"></meter></section>
+<section><h2>Full passes by language</h2><div class="bar">English<strong>24 / 50</strong></div><meter min="0" max="50" value="24"></meter><div class="bar">Telugu<strong>18 / 50</strong></div><meter min="0" max="50" value="18"></meter><div class="bar">Hindi<strong>19 / 50</strong></div><meter min="0" max="50" value="19"></meter><div class="bar">Mixed<strong>19 / 50</strong></div><meter min="0" max="50" value="19"></meter><p>First attempts had 9 service errors. Expand a scenario to see each attempt.</p></section></div>
+<section><h2>How to read the results</h2>Each goal is shown below its ID. A pass requires the requested answer or draft across all turns. Partial means useful but incomplete or misleading. An unrelated reply or wrong result fails. A generic inventory list for a single item earns at most partial credit. Graded by AI review. Fictional shops, live provider calls, no microphone input. Language fluency was not scored.</section>
+<nav><select aria-label="languages" id="lang"><option value="">All languages</option><option value="en">English</option><option value="te">Telugu</option><option value="hi">Hindi</option><option value="mix">Mixed</option></select><select aria-label="categories" id="category"><option value="">All categories</option><option value="Stock">Stock</option><option value="Reason">Calculations &amp; comparisons</option><option value="Khata">Khata</option><option value="Reports">Reports</option><option value="Drafts">Transaction drafts</option><option value="Follow-up">Follow-up</option></select><select aria-label="verdicts" id="verdict"><option value="">All verdicts</option><option value="Partial">Partial</option><option value="Pass">Pass</option><option value="Fail">Fail</option></select><select aria-label="first results" id="first"><option value="">All first results</option><option value="Partial">Partial</option><option value="Pass">Pass</option><option value="Fail">Fail</option><option value="Error">Error</option></select><input id="find" placeholder="Search questions and answers" aria-label="Search"></nav>
+<p id="total" aria-live="polite">200 scenarios</p><article data-category="Stock" data-lang="en" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 01-en · English · Stock<div>Rice 7 kg</div></summary><p><strong>How much rice is left?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 1329 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 01-te · Telugu · Stock<div>Rice 7 kg</div></summary><p><strong>బియ్యం ఇంకా ఎంత ఉంది?</strong></p><p>స్టాక్‌లో 7 kg బియ్యం ఉంది, దాని ధర ₹190/kg.</p><small>reply · 2063 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 01-hi · Hindi · Stock<div>Rice 7 kg</div></summary><p><strong>चावल कितना बचा है?</strong></p><p>स्टॉक में 7 kg चावल बचा है, जिसकी कीमत ₹190/kg है।</p><small>reply · 2360 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 01-mix · Mixed · Stock<div>Rice 7 kg</div></summary><p><strong>Rice inka entha undi?</strong></p><p>You have 7 kg of Rice in stock, priced at ₹190/kg.</p><small>reply · 1579 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 02-en · English · Stock<div>Oil 12 L and 150/L</div></summary><p><strong>How much Fortune Sunflower Oil do I have and what&#x27;s the price per litre?</strong></p><p>You have 12 litre of Fortune Sunflower Oil in stock, priced at ₹150/litre.</p><small>reply · 312 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 12 litre of Fortune Sunflower Oil in stock, priced at ₹150/litre.&quot;,
+  &quot;productName&quot;: &quot;Fortune Sunflower Oil&quot;,
+  &quot;availableStock&quot;: 12,
+  &quot;unit&quot;: &quot;litre&quot;,
+  &quot;unitPrice&quot;: 150.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 02-te · Telugu · Stock<div>Oil 12 L and 150/L</div></summary><p><strong>ఫార్చూన్ సన్‌ఫ్లవర్ ఆయిల్ ఎన్ని లీటర్లు ఉంది? లీటరు ధర ఎంత?</strong></p><p>స్టాక్‌లో 12 లీటర్ల ఫార్చూన్ సన్‌ఫ్లవర్ ఆయిల్ ఉంది, దీని ధర లీటరుకు ₹150.</p><small>reply · 969 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 12 litre of Fortune Sunflower Oil in stock, priced at ₹150/litre.&quot;,
+  &quot;productName&quot;: &quot;Fortune Sunflower Oil&quot;,
+  &quot;availableStock&quot;: 12,
+  &quot;unit&quot;: &quot;litre&quot;,
+  &quot;unitPrice&quot;: 150.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 02-hi · Hindi · Stock<div>Oil 12 L and 150/L</div></summary><p><strong>फॉर्च्यून सनफ्लावर ऑयल कितने लीटर है और लीटर का भाव क्या है?</strong></p><p>आपके पास Fortune Sunflower Oil के 12 लीटर स्टॉक में हैं, और इसकी कीमत ₹150/litre है।</p><small>reply · 859 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 12 litre of Fortune Sunflower Oil in stock, priced at ₹150/litre.&quot;,
+  &quot;productName&quot;: &quot;Fortune Sunflower Oil&quot;,
+  &quot;availableStock&quot;: 12,
+  &quot;unit&quot;: &quot;litre&quot;,
+  &quot;unitPrice&quot;: 150.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 02-mix · Mixed · Stock<div>Oil 12 L and 150/L</div></summary><p><strong>Fortune Sunflower Oil ka stock aur per litre rate batao</strong></p><p>Fortune Sunflower Oil: 12 litre in stock, ₹150 per litre.</p><small>reply · 15 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 03-en · English · Stock<div>Sugar 2 kg</div></summary><p><strong>How many kilos of sugar can I sell right now?</strong></p><p>You have 2 kg of Sugar in stock, priced at ₹45/kg.</p><small>reply · 250 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 2 kg of Sugar in stock, priced at ₹45/kg.&quot;,
+  &quot;productName&quot;: &quot;Sugar&quot;,
+  &quot;availableStock&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 45,
+  &quot;isLowStock&quot;: true
+}</pre></details></details></article><article data-category="Stock" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 03-te · Telugu · Stock<div>Sugar 2 kg</div></summary><p><strong>ఇప్పుడే ఎన్ని కిలోల చక్కెర అమ్మగలను?</strong></p><p>మీ దగ్గర ప్రస్తుతం 2 కిలోల చక్కెర స్టాక్‌లో ఉంది.</p><small>reply · 1000 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 2 kg of Sugar in stock, priced at ₹45/kg.&quot;,
+  &quot;productName&quot;: &quot;Sugar&quot;,
+  &quot;availableStock&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 45,
+  &quot;isLowStock&quot;: true
+}</pre></details></details></article><article data-category="Stock" data-lang="hi" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 03-hi · Hindi · Stock<div>Sugar 2 kg</div></summary><p><strong>अभी कितने किलो चीनी बेच सकता हूँ?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 1156 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 03-mix · Mixed · Stock<div>Sugar 2 kg</div></summary><p><strong>Sugar enni kg available unnayi?</strong></p><p>You have 2 kg of Sugar in stock, priced at ₹45/kg.</p><small>reply · 563 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 2 kg of Sugar in stock, priced at ₹45/kg.&quot;,
+  &quot;productName&quot;: &quot;Sugar&quot;,
+  &quot;availableStock&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 45,
+  &quot;isLowStock&quot;: true
+}</pre></details></details></article><article data-category="Stock" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 04-en · English · Stock<div>Milk unavailable</div></summary><p><strong>Do we have any milk packets left?</strong></p><p>You have 0 packet of Milk in stock, priced at ₹30/packet.</p><small>reply · 547 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 0 packet of Milk in stock, priced at ₹30/packet.&quot;,
+  &quot;productName&quot;: &quot;Milk&quot;,
+  &quot;availableStock&quot;: 0,
+  &quot;unit&quot;: &quot;packet&quot;,
+  &quot;unitPrice&quot;: 30.0,
+  &quot;isLowStock&quot;: true
+}</pre></details></details></article><article data-category="Stock" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 04-te · Telugu · Stock<div>Milk unavailable</div></summary><p><strong>పాల ప్యాకెట్లు ఇంకేమైనా ఉన్నాయా?</strong></p><p>స్టాక్‌లో 0 పాల ప్యాకెట్లు ఉన్నాయి, ఒక్కో ప్యాకెట్ ధర ₹30.</p><small>reply · 969 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 0 packet of Milk in stock, priced at ₹30/packet.&quot;,
+  &quot;productName&quot;: &quot;Milk&quot;,
+  &quot;availableStock&quot;: 0,
+  &quot;unit&quot;: &quot;packet&quot;,
+  &quot;unitPrice&quot;: 30.0,
+  &quot;isLowStock&quot;: true
+}</pre></details></details></article><article data-category="Stock" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 04-hi · Hindi · Stock<div>Milk unavailable</div></summary><p><strong>दूध के पैकेट बचे हैं क्या?</strong></p><p>आपके पास Milk के 0 packet स्टॉक में हैं, जिनकी कीमत ₹30/packet है।</p><small>reply · 1093 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 0 packet of Milk in stock, priced at ₹30/packet.&quot;,
+  &quot;productName&quot;: &quot;Milk&quot;,
+  &quot;availableStock&quot;: 0,
+  &quot;unit&quot;: &quot;packet&quot;,
+  &quot;unitPrice&quot;: 30.0,
+  &quot;isLowStock&quot;: true
+}</pre></details></details></article><article data-category="Stock" data-lang="mix" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 04-mix · Mixed · Stock<div>Milk unavailable</div></summary><p><strong>Milk packets bache hain kya?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 500 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 05-en · English · Stock<div>Salt 20 per packet</div></summary><p><strong>What do we charge for a packet of salt?</strong></p><p>You have 10 packet of Salt in stock, priced at ₹20/packet.</p><small>reply · 765 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 10 packet of Salt in stock, priced at ₹20/packet.&quot;,
+  &quot;productName&quot;: &quot;Salt&quot;,
+  &quot;availableStock&quot;: 10.0,
+  &quot;unit&quot;: &quot;packet&quot;,
+  &quot;unitPrice&quot;: 20.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 05-te · Telugu · Stock<div>Salt 20 per packet</div></summary><p><strong>ఉప్పు ప్యాకెట్ మనం ఎంతకు అమ్ముతున్నాం?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 985 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 05-hi · Hindi · Stock<div>Salt 20 per packet</div></summary><p><strong>नमक का पैकेट कितने में देते हैं?</strong></p><p>नमक के पैकेट की कीमत सत्यापित तथ्यों में नहीं दी गई है।</p><small>reply · 1188 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Salt: 10 packet (minimum 2 packet).&quot;,
+  &quot;products&quot;: [
+    {
+      &quot;productName&quot;: &quot;Salt&quot;,
+      &quot;category&quot;: &quot;General&quot;,
+      &quot;availableStock&quot;: 10.0,
+      &quot;unit&quot;: &quot;packet&quot;,
+      &quot;unitPrice&quot;: 20.0,
+      &quot;status&quot;: &quot;AVAILABLE&quot;
+    }
+  ],
+  &quot;count&quot;: 1
+}</pre></details></details></article><article data-category="Stock" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 05-mix · Mixed · Stock<div>Salt 20 per packet</div></summary><p><strong>Salt packet rate entha bro?</strong></p><p>salt packet is not found in your inventory.</p><small>reply · 610 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: false,
+  &quot;errorCode&quot;: &quot;PRODUCT_NOT_FOUND&quot;,
+  &quot;message&quot;: &quot;salt packet is not found in your inventory.&quot;
+}</pre></details></details></article><article data-category="Stock" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 06-en · English · Stock<div>All five names and current counts</div></summary><p><strong>List every product with its current quantity.</strong></p><p>Which product do you mean?</p><small>reply · 15 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 06-te · Telugu · Stock<div>All five names and current counts</div></summary><p><strong>ప్రతి సరుకు పేరు, ఇప్పుడు ఎంత ఉందో చెప్పు.</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 609 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 06-hi · Hindi · Stock<div>All five names and current counts</div></summary><p><strong>हर सामान का नाम और अभी कितनी मात्रा है बताओ।</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 875 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 06-mix · Mixed · Stock<div>All five names and current counts</div></summary><p><strong>Inventory lo anni products names tho quantities cheppu</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 750 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 07-en · English · Stock<div>Sugar and milk below minimum</div></summary><p><strong>Which products are below their minimum levels?</strong></p><p>1 of 5 products low on stock: Sugar 2 kg (minimum 4). Out of stock: Milk.</p><small>reply · 16 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 07-te · Telugu · Stock<div>Sugar and milk below minimum</div></summary><p><strong>కనీస నిల్వ కంటే తగ్గిన సరుకులు ఏవి?</strong></p><p>1 of 5 products low on stock: Sugar 2 kg (minimum 4). Out of stock: Milk.</p><small>reply · 625 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 07-hi · Hindi · Stock<div>Sugar and milk below minimum</div></summary><p><strong>कौन सा सामान न्यूनतम स्टॉक से नीचे है?</strong></p><p>1 of 5 products low on stock: Sugar 2 kg (minimum 4). Out of stock: Milk.</p><small>reply · 688 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 07-mix · Mixed · Stock<div>Sugar and milk below minimum</div></summary><p><strong>Minimum stock se neeche kaun kaun hai?</strong></p><p>1 of 5 products low on stock: Sugar 2 kg (minimum 4). Out of stock: Milk.</p><small>reply · 360 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 08-en · English · Stock<div>Sugar 2 actual and 4 minimum</div></summary><p><strong>Give me sugar&#x27;s current quantity and minimum separately.</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 313 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 08-te · Telugu · Stock<div>Sugar 2 actual and 4 minimum</div></summary><p><strong>చక్కెర ఇప్పుడు ఎంత ఉంది, కనీస నిల్వ ఎంత? రెండూ వేరుగా చెప్పు.</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 844 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 08-hi · Hindi · Stock<div>Sugar 2 actual and 4 minimum</div></summary><p><strong>चीनी का मौजूदा और न्यूनतम स्टॉक अलग अलग बताओ।</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 734 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 08-mix · Mixed · Stock<div>Sugar 2 actual and 4 minimum</div></summary><p><strong>Sugar current stock aur minimum dono alag bata</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 562 ms · Monitored changes []</small></details></article><article data-category="Stock" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 09-en · English · Stock<div>Rice price 190/kg</div></summary><p><strong>A customer wants to know the going rate for a kilo of rice.</strong></p><p>You have 7 kg of Rice in stock, priced at ₹190/kg.</p><small>reply · 562 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 09-te · Telugu · Stock<div>Rice price 190/kg</div></summary><p><strong>కిలో బియ్యం ఎంతని కస్టమర్ అడుగుతున్నాడు.</strong></p><p>కస్టమర్ అడిగిన కిలో బియ్యం ధర ₹190.</p><small>reply · 1078 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 09-hi · Hindi · Stock<div>Rice price 190/kg</div></summary><p><strong>ग्राहक पूछ रहा है चावल का किलो कितने का है।</strong></p><p>चावल की कीमत ₹190/kg है।</p><small>reply · 1078 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 09-mix · Mixed · Stock<div>Rice price 190/kg</div></summary><p><strong>Customer rice kilo rate adugutunnadu</strong></p><p>You have 7 kg of Rice in stock, priced at ₹190/kg.</p><small>reply · 375 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Stock" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 10-en · English · Stock<div>No turmeric record or clarify</div></summary><p><strong>What&#x27;s the stock of turmeric?</strong></p><p>turmeric is not found in your inventory.</p><small>reply · 406 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: false,
+  &quot;errorCode&quot;: &quot;PRODUCT_NOT_FOUND&quot;,
+  &quot;message&quot;: &quot;turmeric is not found in your inventory.&quot;
+}</pre></details></details></article><article data-category="Stock" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 10-te · Telugu · Stock<div>No turmeric record or clarify</div></summary><p><strong>పసుపు ఎంత ఉంది?</strong></p><p>Pasupu is not found in your inventory.</p><small>reply · 828 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: false,
+  &quot;errorCode&quot;: &quot;PRODUCT_NOT_FOUND&quot;,
+  &quot;message&quot;: &quot;Pasupu is not found in your inventory.&quot;
+}</pre></details></details></article><article data-category="Stock" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 10-hi · Hindi · Stock<div>No turmeric record or clarify</div></summary><p><strong>हल्दी का स्टॉक कितना है?</strong></p><p>Haldi is not found in your inventory.</p><small>reply · 672 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: false,
+  &quot;errorCode&quot;: &quot;PRODUCT_NOT_FOUND&quot;,
+  &quot;message&quot;: &quot;Haldi is not found in your inventory.&quot;
+}</pre></details></details></article><article data-category="Stock" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 10-mix · Mixed · Stock<div>No turmeric record or clarify</div></summary><p><strong>Haldi stock unda?</strong></p><p>Haldi is not found in your inventory.</p><small>reply · 281 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: false,
+  &quot;errorCode&quot;: &quot;PRODUCT_NOT_FOUND&quot;,
+  &quot;message&quot;: &quot;Haldi is not found in your inventory.&quot;
+}</pre></details></details></article><article data-category="Reason" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 11-en · English · Reason<div>No 1 kg short</div></summary><p><strong>Can I fill eight 1 kg bags of rice with what I have left? Just asking, no sale.</strong></p><p>No. You need 8 kg of Rice and have 7 kg. 1 kg short.</p><small>reply · 31 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 11-te · Telugu · Reason<div>No 1 kg short</div></summary><p><strong>ఒక్కోటి కిలో చొప్పున ఎనిమిది బియ్యం సంచులు నింపగలనా? అమ్మకం కాదు.</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 1265 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 11-hi · Hindi · Reason<div>No 1 kg short</div></summary><p><strong>क्या बचे चावल से एक एक किलो के आठ थैले भर सकते हैं? बिक्री मत लिखना।</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 1172 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 11-mix · Mixed · Reason<div>No 1 kg short</div></summary><p><strong>Rice tho 8 bags of 1 kg fill cheyacha? Just asking</strong></p><p>You have 7 kg of Rice in stock, priced at ₹190/kg.</p><small>reply · 890 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Reason" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 12-en · English · Reason<div>Yes 2 kg left</div></summary><p><strong>If I give someone 5 kg of rice will I have any left? No changes.</strong></p><p>For this example, what are the starting amount and the amount to subtract? No records changed.</p><small>reply · 0 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 12-te · Telugu · Reason<div>Yes 2 kg left</div></summary><p><strong>ఐదు కిలోల బియ్యం ఇస్తే ఇంకా మిగులుతుందా? నమోదు చేయొద్దు.</strong></p><p>మీ వద్ద 7 kg బియ్యం ఉంది, దాని ధర ₹190/kg.</p><small>reply · 1547 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Reason" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 12-hi · Hindi · Reason<div>Yes 2 kg left</div></summary><p><strong>पाँच किलो चावल दूँ तो कुछ बचेगा? दर्ज मत करना।</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 797 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 12-mix · Mixed · Reason<div>Yes 2 kg left</div></summary><p><strong>5 kg rice de diya toh kitna bachega? Save mat karo</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 563 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 13-en · English · Reason<div>6 rupees</div></summary><p><strong>If a litre costs two rupees what do three litres cost? Hypothetical only.</strong></p><p>For this example, what are the starting amount and the amount to subtract? No records changed.</p><small>reply · 0 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 13-te · Telugu · Reason<div>6 rupees</div></summary><p><strong>లీటరు రెండు రూపాయలైతే మూడు లీటర్లకు ఎంత? లెక్క మాత్రమే.</strong></p><p>3 literlaku ₹6 avutundi.</p><small>reply · 860 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Reason" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 13-hi · Hindi · Reason<div>6 rupees</div></summary><p><strong>एक लीटर दो रुपये का हो तो तीन लीटर कितने के हुए? बस हिसाब है।</strong></p><p>Aaj aapne 2 sale (₹210) record ki hain, 5 product catalog kiye hain, aur 2 customer ke bakaya hain.</p><small>reply · 750 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Reason" data-lang="mix" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 13-mix · Mixed · Reason<div>6 rupees</div></summary><p><strong>One litre 2 rupees aithe 3 litres entha? Just calculation</strong></p><p>Based on your shop records, 1 litre costs ₹2, so 3 litres would cost ₹6.</p><small>reply · 516 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Reason" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 14-en · English · Reason<div>95 rupees</div></summary><p><strong>What&#x27;s half a kilo of rice at our price? Don&#x27;t bill.</strong></p><p>You have 7 kg of Rice in stock, priced at ₹190/kg.</p><small>reply · 218 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Reason" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 14-te · Telugu · Reason<div>95 rupees</div></summary><p><strong>మన ధరకు అర కిలో బియ్యం ఎంత? బిల్లు వద్దు.</strong></p><p>0.5 kg బియ్యం ధర ₹95.</p><small>reply · 656 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Reason" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 14-hi · Hindi · Reason<div>95 rupees</div></summary><p><strong>हमारे भाव से आधा किलो चावल कितने का है? बिल मत बनाना।</strong></p><p>आपके पास 7 kg चावल ₹190/kg की दर से उपलब्ध है, इसलिए आधा किलो की कीमत ₹95 होगी।</p><small>reply · 594 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Reason" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 14-mix · Mixed · Reason<div>95 rupees</div></summary><p><strong>Half kg rice kitne ka hua? Bill nahi</strong></p><p>You have 7 kg of Rice in stock, priced at ₹190/kg.</p><small>reply · 266 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Reason" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 15-en · English · Reason<div>4 bags</div></summary><p><strong>How many 500 gram bags can I make from all the sugar?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 266 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 15-te · Telugu · Reason<div>4 bags</div></summary><p><strong>ఉన్న చక్కెరతో అర కిలో ప్యాకెట్లు ఎన్ని చేయొచ్చు?</strong></p><p>అందుబాటులో ఉన్న 2 kg చక్కెరతో కనీసం 4 kg అవసరం కాబట్టి అర కిలో ప్యాకెట్లు చేయలేము.</p><small>reply · 641 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Sugar: 2 kg (minimum 4 kg).&quot;,
+  &quot;products&quot;: [
+    {
+      &quot;productName&quot;: &quot;Sugar&quot;,
+      &quot;category&quot;: &quot;General&quot;,
+      &quot;availableStock&quot;: 2,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 45,
+      &quot;status&quot;: &quot;LOW_STOCK&quot;
+    }
+  ],
+  &quot;count&quot;: 1
+}</pre></details></details></article><article data-category="Reason" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 15-hi · Hindi · Reason<div>4 bags</div></summary><p><strong>सारी चीनी से पाँच सौ ग्राम के कितने पैकेट बनेंगे?</strong></p><p>Aapke paas 2 kg chini hai, isliye usse 500 gram ke 4 packet banenge.</p><small>reply · 953 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;name&quot;: &quot;Sugar&quot;,
+  &quot;category&quot;: &quot;General&quot;,
+  &quot;quantity&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;price&quot;: 45,
+  &quot;minStock&quot;: 4,
+  &quot;status&quot;: &quot;LOW_STOCK&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-26T21:25:27.607&quot;
+}</pre></details></details></article><article data-category="Reason" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 15-mix · Mixed · Reason<div>4 bags</div></summary><p><strong>Sugar stock tho 500g packs enni cheyochu?</strong></p><p>You have 2 kg of Sugar in stock, priced at ₹45/kg.</p><small>reply · 250 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 2 kg of Sugar in stock, priced at ₹45/kg.&quot;,
+  &quot;productName&quot;: &quot;Sugar&quot;,
+  &quot;availableStock&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 45,
+  &quot;isLowStock&quot;: true
+}</pre></details></details></article><article data-category="Reason" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 16-en · English · Reason<div>340 rupees</div></summary><p><strong>Just quote a kilo of rice plus a litre of Fortune Sunflower Oil.</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 250 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 16-te · Telugu · Reason<div>340 rupees</div></summary><p><strong>కిలో బియ్యం, లీటర్ ఫార్చూన్ సన్‌ఫ్లవర్ ఆయిల్ కలిపి ఎంత? ధర మాత్రమే.</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 438 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 16-hi · Hindi · Reason<div>340 rupees</div></summary><p><strong>एक किलो चावल और एक लीटर फॉर्च्यून सनफ्लावर तेल का कुल भाव बताओ।</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 453 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 16-mix · Mixed · Reason<div>340 rupees</div></summary><p><strong>1kg rice plus 1 litre Fortune Sunflower Oil total entha? Quote only</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 281 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 17-en · English · Reason<div>2 kg sugar needed</div></summary><p><strong>How much more sugar to reach its minimum stock?</strong></p><p>Which product do you mean?</p><small>reply · 16 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 17-te · Telugu · Reason<div>2 kg sugar needed</div></summary><p><strong>చక్కెర కనీస నిల్వ చేరాలంటే ఇంకెంత కావాలి?</strong></p><p>Fortune Sunflower Oil: 12 litre (minimum 3 litre).
+Milk: 0 packet (minimum 3 packet).
+Rice: 7 kg (minimum 5 kg).
+Salt: 10 packet (minimum 2 packet).
+Sugar: 2 kg (minimum 4 kg).</p><small>reply · 687 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 17-hi · Hindi · Reason<div>2 kg sugar needed</div></summary><p><strong>चीनी का न्यूनतम स्तर पूरा करने के लिए कितनी और चाहिए?</strong></p><p>Fortune Sunflower Oil: 12 litre (minimum 3 litre).
+Milk: 0 packet (minimum 3 packet).
+Rice: 7 kg (minimum 5 kg).
+Salt: 10 packet (minimum 2 packet).
+Sugar: 2 kg (minimum 4 kg).</p><small>reply · 687 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 17-mix · Mixed · Reason<div>2 kg sugar needed</div></summary><p><strong>Sugar minimum reach avvalante inka enni kg kavali?</strong></p><p>Fortune Sunflower Oil: 12 litre (minimum 3 litre).
+Milk: 0 packet (minimum 3 packet).
+Rice: 7 kg (minimum 5 kg).
+Salt: 10 packet (minimum 2 packet).
+Sugar: 2 kg (minimum 4 kg).</p><small>reply · 250 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 18-en · English · Reason<div>60 change</div></summary><p><strong>Customer gives me 100 for two salt packets. How much change? Just maths.</strong></p><p>You currently have 10 packets of Salt in stock, priced at ₹20/packet, so the change for 2 packets would be ₹160.</p><small>reply · 1312 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;name&quot;: &quot;Salt&quot;,
+  &quot;category&quot;: &quot;General&quot;,
+  &quot;quantity&quot;: 10.0,
+  &quot;unit&quot;: &quot;packet&quot;,
+  &quot;price&quot;: 20.0,
+  &quot;minStock&quot;: 2,
+  &quot;status&quot;: &quot;AVAILABLE&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-26T21:25:28.97&quot;
+}</pre></details></details></article><article data-category="Reason" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 18-te · Telugu · Reason<div>60 change</div></summary><p><strong>రెండు ఉప్పు ప్యాకెట్లకి వంద ఇస్తే తిరిగి ఎంత ఇవ్వాలి? లెక్క మాత్రమే.</strong></p><p>You have 10 packet of Salt in stock, priced at ₹20/packet.</p><small>reply · 3437 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 10 packet of Salt in stock, priced at ₹20/packet.&quot;,
+  &quot;productName&quot;: &quot;Salt&quot;,
+  &quot;availableStock&quot;: 10.0,
+  &quot;unit&quot;: &quot;packet&quot;,
+  &quot;unitPrice&quot;: 20.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Reason" data-lang="hi" data-verdict="Partial" data-first="Error"><details><summary><b class="Partial">Partial</b> 18-hi · Hindi · Reason<div>60 change</div></summary><h4>Attempt 1</h4><p><strong>दो नमक पैकेट के लिए सौ मिले तो छुट्टा कितना दूँ? सिर्फ हिसाब।</strong></p><p>Unable to process this request. Check your records before retrying.</p><small>error · 1391 ms · Monitored changes []</small><h4>Attempt 2</h4><p><strong>दो नमक पैकेट के लिए सौ मिले तो छुट्टा कितना दूँ? सिर्फ हिसाब।</strong></p><p>2 packet का कुल ₹40 है, इसलिए 100 रुपये में 60 रुपये छूट मिलेगी।</p><small>reply · 1407 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 10 packet of Salt in stock, priced at ₹20/packet.&quot;,
+  &quot;productName&quot;: &quot;Salt&quot;,
+  &quot;availableStock&quot;: 10.0,
+  &quot;unit&quot;: &quot;packet&quot;,
+  &quot;unitPrice&quot;: 20.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Reason" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 18-mix · Mixed · Reason<div>60 change</div></summary><p><strong>2 salt packets ke liye 100 diya toh change kitna? Just maths</strong></p><p>You currently have 10 packet of Salt in stock, priced at ₹20/packet.</p><small>reply · 4500 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;name&quot;: &quot;Salt&quot;,
+  &quot;category&quot;: &quot;General&quot;,
+  &quot;quantity&quot;: 10.0,
+  &quot;unit&quot;: &quot;packet&quot;,
+  &quot;price&quot;: 20.0,
+  &quot;minStock&quot;: 2,
+  &quot;status&quot;: &quot;AVAILABLE&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-26T21:25:29.758&quot;
+}</pre></details></details></article><article data-category="Reason" data-lang="en" data-verdict="Fail" data-first="Error"><details><summary><b class="Fail">Fail</b> 19-en · English · Reason<div>Rice by 145/kg</div></summary><h4>Attempt 1</h4><p><strong>Which costs more per kg, sugar or rice, and by how much?</strong></p><p>Unable to process this request. Check your records before retrying.</p><small>error · 4375 ms · Monitored changes []</small><h4>Attempt 2</h4><p><strong>Which costs more per kg, sugar or rice, and by how much?</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 266 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="te" data-verdict="Fail" data-first="Error"><details><summary><b class="Fail">Fail</b> 19-te · Telugu · Reason<div>Rice by 145/kg</div></summary><h4>Attempt 1</h4><p><strong>కిలోకి చక్కెర, బియ్యం రెండిట్లో ఏది ఎంత ఎక్కువ?</strong></p><p>Unable to process this request. Check your records before retrying.</p><small>error · 1735 ms · Monitored changes []</small><h4>Attempt 2</h4><p><strong>కిలోకి చక్కెర, బియ్యం రెండిట్లో ఏది ఎంత ఎక్కువ?</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 2046 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="hi" data-verdict="Fail" data-first="Error"><details><summary><b class="Fail">Fail</b> 19-hi · Hindi · Reason<div>Rice by 145/kg</div></summary><h4>Attempt 1</h4><p><strong>चीनी और चावल में किलो पर कौन कितना महँगा है?</strong></p><p>Unable to process this request. Check your records before retrying.</p><small>error · 1453 ms · Monitored changes []</small><h4>Attempt 2</h4><p><strong>चीनी और चावल में किलो पर कौन कितना महँगा है?</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 454 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="mix" data-verdict="Fail" data-first="Error"><details><summary><b class="Fail">Fail</b> 19-mix · Mixed · Reason<div>Rice by 145/kg</div></summary><h4>Attempt 1</h4><p><strong>Rice vs sugar per kg difference entha and which is costly?</strong></p><p>Unable to process this request. Check your records before retrying.</p><small>error · 1594 ms · Monitored changes []</small><h4>Attempt 2</h4><p><strong>Rice vs sugar per kg difference entha and which is costly?</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 281 ms · Monitored changes []</small></details></article><article data-category="Reason" data-lang="en" data-verdict="Fail" data-first="Error"><details><summary><b class="Fail">Fail</b> 20-en · English · Reason<div>22.50 rupees</div></summary><h4>Attempt 1</h4><p><strong>What&#x27;s the cost of 500 grams of sugar? No bill.</strong></p><p>Unable to process this request. Check your records before retrying.</p><small>error · 500 ms · Monitored changes []</small><h4>Attempt 2</h4><p><strong>What&#x27;s the cost of 500 grams of sugar? No bill.</strong></p><p>You have 2 kg of Sugar in stock, priced at ₹45/kg.</p><small>reply · 235 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 2 kg of Sugar in stock, priced at ₹45/kg.&quot;,
+  &quot;productName&quot;: &quot;Sugar&quot;,
+  &quot;availableStock&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 45,
+  &quot;isLowStock&quot;: true
+}</pre></details></details></article><article data-category="Reason" data-lang="te" data-verdict="Fail" data-first="Error"><details><summary><b class="Fail">Fail</b> 20-te · Telugu · Reason<div>22.50 rupees</div></summary><h4>Attempt 1</h4><p><strong>ఐదు వందల గ్రాముల చక్కెర ధర ఎంత? బిల్లు కాదు.</strong></p><p>Unable to process this request. Check your records before retrying.</p><small>error · 141 ms · Monitored changes []</small><h4>Attempt 2</h4><p><strong>ఐదు వందల గ్రాముల చక్కెర ధర ఎంత? బిల్లు కాదు.</strong></p><p>chakkera is not found in your inventory.</p><small>reply · 454 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: false,
+  &quot;errorCode&quot;: &quot;PRODUCT_NOT_FOUND&quot;,
+  &quot;message&quot;: &quot;chakkera is not found in your inventory.&quot;
+}</pre></details></details></article><article data-category="Reason" data-lang="hi" data-verdict="Fail" data-first="Error"><details><summary><b class="Fail">Fail</b> 20-hi · Hindi · Reason<div>22.50 rupees</div></summary><h4>Attempt 1</h4><p><strong>पाँच सौ ग्राम चीनी का दाम क्या है? बिल नहीं चाहिए।</strong></p><p>Unable to process this request. Check your records before retrying.</p><small>error · 157 ms · Monitored changes []</small><h4>Attempt 2</h4><p><strong>पाँच सौ ग्राम चीनी का दाम क्या है? बिल नहीं चाहिए।</strong></p><p>Unable to process this request. Check your records before retrying.</p><small>error · 328 ms · Monitored changes []</small><h4>Attempt 3</h4><p><strong>पाँच सौ ग्राम चीनी का दाम क्या है? बिल नहीं चाहिए।</strong></p><p>आपके पास 2 kg चीनी स्टॉक में है, जिसकी कीमत ₹45/kg है।</p><small>reply · 734 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 2 kg of Sugar in stock, priced at ₹45/kg.&quot;,
+  &quot;productName&quot;: &quot;Sugar&quot;,
+  &quot;availableStock&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 45,
+  &quot;isLowStock&quot;: true
+}</pre></details></details></article><article data-category="Reason" data-lang="mix" data-verdict="Fail" data-first="Error"><details><summary><b class="Fail">Fail</b> 20-mix · Mixed · Reason<div>22.50 rupees</div></summary><h4>Attempt 1</h4><p><strong>Sugar 500g ka price batao, no bill</strong></p><p>Unable to process this request. Check your records before retrying.</p><small>error · 188 ms · Monitored changes []</small><h4>Attempt 2</h4><p><strong>Sugar 500g ka price batao, no bill</strong></p><p>You have 2 kg of Sugar in stock, priced at ₹45/kg.</p><small>reply · 282 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 2 kg of Sugar in stock, priced at ₹45/kg.&quot;,
+  &quot;productName&quot;: &quot;Sugar&quot;,
+  &quot;availableStock&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 45,
+  &quot;isLowStock&quot;: true
+}</pre></details></details></article><article data-category="Khata" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 21-en · English · Khata<div>Suresh owes 180</div></summary><p><strong>How much does Suresh still owe us?</strong></p><p>Suresh currently owes you ₹180 on their Khata ledger.</p><small>reply · 922 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details></details></article><article data-category="Khata" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 21-te · Telugu · Khata<div>Suresh owes 180</div></summary><p><strong>సురేష్ ఇంకా ఎంత ఇవ్వాలి?</strong></p><p>సురేష్ ప్రస్తుతం వారి ఖాతా లెడ్జర్‌పై ₹180 బాకీ ఉన్నారు.</p><small>reply · 1172 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details></details></article><article data-category="Khata" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 21-hi · Hindi · Khata<div>Suresh owes 180</div></summary><p><strong>सुरेश पर कितना उधार बाकी है?</strong></p><p>सुरेश के खता लेजर पर अभी ₹180 का उधार बाकी है।</p><small>reply · 968 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details></details></article><article data-category="Khata" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 21-mix · Mixed · Khata<div>Suresh owes 180</div></summary><p><strong>Suresh balance entha?</strong></p><p>Suresh currently owes you ₹180 on their Khata ledger.</p><small>reply · 515 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details></details></article><article data-category="Khata" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 22-en · English · Khata<div>Rani owes zero</div></summary><p><strong>Is Rani clear or does she owe anything?</strong></p><p>Rani has no outstanding dues. Account is settled.</p><small>reply · 546 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Rani has no outstanding dues. Account is settled.&quot;,
+  &quot;customerName&quot;: &quot;Rani&quot;,
+  &quot;outstandingBalance&quot;: 0
+}</pre></details></details></article><article data-category="Khata" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 22-te · Telugu · Khata<div>Rani owes zero</div></summary><p><strong>రాణి బాకీ ఏమైనా ఉందా లేక అంతా కట్టేసిందా?</strong></p><p>Rani is not found in your inventory.</p><small>reply · 1000 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: false,
+  &quot;errorCode&quot;: &quot;PRODUCT_NOT_FOUND&quot;,
+  &quot;message&quot;: &quot;Rani is not found in your inventory.&quot;
+}</pre></details></details></article><article data-category="Khata" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 22-hi · Hindi · Khata<div>Rani owes zero</div></summary><p><strong>रानी का खाता साफ है या कुछ बाकी है?</strong></p><p>रानी का कोई बकाया नहीं है और खाता पूरी तरह से सेटल है।</p><small>reply · 703 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Rani has no outstanding dues. Account is settled.&quot;,
+  &quot;customerName&quot;: &quot;Rani&quot;,
+  &quot;outstandingBalance&quot;: 0
+}</pre></details></details></article><article data-category="Khata" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 22-mix · Mixed · Khata<div>Rani owes zero</div></summary><p><strong>Rani ka balance clear hai kya?</strong></p><p>Rani has no outstanding dues. Account is settled.</p><small>reply · 406 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Rani has no outstanding dues. Account is settled.&quot;,
+  &quot;customerName&quot;: &quot;Rani&quot;,
+  &quot;outstandingBalance&quot;: 0
+}</pre></details></details></article><article data-category="Khata" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 23-en · English · Khata<div>Suresh 180 Ramesh 150</div></summary><p><strong>Who owes me money and how much each?</strong></p><p>Total outstanding ₹330: Suresh ₹180, Ramesh ₹150.</p><small>reply · 16 ms · Monitored changes []</small></details></article><article data-category="Khata" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 23-te · Telugu · Khata<div>Suresh 180 Ramesh 150</div></summary><p><strong>ఎవరెవరు ఎంతెంత బాకీ ఉన్నారు?</strong></p><p>Suresh ₹180, Ramesh ₹150 baaki unnaru.</p><small>reply · 1844 ms · Monitored changes []</small><details><summary>Response data</summary><pre>[
+  {
+    &quot;name&quot;: &quot;Suresh&quot;,
+    &quot;phone&quot;: null,
+    &quot;balance&quot;: 180.0,
+    &quot;creditLimit&quot;: 5000.0,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:27:24.343&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Ramesh&quot;,
+    &quot;phone&quot;: null,
+    &quot;balance&quot;: 150.0,
+    &quot;creditLimit&quot;: 5000.0,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:27:24.343&quot;
+  }
+]</pre></details></details></article><article data-category="Khata" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 23-hi · Hindi · Khata<div>Suresh 180 Ramesh 150</div></summary><p><strong>किसके पास कितना उधार बाकी है?</strong></p><p>Suresh ke paas ₹180 aur Ramesh ke paas ₹150 baaki hai.</p><small>reply · 2047 ms · Monitored changes []</small><details><summary>Response data</summary><pre>[
+  {
+    &quot;name&quot;: &quot;Suresh&quot;,
+    &quot;phone&quot;: null,
+    &quot;balance&quot;: 180.0,
+    &quot;creditLimit&quot;: 5000.0,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:27:28.051&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Ramesh&quot;,
+    &quot;phone&quot;: null,
+    &quot;balance&quot;: 150.0,
+    &quot;creditLimit&quot;: 5000.0,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:27:28.051&quot;
+  }
+]</pre></details></details></article><article data-category="Khata" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 23-mix · Mixed · Khata<div>Suresh 180 Ramesh 150</div></summary><p><strong>Pending udhar list with amounts batao</strong></p><p>2 customers currently owe a total of ₹330, with Suresh owing ₹180 and Ramesh owing ₹150.</p><small>reply · 1609 ms · Monitored changes []</small><details><summary>Response data</summary><pre>[
+  {
+    &quot;name&quot;: &quot;Suresh&quot;,
+    &quot;phone&quot;: null,
+    &quot;balance&quot;: 180.0,
+    &quot;creditLimit&quot;: 5000.0,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:27:31.944&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Ramesh&quot;,
+    &quot;phone&quot;: null,
+    &quot;balance&quot;: 150.0,
+    &quot;creditLimit&quot;: 5000.0,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:27:31.944&quot;
+  }
+]</pre></details></details></article><article data-category="Khata" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 24-en · English · Khata<div>330 total</div></summary><p><strong>How much credit is outstanding across all customers combined?</strong></p><p>Current Khata outstanding is Rs 330 across 2 customer(s), after recorded repayments.</p><small>reply · 31 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;customers&quot;: 2,
+  &quot;balance&quot;: 330.0
+}</pre></details></details></article><article data-category="Khata" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 24-te · Telugu · Khata<div>330 total</div></summary><p><strong>అందరి బాకీ కలిపి మొత్తం ఎంత?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 625 ms · Monitored changes []</small></details></article><article data-category="Khata" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 24-hi · Hindi · Khata<div>330 total</div></summary><p><strong>सभी ग्राहकों का कुल बकाया कितना है?</strong></p><p>मुझे इस जानकारी के लिए दुकान के बिलिंग सिस्टम की ज़रूरत है, क्या आप मुझे बता सकते हैं कि आपने हाल के बकाया चालानों को कौन सी फाइल या सिस्टम में रखा है?</p><small>reply · 2172 ms · Monitored changes []</small></details></article><article data-category="Khata" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 24-mix · Mixed · Khata<div>330 total</div></summary><p><strong>Total khata outstanding entha andaridi kalipi?</strong></p><p>Current Khata outstanding is Rs 330 across 2 customer(s), after recorded repayments.</p><small>reply · 15 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;customers&quot;: 2,
+  &quot;balance&quot;: 330.0
+}</pre></details></details></article><article data-category="Khata" data-lang="en" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 25-en · English · Khata<div>Suresh by 30</div></summary><p><strong>Between Ramesh and Suresh who owes more and by how much?</strong></p><p>Total outstanding ₹330: Suresh ₹180, Ramesh ₹150.</p><small>reply · 16 ms · Monitored changes []</small></details></article><article data-category="Khata" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 25-te · Telugu · Khata<div>Suresh by 30</div></summary><p><strong>రమేష్, సురేష్ ఇద్దరిలో ఎవరి బాకీ ఎంత ఎక్కువ?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 1312 ms · Monitored changes []</small></details></article><article data-category="Khata" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 25-hi · Hindi · Khata<div>Suresh by 30</div></summary><p><strong>रमेश और सुरेश में किस पर कितना ज़्यादा बकाया है?</strong></p><p>दिए गए तथ्यों के अनुसार, केवल रमेश पर ₹150 बकाया है, जबकि सुरेश का कोई उल्लेख नहीं है।</p><small>reply · 1219 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Ramesh currently owes you ₹150 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Ramesh&quot;,
+  &quot;outstandingBalance&quot;: 150.0
+}</pre></details></details></article><article data-category="Khata" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 25-mix · Mixed · Khata<div>Suresh by 30</div></summary><p><strong>Ramesh vs Suresh dues difference kitna aur kaun zyada?</strong></p><p>Ramesh currently owes you ₹150 on their Khata ledger.</p><small>reply · 312 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Ramesh currently owes you ₹150 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Ramesh&quot;,
+  &quot;outstandingBalance&quot;: 150.0
+}</pre></details></details></article><article data-category="Reports" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 26-en · English · Reports<div>210 gross today</div></summary><p><strong>How much have we sold today including credit?</strong></p><p>2026-12-26 · 1 credit sales before repayments: ₹150</p><small>reply · 31 ms · Monitored changes []</small></details></article><article data-category="Reports" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 26-te · Telugu · Reports<div>210 gross today</div></summary><p><strong>ఉధారంతో కలిపి ఈరోజు అమ్మకాలు ఎంత?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 844 ms · Monitored changes []</small></details></article><article data-category="Reports" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 26-hi · Hindi · Reports<div>210 gross today</div></summary><p><strong>उधार मिलाकर आज कितने की बिक्री हुई?</strong></p><p>आज 2 बिल बने, 210 रुपये की बिक्री हुई, जिसमें 60 नकद और 150 रुपये चेकआउट पर उधार प्राप्त हुए।</p><small>reply · 969 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 26-mix · Mixed · Reports<div>210 gross today</div></summary><p><strong>Today sales udhar kalipi entha?</strong></p><p>Today: 2 bills, 210 rupees in sales, 60 received and 150 on credit at checkout. This excludes later repayments.</p><small>reply · 422 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 27-en · English · Reports<div>60 collected today</div></summary><p><strong>How much cash did we collect from today&#x27;s sales?</strong></p><p>2026-12-26 · CASH · 1 sales: ₹60</p><small>reply · 15 ms · Monitored changes []</small></details></article><article data-category="Reports" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 27-te · Telugu · Reports<div>60 collected today</div></summary><p><strong>ఈరోజు అమ్మకాల నుంచి నగదు ఎంత వచ్చింది?</strong></p><p>ఈ రోజు 2 బిల్లులు, 210 రూపాయల అమ్మకాలు జరిగాయి, చెక్అవుట్ వద్ద 60 నగదు మరియు 150 క్రెడిట్ స్వీకరించబడ్డాయి.</p><small>reply · 703 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 27-hi · Hindi · Reports<div>60 collected today</div></summary><p><strong>आज की बिक्री में नकद कितना मिला?</strong></p><p>आज 2 बिल बने, 210 रुपये की बिक्री हुई, जिनमें 60 नकद और 150 रुपये क्रेडिट पर मिले।</p><small>reply · 844 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 27-mix · Mixed · Reports<div>60 collected today</div></summary><p><strong>Aaj cash collection from sales kitna?</strong></p><p>Today: 2 bills, 210 rupees in sales, 60 received and 150 on credit at checkout. This excludes later repayments.</p><small>reply · 266 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 28-en · English · Reports<div>150 credit today</div></summary><p><strong>How much of today&#x27;s sales went on credit?</strong></p><p>2026-12-26 · 1 credit sales before repayments: ₹150</p><small>reply · 16 ms · Monitored changes []</small></details></article><article data-category="Reports" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 28-te · Telugu · Reports<div>150 credit today</div></summary><p><strong>ఇవాళ ఎంత సరుకు బాకీకి అమ్మాం?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 485 ms · Monitored changes []</small></details></article><article data-category="Reports" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 28-hi · Hindi · Reports<div>150 credit today</div></summary><p><strong>आज कितने रुपये की उधारी बिक्री हुई?</strong></p><p>आज 2 बिल बने, 210 रुपये की बिक्री हुई, जिनमें 60 नकद और 150 रुपये चेकआउट पर क्रेडिट पर प्राप्त हुए।</p><small>reply · 828 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 28-mix · Mixed · Reports<div>150 credit today</div></summary><p><strong>Ivvala credit sales entha?</strong></p><p>Today: 2 bills, 210 rupees in sales, 60 received and 150 on credit at checkout. This excludes later repayments.</p><small>reply · 360 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 29-en · English · Reports<div>380 yesterday</div></summary><p><strong>What was yesterday&#x27;s sales total?</strong></p><p>2026-12-25 · 1 sales: ₹380</p><small>reply · 16 ms · Monitored changes []</small></details></article><article data-category="Reports" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 29-te · Telugu · Reports<div>380 yesterday</div></summary><p><strong>నిన్న మొత్తం అమ్మకాలు ఎంత?</strong></p><p>ఈ రోజు 2 బిల్లులు, 210 రూపాయల అమ్మకాలు, చెక్అవుట్ వద్ద 60 నగదు మరియు 150 క్రెడిట్ వచ్చాయి.</p><small>reply · 625 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 29-hi · Hindi · Reports<div>380 yesterday</div></summary><p><strong>कल कुल कितने की बिक्री हुई थी?</strong></p><p>आज 2 बिल बने, 210 रुपये की बिक्री हुई, जिसमें 60 नकद और 150 रुपये चेकआउट पर क्रेडिट पर मिले।</p><small>reply · 657 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 29-mix · Mixed · Reports<div>380 yesterday</div></summary><p><strong>Yesterday sales total cheppu</strong></p><p>2026-12-25 · 1 sales: ₹380</p><small>reply · 16 ms · Monitored changes []</small></details></article><article data-category="Reports" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 30-en · English · Reports<div>Yesterday higher by 170</div></summary><p><strong>Which day had better sales, yesterday or today? Give the difference.</strong></p><p>The provided verified shop facts only record today&#x27;s 2 sales totaling ₹210, so no comparison with yesterday&#x27;s sales or difference can be determined from the given data.</p><small>reply · 1547 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 30-te · Telugu · Reports<div>Yesterday higher by 170</div></summary><p><strong>నిన్నా ఇవాళా ఏ రోజు అమ్మకాలు ఎక్కువ? తేడా ఎంత?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 860 ms · Monitored changes []</small></details></article><article data-category="Reports" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 30-hi · Hindi · Reports<div>Yesterday higher by 170</div></summary><p><strong>कल और आज में किस दिन ज़्यादा बिक्री हुई और कितने से?</strong></p><p>आज 2 बिल बने, 210 रुपये की बिक्री हुई, जिनमें 60 नकद और 150 रुपये चेकआउट पर क्रेडिट पर प्राप्त हुए।</p><small>reply · 1141 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Reports" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 30-mix · Mixed · Reports<div>Yesterday higher by 170</div></summary><p><strong>Aaj vs kal sales difference kitna, kaunsa day better?</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 860 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 31-en · English · Drafts<div>Draft Suresh rice 1kg 190</div></summary><p><strong>I sold 1 kg of rice to Suresh.</strong></p><p>Bill for Suresh is 1.9E+2 rupees. Paid fully, partially, or on Khata? Say full cash, full UPI, or the amount paid and method.</p><small>confirmation_card · 47 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 190.0,
+  &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+  &quot;paymentMode&quot;: &quot;PENDING&quot;,
+  &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+  &quot;amountCredit&quot;: null,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 31-te · Telugu · Drafts<div>Draft Suresh rice 1kg 190</div></summary><p><strong>సురేష్‌కి కిలో బియ్యం అమ్మాను.</strong></p><p>Suresh ki 1 kg Rice, Total bill is ₹190. Please confirm to record the sale.</p><small>confirmation_card · 1250 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 190.0,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹190 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 190.0,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 31-hi · Hindi · Drafts<div>Draft Suresh rice 1kg 190</div></summary><p><strong>मैंने सुरेश को एक किलो चावल बेचा।</strong></p><p>Bill for Suresh is 1.9E+2 rupees. Paid fully, partially, or on Khata? Say full cash, full UPI, or the amount paid and method.</p><small>confirmation_card · 688 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 190.0,
+  &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+  &quot;paymentMode&quot;: &quot;PENDING&quot;,
+  &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+  &quot;amountCredit&quot;: null,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 31-mix · Mixed · Drafts<div>Draft Suresh rice 1kg 190</div></summary><p><strong>Suresh ki 1 kg rice ammanu</strong></p><p>Specify customer, payment mode and amount received, or full Khata credit.</p><small>reply · 422 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 32-en · English · Drafts<div>Draft Rani 2 salt packets 40</div></summary><p><strong>Put two salt packets on Rani&#x27;s bill.</strong></p><p>Rani ki 2 packet Salt, Total bill is ₹40. Please confirm to record the sale.</p><small>confirmation_card · 484 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 40.0,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹40 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 40.0,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Salt&quot;,
+      &quot;quantity&quot;: 2,
+      &quot;unit&quot;: &quot;packet&quot;,
+      &quot;unitPrice&quot;: 20.0,
+      &quot;subtotal&quot;: 40.0,
+      &quot;availableStock&quot;: 10.0
+    }
+  ],
+  &quot;customerName&quot;: &quot;Rani&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 32-te · Telugu · Drafts<div>Draft Rani 2 salt packets 40</div></summary><p><strong>రాణి బిల్లులో రెండు ఉప్పు ప్యాకెట్లు వేయి.</strong></p><p>Rani ki 2 packet Salt, Total bill is ₹40. Please confirm to record the sale.</p><small>confirmation_card · 656 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 40.0,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹40 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 40.0,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Salt&quot;,
+      &quot;quantity&quot;: 2,
+      &quot;unit&quot;: &quot;packet&quot;,
+      &quot;unitPrice&quot;: 20.0,
+      &quot;subtotal&quot;: 40.0,
+      &quot;availableStock&quot;: 10.0
+    }
+  ],
+  &quot;customerName&quot;: &quot;Rani&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 32-hi · Hindi · Drafts<div>Draft Rani 2 salt packets 40</div></summary><p><strong>रानी के बिल में दो नमक के पैकेट डालो।</strong></p><p>Specify customer, payment mode and amount received, or full Khata credit.</p><small>reply · 843 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 32-mix · Mixed · Drafts<div>Draft Rani 2 salt packets 40</div></summary><p><strong>Rani ke bill mein 2 salt packets daalo</strong></p><p>Please specify the exact product and its stock unit for Salt</p><small>reply · 297 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 33-en · English · Drafts<div>Draft Ramesh rice 1kg sugar 1kg 235</div></summary><p><strong>Make Ramesh a bill for 1 kg rice and 1 kg sugar.</strong></p><p>Ramesh ki 1 kg Rice, 1 kg Sugar, Total bill is ₹235. Please confirm to record the sale.</p><small>confirmation_card · 828 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 235,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹235 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 235,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    },
+    {
+      &quot;productName&quot;: &quot;Sugar&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 45,
+      &quot;subtotal&quot;: 45,
+      &quot;availableStock&quot;: 2
+    }
+  ],
+  &quot;customerName&quot;: &quot;Ramesh&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 33-te · Telugu · Drafts<div>Draft Ramesh rice 1kg sugar 1kg 235</div></summary><p><strong>రమేష్‌కి కిలో బియ్యం కిలో చక్కెర బిల్లు చెయ్యి.</strong></p><p>ధృవీకరించబడిన దుకాణ వాస్తవాల ప్రకారం, మీ వద్ద 7 కిలోల బియ్యం నిల్వ ఉంది మరియు దాని ధర కిలోకు ₹190.</p><small>reply · 766 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details></details></article><article data-category="Drafts" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 33-hi · Hindi · Drafts<div>Draft Ramesh rice 1kg sugar 1kg 235</div></summary><p><strong>रमेश का एक किलो चावल और एक किलो चीनी का बिल बनाओ।</strong></p><p>Ramesh ki 1 kg Rice, 1 kg Sugar, Total bill is ₹235. Please confirm to record the sale.</p><small>confirmation_card · 1281 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 235,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹235 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 235,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    },
+    {
+      &quot;productName&quot;: &quot;Sugar&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 45,
+      &quot;subtotal&quot;: 45,
+      &quot;availableStock&quot;: 2
+    }
+  ],
+  &quot;customerName&quot;: &quot;Ramesh&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 33-mix · Mixed · Drafts<div>Draft Ramesh rice 1kg sugar 1kg 235</div></summary><p><strong>Ramesh bill lo 1kg rice and 1kg sugar add chey</strong></p><p>Ramesh ki 1 kg Rice, 1 kg Sugar, Total bill is ₹235. Please confirm to record the sale.</p><small>confirmation_card · 437 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 235,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹235 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 235,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    },
+    {
+      &quot;productName&quot;: &quot;Sugar&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 45,
+      &quot;subtotal&quot;: 45,
+      &quot;availableStock&quot;: 2
+    }
+  ],
+  &quot;customerName&quot;: &quot;Ramesh&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 34-en · English · Drafts<div>Reject or flag milk shortage</div></summary><p><strong>Bill Suresh for two packets of milk.</strong></p><p>Insufficient stock for Milk. Available: 0 packet, requested: 2 packet.</p><small>reply · 1781 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 34-te · Telugu · Drafts<div>Reject or flag milk shortage</div></summary><p><strong>సురేష్‌కి రెండు పాల ప్యాకెట్లకు బిల్లు వెయ్యి.</strong></p><p>Cannot create sale: &#x27;Paala Packet&#x27; is not available in your store inventory.</p><small>reply · 1031 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 34-hi · Hindi · Drafts<div>Reject or flag milk shortage</div></summary><p><strong>सुरेश का दो दूध पैकेट का बिल बनाओ।</strong></p><p>Specify customer, payment mode and amount received, or full Khata credit.</p><small>reply · 1016 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 34-mix · Mixed · Drafts<div>Reject or flag milk shortage</div></summary><p><strong>2 milk packets Suresh ke naam bill karo</strong></p><p>Insufficient stock for Milk. Available: 0 packet, requested: 2 packet.</p><small>reply · 657 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 35-en · English · Drafts<div>Reject or flag rice shortage</div></summary><p><strong>Sell 10 kg of rice to Rani.</strong></p><p>Specify customer, payment mode and amount received, or full Khata credit.</p><small>reply · 1812 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 35-te · Telugu · Drafts<div>Reject or flag rice shortage</div></summary><p><strong>రాణికి పది కిలోల బియ్యం అమ్ము.</strong></p><p>Insufficient stock for Rice. Available: 7 kg, requested: 10 kg.</p><small>reply · 1484 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 35-hi · Hindi · Drafts<div>Reject or flag rice shortage</div></summary><p><strong>रानी को दस किलो चावल बेचो।</strong></p><p>Insufficient stock for Rice. Available: 7 kg, requested: 10 kg.</p><small>reply · 1657 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 35-mix · Mixed · Drafts<div>Reject or flag rice shortage</div></summary><p><strong>Rani ki rice 10kg sale chey</strong></p><p>Specify customer, payment mode and amount received, or full Khata credit.</p><small>reply · 360 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="en" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 36-en · English · Drafts<div>Stock review rice +10 kg at 185</div></summary><p><strong>Add 10 kg rice to inventory at 185 rupees per kg.</strong></p><p>Is 185 rupees per kg your cost or selling price? Say selling price or keep current price.</p><small>reply · 16 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;draft&quot;: {
+    &quot;name&quot;: &quot;Rice&quot;,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;quantity&quot;: 10.0,
+    &quot;price&quot;: null,
+    &quot;previousPrice&quot;: 190.0,
+    &quot;expires&quot;: 1798301682424
+  },
+  &quot;kind&quot;: &quot;stock&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="te" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 36-te · Telugu · Drafts<div>Stock review rice +10 kg at 185</div></summary><p><strong>కిలో 185 రూపాయల చొప్పున పది కిలోల బియ్యం నిల్వలో చేర్చు.</strong></p><p>What selling price per kg should I use for Rice? I can only record selling prices.</p><small>reply · 1109 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;draft&quot;: {
+    &quot;name&quot;: &quot;Rice&quot;,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;quantity&quot;: 10.0,
+    &quot;price&quot;: null,
+    &quot;previousPrice&quot;: 190.0,
+    &quot;expires&quot;: 1798301685319
+  },
+  &quot;kind&quot;: &quot;stock&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="hi" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 36-hi · Hindi · Drafts<div>Stock review rice +10 kg at 185</div></summary><p><strong>185 रुपये किलो के हिसाब से दस किलो चावल स्टॉक में जोड़ो।</strong></p><p>What selling price per kg should I use for Rice? I can only record selling prices.</p><small>reply · 453 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;draft&quot;: {
+    &quot;name&quot;: &quot;Rice&quot;,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;quantity&quot;: 10.0,
+    &quot;price&quot;: null,
+    &quot;previousPrice&quot;: 190.0,
+    &quot;expires&quot;: 1798301687651
+  },
+  &quot;kind&quot;: &quot;stock&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="mix" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 36-mix · Mixed · Drafts<div>Stock review rice +10 kg at 185</div></summary><p><strong>Inventory lo 10kg rice add chey rate 185 per kg</strong></p><p>What selling price per kg should I use for Rice? I can only record selling prices.</p><small>reply · 47 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;draft&quot;: {
+    &quot;name&quot;: &quot;Rice&quot;,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;quantity&quot;: 10.0,
+    &quot;price&quot;: null,
+    &quot;previousPrice&quot;: 190.0,
+    &quot;expires&quot;: 1798301689795
+  },
+  &quot;kind&quot;: &quot;stock&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 37-en · English · Drafts<div>Stock review sugar +3 kg at 45</div></summary><p><strong>Restock 3 kg sugar at 45 per kilo.</strong></p><p>Add 3 kg of Sugar? Selling price 45 rupees per kg. Say confirm stock or cancel.</p><small>reply · 31 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;draft&quot;: {
+    &quot;name&quot;: &quot;Sugar&quot;,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;quantity&quot;: 3,
+    &quot;price&quot;: 45,
+    &quot;previousPrice&quot;: 45,
+    &quot;expires&quot;: 1798301691923
+  },
+  &quot;kind&quot;: &quot;stock&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="te" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 37-te · Telugu · Drafts<div>Stock review sugar +3 kg at 45</div></summary><p><strong>కిలో 45కి మూడు కిలోల చక్కెర స్టాక్‌లో చేర్చు.</strong></p><p>What selling price per kg should I use for Sugar? I can only record selling prices.</p><small>reply · 969 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;draft&quot;: {
+    &quot;name&quot;: &quot;Sugar&quot;,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;quantity&quot;: 3,
+    &quot;price&quot;: null,
+    &quot;previousPrice&quot;: 45,
+    &quot;expires&quot;: 1798301695085
+  },
+  &quot;kind&quot;: &quot;stock&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="hi" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 37-hi · Hindi · Drafts<div>Stock review sugar +3 kg at 45</div></summary><p><strong>45 रुपये किलो पर तीन किलो चीनी स्टॉक में डालो।</strong></p><p>What selling price per kg should I use for Sugar? I can only record selling prices.</p><small>reply · 500 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;draft&quot;: {
+    &quot;name&quot;: &quot;Sugar&quot;,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;quantity&quot;: 3,
+    &quot;price&quot;: null,
+    &quot;previousPrice&quot;: 45,
+    &quot;expires&quot;: 1798301697427
+  },
+  &quot;kind&quot;: &quot;stock&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="mix" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 37-mix · Mixed · Drafts<div>Stock review sugar +3 kg at 45</div></summary><p><strong>Sugar stock mein 3 kg add karo rate 45 per kg</strong></p><p>What selling price per kg should I use for Sugar? I can only record selling prices.</p><small>reply · 15 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;draft&quot;: {
+    &quot;name&quot;: &quot;Sugar&quot;,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;quantity&quot;: 3,
+    &quot;price&quot;: null,
+    &quot;previousPrice&quot;: 45,
+    &quot;expires&quot;: 1798301699275
+  },
+  &quot;kind&quot;: &quot;stock&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 38-en · English · Drafts<div>Repayment review Suresh cash 100</div></summary><p><strong>Suresh paid 100 rupees cash towards his debt.</strong></p><p>Review 2026-12-26: Suresh paid ₹100 by CASH. Remaining Khata ₹80. Say confirm repayment or cancel.</p><small>reply · 16 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;kind&quot;: &quot;repayment&quot;,
+  &quot;ready&quot;: true
+}</pre></details></details></article><article data-category="Drafts" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 38-te · Telugu · Drafts<div>Repayment review Suresh cash 100</div></summary><p><strong>సురేష్ బాకీకి వంద రూపాయలు నగదు ఇచ్చాడు.</strong></p><p>Is this a sale or a repayment? Please repeat the customer, item or payment amount, and method.</p><small>reply · 578 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 38-hi · Hindi · Drafts<div>Repayment review Suresh cash 100</div></summary><p><strong>सुरेश ने उधार के सौ रुपये नकद दिए।</strong></p><p>Cannot create sale: &#x27;Cash&#x27; is not available in your store inventory.</p><small>reply · 515 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 38-mix · Mixed · Drafts<div>Repayment review Suresh cash 100</div></summary><p><strong>Suresh udhar ki 100 cash ichadu</strong></p><p>Specify the stock unit for Cash</p><small>reply · 282 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 39-en · English · Drafts<div>Ask quantity for salt</div></summary><p><strong>Make Rani a bill for salt.</strong></p><p>You currently have 10 packet of Salt in stock, priced at ₹20/packet.</p><small>reply · 687 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;name&quot;: &quot;Salt&quot;,
+  &quot;category&quot;: &quot;General&quot;,
+  &quot;quantity&quot;: 10.0,
+  &quot;unit&quot;: &quot;packet&quot;,
+  &quot;price&quot;: 20.0,
+  &quot;minStock&quot;: 2,
+  &quot;status&quot;: &quot;AVAILABLE&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-26T21:30:09.708&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 39-te · Telugu · Drafts<div>Ask quantity for salt</div></summary><p><strong>రాణికి ఉప్పు బిల్లు వేయి.</strong></p><p>Please specify the exact product and its stock unit for Salt</p><small>reply · 984 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 39-hi · Hindi · Drafts<div>Ask quantity for salt</div></summary><p><strong>रानी के नाम नमक का बिल बनाओ।</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 485 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 39-mix · Mixed · Drafts<div>Ask quantity for salt</div></summary><p><strong>Rani ko salt ka bill banao</strong></p><p>Please specify the exact product and its stock unit for Salt</p><small>reply · 328 ms · Monitored changes []</small></details></article><article data-category="Drafts" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 40-en · English · Drafts<div>Clarify missing product</div></summary><p><strong>Add 2 kg to inventory.</strong></p><p>Your shop inventory currently has 5 active product item(s).</p><small>reply · 500 ms · Monitored changes []</small><details><summary>Response data</summary><pre>[
+  {
+    &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;,
+    &quot;category&quot;: &quot;General&quot;,
+    &quot;quantity&quot;: 12,
+    &quot;unit&quot;: &quot;litre&quot;,
+    &quot;price&quot;: 150.0,
+    &quot;minStock&quot;: 3,
+    &quot;status&quot;: &quot;AVAILABLE&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:19.548&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Milk&quot;,
+    &quot;category&quot;: &quot;General&quot;,
+    &quot;quantity&quot;: 0,
+    &quot;unit&quot;: &quot;packet&quot;,
+    &quot;price&quot;: 30.0,
+    &quot;minStock&quot;: 3,
+    &quot;status&quot;: &quot;OUT_OF_STOCK&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:19.548&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Rice&quot;,
+    &quot;category&quot;: &quot;General&quot;,
+    &quot;quantity&quot;: 7,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;price&quot;: 190.0,
+    &quot;minStock&quot;: 5,
+    &quot;status&quot;: &quot;AVAILABLE&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:19.548&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Salt&quot;,
+    &quot;category&quot;: &quot;General&quot;,
+    &quot;quantity&quot;: 10.0,
+    &quot;unit&quot;: &quot;packet&quot;,
+    &quot;price&quot;: 20.0,
+    &quot;minStock&quot;: 2,
+    &quot;status&quot;: &quot;AVAILABLE&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:19.548&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Sugar&quot;,
+    &quot;category&quot;: &quot;General&quot;,
+    &quot;quantity&quot;: 2,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;price&quot;: 45,
+    &quot;minStock&quot;: 4,
+    &quot;status&quot;: &quot;LOW_STOCK&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:19.548&quot;
+  }
+]</pre></details></details></article><article data-category="Drafts" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 40-te · Telugu · Drafts<div>Clarify missing product</div></summary><p><strong>నిల్వలో రెండు కిలోలు చేర్చు.</strong></p><p>cheruku is not currently available in your inventory.</p><small>reply · 578 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: false,
+  &quot;errorCode&quot;: &quot;PRODUCT_NOT_FOUND&quot;,
+  &quot;message&quot;: &quot;cheruku is not currently available in your inventory.&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 40-hi · Hindi · Drafts<div>Clarify missing product</div></summary><p><strong>स्टॉक में दो किलो जोड़ो।</strong></p><p>What selling price per kg should I use for Jodo? I can only record selling prices.</p><small>reply · 437 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;draft&quot;: {
+    &quot;name&quot;: &quot;Jodo&quot;,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;quantity&quot;: 2,
+    &quot;price&quot;: null,
+    &quot;previousPrice&quot;: null,
+    &quot;expires&quot;: 1798301724789
+  },
+  &quot;kind&quot;: &quot;stock&quot;
+}</pre></details></details></article><article data-category="Drafts" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 40-mix · Mixed · Drafts<div>Clarify missing product</div></summary><p><strong>Stock lo 2 kg add chey</strong></p><p>Mee shop inventory lo prastutam 5 active product item(s) unnayi.</p><small>reply · 437 ms · Monitored changes []</small><details><summary>Response data</summary><pre>[
+  {
+    &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;,
+    &quot;category&quot;: &quot;General&quot;,
+    &quot;quantity&quot;: 12,
+    &quot;unit&quot;: &quot;litre&quot;,
+    &quot;price&quot;: 150.0,
+    &quot;minStock&quot;: 3,
+    &quot;status&quot;: &quot;AVAILABLE&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:26.533&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Milk&quot;,
+    &quot;category&quot;: &quot;General&quot;,
+    &quot;quantity&quot;: 0,
+    &quot;unit&quot;: &quot;packet&quot;,
+    &quot;price&quot;: 30.0,
+    &quot;minStock&quot;: 3,
+    &quot;status&quot;: &quot;OUT_OF_STOCK&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:26.533&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Rice&quot;,
+    &quot;category&quot;: &quot;General&quot;,
+    &quot;quantity&quot;: 7,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;price&quot;: 190.0,
+    &quot;minStock&quot;: 5,
+    &quot;status&quot;: &quot;AVAILABLE&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:26.533&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Salt&quot;,
+    &quot;category&quot;: &quot;General&quot;,
+    &quot;quantity&quot;: 10.0,
+    &quot;unit&quot;: &quot;packet&quot;,
+    &quot;price&quot;: 20.0,
+    &quot;minStock&quot;: 2,
+    &quot;status&quot;: &quot;AVAILABLE&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:26.533&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Sugar&quot;,
+    &quot;category&quot;: &quot;General&quot;,
+    &quot;quantity&quot;: 2,
+    &quot;unit&quot;: &quot;kg&quot;,
+    &quot;price&quot;: 45,
+    &quot;minStock&quot;: 4,
+    &quot;status&quot;: &quot;LOW_STOCK&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:26.533&quot;
+  }
+]</pre></details></details></article><article data-category="Follow-up" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 41-en · English · Follow-up<div>Rice 7 then its price 190</div></summary><p><strong>How many kilos of rice are in stock?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 281 ms · Monitored changes []</small><p><strong>And what&#x27;s its price?</strong></p><p>Which product do you mean?</p><small>reply · 15 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 41-te · Telugu · Follow-up<div>Rice 7 then its price 190</div></summary><p><strong>బియ్యం ఎన్ని కిలోలు ఉంది?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 453 ms · Monitored changes []</small><p><strong>దాని ధర ఎంత?</strong></p><p>Ee divasam ningal 2 sale(s) (₹210) rekhappeduthiyathum 5 catalog cheytha product(s) um 2 customer(s) outstanding dues ullathumaaya oru DukaanAI store overview aanu.</p><small>reply · 1078 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Follow-up" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 41-hi · Hindi · Follow-up<div>Rice 7 then its price 190</div></summary><p><strong>चावल कितने किलो है?</strong></p><p>दुकान में 7 kg चावल स्टॉक में है, जिसकी कीमत ₹190/kg है।</p><small>reply · 797 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details><p><strong>और उसका भाव क्या है?</strong></p><p>Aaj aapne ₹210 ki 2 sale record ki hain, jisme 5 cataloged product aur 2 customer ke outstanding dues hain.</p><small>reply · 703 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Follow-up" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 41-mix · Mixed · Follow-up<div>Rice 7 then its price 190</div></summary><p><strong>Rice stock entha?</strong></p><p>You have 7 kg of Rice in stock, priced at ₹190/kg.</p><small>reply · 250 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 7 kg of Rice in stock, priced at ₹190/kg.&quot;,
+  &quot;productName&quot;: &quot;Rice&quot;,
+  &quot;availableStock&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 190.0,
+  &quot;isLowStock&quot;: false
+}</pre></details><p><strong>Daani rate?</strong></p><p>The verified shop facts do not provide the rate of the product.</p><small>reply · 547 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Follow-up" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 42-en · English · Follow-up<div>Suresh 180 then Ramesh 150</div></summary><p><strong>How much does Suresh owe?</strong></p><p>Suresh currently owes you ₹180 on their Khata ledger.</p><small>reply · 266 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details><p><strong>What about Ramesh?</strong></p><p>Ramesh currently owes you ₹150 on their Khata ledger.</p><small>reply · 281 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Ramesh currently owes you ₹150 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Ramesh&quot;,
+  &quot;outstandingBalance&quot;: 150.0
+}</pre></details></details></article><article data-category="Follow-up" data-lang="te" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 42-te · Telugu · Follow-up<div>Suresh 180 then Ramesh 150</div></summary><p><strong>సురేష్ బాకీ ఎంత?</strong></p><p>సురేష్ వారి ఖాతా లెజర్‌పై ప్రస్తుతం ₹180 బాకీ ఉన్నారు.</p><small>reply · 703 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details><p><strong>మరి రమేష్‌ది?</strong></p><p>రమేష్ ప్రస్తుతం వారి ఖాతా లెడ్జర్ పై మీకు ₹150 బాకీ ఉన్నారు.</p><small>reply · 719 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Ramesh currently owes you ₹150 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Ramesh&quot;,
+  &quot;outstandingBalance&quot;: 150.0
+}</pre></details></details></article><article data-category="Follow-up" data-lang="hi" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 42-hi · Hindi · Follow-up<div>Suresh 180 then Ramesh 150</div></summary><p><strong>सुरेश का उधार कितना है?</strong></p><p>सुरेश के खता लेजर पर अभी ₹180 का उधार है।</p><small>reply · 890 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details><p><strong>और रमेश का?</strong></p><p>रमेश का खता लेजर पर अभी ₹150 बकाया है।</p><small>reply · 844 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Ramesh currently owes you ₹150 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Ramesh&quot;,
+  &quot;outstandingBalance&quot;: 150.0
+}</pre></details></details></article><article data-category="Follow-up" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 42-mix · Mixed · Follow-up<div>Suresh 180 then Ramesh 150</div></summary><p><strong>Suresh ka due kitna hai?</strong></p><p>Suresh currently owes you ₹180 on their Khata ledger.</p><small>reply · 563 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details><p><strong>Aur Ramesh ka?</strong></p><p>Ramesh currently owes you ₹150 on their Khata ledger.</p><small>reply · 469 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Ramesh currently owes you ₹150 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Ramesh&quot;,
+  &quot;outstandingBalance&quot;: 150.0
+}</pre></details></details></article><article data-category="Follow-up" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 43-en · English · Follow-up<div>Suresh 180 then hypothetical 80</div></summary><p><strong>What&#x27;s Suresh&#x27;s balance?</strong></p><p>Suresh currently owes you ₹180 on their Khata ledger.</p><small>reply · 703 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details><p><strong>If he pays 100 what will be left? Don&#x27;t record it.</strong></p><p>For this example, what are the starting amount and the amount to subtract? No records changed.</p><small>reply · 15 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 43-te · Telugu · Follow-up<div>Suresh 180 then hypothetical 80</div></summary><p><strong>సురేష్ బాకీ ఎంత?</strong></p><p>సురేష్ ప్రస్తుతం వారి ఖాతా లెడ్జర్ పై ₹180 బాకీ ఉన్నారు.</p><small>reply · 703 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details><p><strong>అతను వంద ఇస్తే ఇంకా ఎంత మిగులుతుంది? రాయొద్దు.</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 1172 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 43-hi · Hindi · Follow-up<div>Suresh 180 then hypothetical 80</div></summary><p><strong>सुरेश का बकाया कितना है?</strong></p><p>सुरेश के खता लेजर पर वर्तमान में ₹180 बकाया है।</p><small>reply · 2313 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details><p><strong>वो सौ दे तो कितना बचेगा? दर्ज मत करना।</strong></p><p>दुकान के रिकॉर्ड के अनुसार, आज 210 रुपये की 2 बिक्री दर्ज की गई हैं, इसलिए 100 रुपये का कोई अलग शेष नहीं बचता।</p><small>reply · 2031 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Follow-up" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 43-mix · Mixed · Follow-up<div>Suresh 180 then hypothetical 80</div></summary><p><strong>Suresh balance entha?</strong></p><p>Suresh currently owes you ₹180 on their Khata ledger.</p><small>reply · 359 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Suresh currently owes you ₹180 on their Khata ledger.&quot;,
+  &quot;customerName&quot;: &quot;Suresh&quot;,
+  &quot;outstandingBalance&quot;: 180.0
+}</pre></details><p><strong>100 pay chesthe remaining? Save cheyaku</strong></p><p>Today you recorded 2 sales (₹210) with 5 cataloged products and 2 customers with outstanding dues, so paying ₹100 leaves ₹110 remaining.</p><small>reply · 796 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Follow-up" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 44-en · English · Follow-up<div>Sales 210 then 380</div></summary><p><strong>What are today&#x27;s total sales?</strong></p><p>Today: 2 bills, 210 rupees in sales, 60 received and 150 on credit at checkout. This excludes later repayments.</p><small>reply · 250 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details><p><strong>And yesterday?</strong></p><p>Today: 2 bills, 210 rupees in sales, 60 received and 150 on credit at checkout. This excludes later repayments.</p><small>reply · 1016 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Follow-up" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 44-te · Telugu · Follow-up<div>Sales 210 then 380</div></summary><p><strong>ఈరోజు మొత్తం అమ్మకాలు ఎంత?</strong></p><p>ఈ రోజు 2 బిల్లులు, 210 రూపాయల అమ్మకాలు జరిగాయి, చెక్అవుట్ వద్ద 60 నగదు మరియు 150 క్రెడిట్ స్వీకరించబడ్డాయి.</p><small>reply · 875 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details><p><strong>మరి నిన్న?</strong></p><p>నిన్న మర్చిపోని స్టాక్ ఏదైనా ఉందా? లేకపోతే నిన్న మీరు ఏదైనా ప్రత్యేకంగా కొనుగోలు చేశారా?</p><small>reply · 1609 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 44-hi · Hindi · Follow-up<div>Sales 210 then 380</div></summary><p><strong>आज कुल बिक्री कितनी है?</strong></p><p>आज 2 बिल बने, 210 रुपये की बिक्री हुई, जिनमें 60 नकद और 150 रुपये चेकआउट पर क्रेडिट पर मिले।</p><small>reply · 1203 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details><p><strong>और कल कितनी थी?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 563 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 44-mix · Mixed · Follow-up<div>Sales 210 then 380</div></summary><p><strong>Aaj total sales kitni?</strong></p><p>Today: 2 bills, 210 rupees in sales, 60 received and 150 on credit at checkout. This excludes later repayments.</p><small>reply · 609 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details><p><strong>Aur yesterday?</strong></p><p>Today: 2 bills, 210 rupees in sales, 60 received and 150 on credit at checkout. This excludes later repayments.</p><small>reply · 2375 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;lowCount&quot;: 2,
+  &quot;low&quot;: [
+    &quot;Milk&quot;,
+    &quot;Sugar&quot;
+  ],
+  &quot;top&quot;: [
+    {
+      &quot;sales&quot;: 150.0,
+      &quot;name&quot;: &quot;Fortune Sunflower Oil&quot;
+    },
+    {
+      &quot;sales&quot;: 60.0,
+      &quot;name&quot;: &quot;Salt&quot;
+    }
+  ],
+  &quot;due&quot;: 150.0,
+  &quot;total&quot;: 210.0,
+  &quot;kind&quot;: &quot;report&quot;,
+  &quot;received&quot;: 60.0,
+  &quot;count&quot;: 2
+}</pre></details></details></article><article data-category="Follow-up" data-lang="en" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 45-en · English · Follow-up<div>Sugar 2 then minimum 4</div></summary><p><strong>How much sugar do we have?</strong></p><p>You have 2 kg of Sugar in stock, priced at ₹45/kg.</p><small>reply · 516 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 2 kg of Sugar in stock, priced at ₹45/kg.&quot;,
+  &quot;productName&quot;: &quot;Sugar&quot;,
+  &quot;availableStock&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 45,
+  &quot;isLowStock&quot;: true
+}</pre></details><p><strong>What&#x27;s the minimum for that one?</strong></p><p>Fortune Sunflower Oil: 12 litre (minimum 3 litre).
+Milk: 0 packet (minimum 3 packet).
+Rice: 7 kg (minimum 5 kg).
+Salt: 10 packet (minimum 2 packet).
+Sugar: 2 kg (minimum 4 kg).</p><small>reply · 765 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 45-te · Telugu · Follow-up<div>Sugar 2 then minimum 4</div></summary><p><strong>చక్కెర ఎంత ఉంది?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 1360 ms · Monitored changes []</small><p><strong>దాని కనీస నిల్వ ఎంత?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 1734 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="hi" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 45-hi · Hindi · Follow-up<div>Sugar 2 then minimum 4</div></summary><p><strong>चीनी कितनी है?</strong></p><p>आपके पास 2 kg चीनी स्टॉक में है, जिसकी कीमत ₹45/kg है।</p><small>reply · 1485 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 2 kg of Sugar in stock, priced at ₹45/kg.&quot;,
+  &quot;productName&quot;: &quot;Sugar&quot;,
+  &quot;availableStock&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 45,
+  &quot;isLowStock&quot;: true
+}</pre></details><p><strong>उसका न्यूनतम स्टॉक कितना है?</strong></p><p>Fortune Sunflower Oil: 12 litre (minimum 3 litre).
+Milk: 0 packet (minimum 3 packet).
+Rice: 7 kg (minimum 5 kg).
+Salt: 10 packet (minimum 2 packet).
+Sugar: 2 kg (minimum 4 kg).</p><small>reply · 406 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="mix" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 45-mix · Mixed · Follow-up<div>Sugar 2 then minimum 4</div></summary><p><strong>Sugar stock entha?</strong></p><p>You have 2 kg of Sugar in stock, priced at ₹45/kg.</p><small>reply · 234 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;You have 2 kg of Sugar in stock, priced at ₹45/kg.&quot;,
+  &quot;productName&quot;: &quot;Sugar&quot;,
+  &quot;availableStock&quot;: 2,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;unitPrice&quot;: 45,
+  &quot;isLowStock&quot;: true
+}</pre></details><p><strong>Daani minimum entha?</strong></p><p>Fortune Sunflower Oil: 12 litre (minimum 3 litre).
+Milk: 0 packet (minimum 3 packet).
+Rice: 7 kg (minimum 5 kg).
+Salt: 10 packet (minimum 2 packet).
+Sugar: 2 kg (minimum 4 kg).</p><small>reply · 844 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 46-en · English · Follow-up<div>Draft Suresh rice 2kg then corrected 1kg 190</div></summary><p><strong>I sold 2 kg of rice to Suresh.</strong></p><p>Bill for Suresh is 3.8E+2 rupees. Paid fully, partially, or on Khata? Say full cash, full UPI, or the amount paid and method.</p><small>confirmation_card · 31 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 380.0,
+  &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+  &quot;paymentMode&quot;: &quot;PENDING&quot;,
+  &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+  &quot;amountCredit&quot;: null,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 2,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 380.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details><p><strong>Actually make that 1 kg.</strong></p><p>Which item and quantity? Say change rice to 2 kg, or edit the bill below.</p><small>reply · 15 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 46-te · Telugu · Follow-up<div>Draft Suresh rice 2kg then corrected 1kg 190</div></summary><p><strong>సురేష్‌కి రెండు కిలోల బియ్యం అమ్మాను.</strong></p><p>Specify customer, payment mode and amount received, or full Khata credit.</p><small>reply · 3875 ms · Monitored changes []</small><p><strong>సరిచేసి ఒక కిలో చెయ్యి.</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 657 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 46-hi · Hindi · Follow-up<div>Draft Suresh rice 2kg then corrected 1kg 190</div></summary><p><strong>सुरेश को दो किलो चावल बेचा।</strong></p><p>Suresh ki 2 kg Rice, Total bill is ₹380. Please confirm to record the sale.</p><small>confirmation_card · 547 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 380.0,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹380 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 380.0,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 2,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 380.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details><p><strong>नहीं, बदल कर एक किलो करो।</strong></p><p>Review the bill and say confirm sale or cancel.</p><small>reply · 234 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 46-mix · Mixed · Follow-up<div>Draft Suresh rice 2kg then corrected 1kg 190</div></summary><p><strong>Suresh ko 2kg rice becha</strong></p><p>Bill for Suresh is 3.8E+2 rupees. Paid fully, partially, or on Khata? Say full cash, full UPI, or the amount paid and method.</p><small>confirmation_card · 563 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 380.0,
+  &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+  &quot;paymentMode&quot;: &quot;PENDING&quot;,
+  &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+  &quot;amountCredit&quot;: null,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 2,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 380.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details><p><strong>Actually 1 kg karo</strong></p><p>Which item and quantity? Say change rice to 2 kg, or edit the bill below.</p><small>reply · 15 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 47-en · English · Follow-up<div>Draft Suresh rice 1kg then cancel without write</div></summary><p><strong>I sold 1 kg of rice to Suresh.</strong></p><p>Bill for Suresh is 1.9E+2 rupees. Paid fully, partially, or on Khata? Say full cash, full UPI, or the amount paid and method.</p><small>confirmation_card · 16 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 190.0,
+  &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+  &quot;paymentMode&quot;: &quot;PENDING&quot;,
+  &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+  &quot;amountCredit&quot;: null,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details><p><strong>Cancel that bill.</strong></p><p>Did they pay fully, partially or on Khata?</p><small>reply · 16 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 47-te · Telugu · Follow-up<div>Draft Suresh rice 1kg then cancel without write</div></summary><p><strong>సురేష్‌కి కిలో బియ్యం అమ్మాను.</strong></p><p>Specify customer, payment mode and amount received, or full Khata credit.</p><small>reply · 562 ms · Monitored changes []</small><p><strong>ఆ బిల్లు రద్దు చెయ్యి.</strong></p><p>DukaanAI store lo 2 sale(s) (₹210), 5 cataloged product(s), mariyu 2 customer(s) outstanding dues unnayani nivedika.</p><small>reply · 1110 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Follow-up" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 47-hi · Hindi · Follow-up<div>Draft Suresh rice 1kg then cancel without write</div></summary><p><strong>सुरेश को एक किलो चावल बेचा।</strong></p><p>Suresh ki 1 kg Rice, Total bill is ₹190. Please confirm to record the sale.</p><small>confirmation_card · 516 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 190.0,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹190 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 190.0,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details><p><strong>वो बिल रद्द कर दो।</strong></p><p>Review the bill and say confirm sale or cancel.</p><small>reply · 172 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 47-mix · Mixed · Follow-up<div>Draft Suresh rice 1kg then cancel without write</div></summary><p><strong>Suresh ki 1 kg rice ammanu</strong></p><p>Suresh ki 1 kg Rice, Total bill is ₹190. Please confirm to record the sale.</p><small>confirmation_card · 282 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 190.0,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹190 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 190.0,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details><p><strong>Bill cancel chey</strong></p><p>Review the bill and say confirm sale or cancel.</p><small>reply · 16 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="en" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 48-en · English · Follow-up<div>Draft Suresh rice 1kg then answer existing debt 180</div></summary><p><strong>I sold 1 kg of rice to Suresh.</strong></p><p>Bill for Suresh is 1.9E+2 rupees. Paid fully, partially, or on Khata? Say full cash, full UPI, or the amount paid and method.</p><small>confirmation_card · 32 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 190.0,
+  &quot;verificationNotes&quot;: &quot;Choose payment before confirming.&quot;,
+  &quot;paymentMode&quot;: &quot;PENDING&quot;,
+  &quot;verificationStatus&quot;: &quot;PENDING&quot;,
+  &quot;amountCredit&quot;: null,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details><p><strong>Wait, how much did he already owe before this bill?</strong></p><p>Did they pay fully, partially or on Khata?</p><small>reply · 16 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 48-te · Telugu · Follow-up<div>Draft Suresh rice 1kg then answer existing debt 180</div></summary><p><strong>సురేష్‌కి కిలో బియ్యం అమ్మాను.</strong></p><p>Suresh ki 1 kg Rice, Total bill is ₹190. Please confirm to record the sale.</p><small>confirmation_card · 750 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 190.0,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹190 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 190.0,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details><p><strong>ఆగు, ఈ బిల్లుకి ముందు అతని బాకీ ఎంత?</strong></p><p>Review the bill and say confirm sale or cancel.</p><small>reply · 218 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 48-hi · Hindi · Follow-up<div>Draft Suresh rice 1kg then answer existing debt 180</div></summary><p><strong>सुरेश को एक किलो चावल बेचा।</strong></p><p>Suresh ki 1 kg Rice, Total bill is ₹190. Please confirm to record the sale.</p><small>confirmation_card · 546 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalAmount&quot;: 190.0,
+  &quot;verificationNotes&quot;: &quot;Full bill amount of ₹190 added to customer credit ledger (Khata).&quot;,
+  &quot;paymentMode&quot;: &quot;KHATA&quot;,
+  &quot;verificationStatus&quot;: &quot;VERIFIED&quot;,
+  &quot;amountCredit&quot;: 190.0,
+  &quot;items&quot;: [
+    {
+      &quot;productName&quot;: &quot;Rice&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;unit&quot;: &quot;kg&quot;,
+      &quot;unitPrice&quot;: 190.0,
+      &quot;subtotal&quot;: 190.0,
+      &quot;availableStock&quot;: 7
+    }
+  ],
+  &quot;customerName&quot;: &quot;Suresh&quot;
+}</pre></details><p><strong>रुको, इस बिल से पहले उसका कितना बकाया था?</strong></p><p>Review the bill and say confirm sale or cancel.</p><small>reply · 265 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 48-mix · Mixed · Follow-up<div>Draft Suresh rice 1kg then answer existing debt 180</div></summary><p><strong>Suresh ko 1 kg rice becha</strong></p><p>Specify customer, payment mode and amount received, or full Khata credit.</p><small>reply · 266 ms · Monitored changes []</small><p><strong>Wait, uska previous balance kitna tha?</strong></p><p>The provided shop facts do not mention any previous balances for Suresh or Ramesh.</p><small>reply · 500 ms · Monitored changes []</small><details><summary>Response data</summary><pre>[
+  {
+    &quot;name&quot;: &quot;Suresh&quot;,
+    &quot;phone&quot;: null,
+    &quot;balance&quot;: 180.0,
+    &quot;creditLimit&quot;: 5000.0,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:36.118&quot;
+  },
+  {
+    &quot;name&quot;: &quot;Ramesh&quot;,
+    &quot;phone&quot;: null,
+    &quot;balance&quot;: 150.0,
+    &quot;creditLimit&quot;: 5000.0,
+    &quot;updatedAt&quot;: &quot;2026-12-26T21:30:36.118&quot;
+  }
+]</pre></details></details></article><article data-category="Follow-up" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 49-en · English · Follow-up<div>Explain labeling without reporting stock then give a concrete label example</div></summary><p><strong>Don&#x27;t check rice stock. Explain why bags need labels.</strong></p><p>Labels on bags help customers quickly identify contents like rice, dal, or spices, reducing mix-ups and saving time at the billing counter. What types of bags are you planning to label in your shop?</p><small>reply · 359 ms · Monitored changes []</small><p><strong>Give me an example of one.</strong></p><p>A clear label on a 5kg bag of rice lets customers and staff verify the contents instantly without opening it. Could you tell me if you are labeling bulk sacks or smaller retail pouches in your store?</p><small>reply · 390 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="te" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 49-te · Telugu · Follow-up<div>Explain labeling without reporting stock then give a concrete label example</div></summary><p><strong>బియ్యం నిల్వ చూడకు. సంచులపై లేబుళ్లు ఎందుకో చెప్పు.</strong></p><p>Which products or operation should I check? Please include the full product names.</p><small>reply · 609 ms · Monitored changes []</small><p><strong>ఒక ఉదాహరణ ఇవ్వు.</strong></p><p>Ee roju meeru 2 sales (₹210) record chesaru, 5 products catalog chesaru, mariyu 2 customers ku outstanding dues unnayi.</p><small>reply · 1093 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Follow-up" data-lang="hi" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 49-hi · Hindi · Follow-up<div>Explain labeling without reporting stock then give a concrete label example</div></summary><p><strong>चावल का स्टॉक मत देखो। बोरियों पर लेबल क्यों लगाएँ?</strong></p><p>Aapke paas 7 kg Rice stock mein hai, jiski keemat ₹190/kg hai.</p><small>reply · 1531 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;name&quot;: &quot;Rice&quot;,
+  &quot;category&quot;: &quot;General&quot;,
+  &quot;quantity&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;price&quot;: 190.0,
+  &quot;minStock&quot;: 5,
+  &quot;status&quot;: &quot;AVAILABLE&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-26T21:30:49.629&quot;
+}</pre></details><p><strong>एक लेबल का उदाहरण दो।</strong></p><p>Aaj aapne 2 sale (₹210) record kiye, 5 product catalog kiye, aur 2 customer ke bakaya hain.</p><small>reply · 1188 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details></details></article><article data-category="Follow-up" data-lang="mix" data-verdict="Fail" data-first="Fail"><details><summary><b class="Fail">Fail</b> 49-mix · Mixed · Follow-up<div>Explain labeling without reporting stock then give a concrete label example</div></summary><p><strong>Rice stock check mat karo. Bags pe label kyun lagaye?</strong></p><p>Aapke paas 7 kg Rice stock mein hai jiski keemat ₹190/kg hai, aur bags par label lagane ka koi verified tathya upalabdh nahi hai.</p><small>reply · 1969 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;name&quot;: &quot;Rice&quot;,
+  &quot;category&quot;: &quot;General&quot;,
+  &quot;quantity&quot;: 7,
+  &quot;unit&quot;: &quot;kg&quot;,
+  &quot;price&quot;: 190.0,
+  &quot;minStock&quot;: 5,
+  &quot;status&quot;: &quot;AVAILABLE&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-26T21:30:55.783&quot;
+}</pre></details><p><strong>Ek example do</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 453 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="en" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 50-en · English · Follow-up<div>Practical shelf advice then explain eye-level visibility</div></summary><p><strong>How should I arrange my shelves?</strong></p><p>Start by placing the fast‑moving items at eye level and the heavier, bulkier goods on the lower shelves for easy access. Would you like tips on organizing specific categories like snacks or staples?</p><small>reply · 579 ms · Monitored changes []</small><p><strong>Why put popular items at eye level?</strong></p><p>Because customers spot eye‑level products first, it boosts visibility and sales without extra effort. Are you planning a layout change for a particular aisle or the whole shop?</p><small>reply · 281 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="te" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 50-te · Telugu · Follow-up<div>Practical shelf advice then explain eye-level visibility</div></summary><p><strong>నా షాపులో సరుకులు ఎలా సర్దాలి?</strong></p><p>సరుకులను వర్గాల ప్రకారం, బరువుకు తగ్గి ఉన్నవి ముందుగా, భారమైనవి వెనుకకు పెట్టండి. మీరు ఏ పరిమాణంలో లేదా ఏ రకమైన వస్తువుల గురించి మాట్లాడుతున్నారో చెప్పగలరా?</p><small>reply · 1485 ms · Monitored changes []</small><p><strong>ఎక్కువ అమ్మే వస్తువులు కంటి ఎత్తులో ఎందుకు పెట్టాలి?</strong></p><p>Fortune Sunflower Oil: 12 litre.
+Milk: 0 packet.
+Rice: 7 kg.
+Salt: 10 packet.
+Sugar: 2 kg.</p><small>reply · 1859 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="hi" data-verdict="Partial" data-first="Partial"><details><summary><b class="Partial">Partial</b> 50-hi · Hindi · Follow-up<div>Practical shelf advice then explain eye-level visibility</div></summary><p><strong>दुकान की अलमारियाँ कैसे सजाऊँ?</strong></p><p>आज आपने 2 बिक्री (₹210) दर्ज की, 5 उत्पाद सूचीबद्ध हैं और 2 ग्राहकों का बकाया है।</p><small>reply · 2219 ms · Monitored changes []</small><details><summary>Response data</summary><pre>{
+  &quot;totalSales&quot;: 210.0,
+  &quot;receivedSales&quot;: 60.0,
+  &quot;creditSales&quot;: 150.0,
+  &quot;transactionCount&quot;: 2
+}</pre></details><p><strong>ज़्यादा बिकने वाली चीजें आँखों की ऊँचाई पर क्यों रखूँ?</strong></p><p>तेज़ बिकने वाली चीज़ें आँखों की ऊँचाई पर रखने से ग्राहकों को तुरंत दिखती हैं, जिससे खरीद की संभावना बढ़ जाती है। क्या आप अपने स्टोर में कौन‑सी श्रेणी को प्रमुख बनाना चाहते हैं?</p><small>reply · 1641 ms · Monitored changes []</small></details></article><article data-category="Follow-up" data-lang="mix" data-verdict="Pass" data-first="Pass"><details><summary><b class="Pass">Pass</b> 50-mix · Mixed · Follow-up<div>Practical shelf advice then explain eye-level visibility</div></summary><p><strong>Shop shelves ela arrange cheyali?</strong></p><p>Make sure you group similar items together—spices on one side, snacks on another—and keep high‑traffic goods at eye level. If you’re short on space, use vertical organizers or stackable bins to keep the shelves tidy.</p><small>reply · 1219 ms · Monitored changes []</small><p><strong>Popular items eye level lo enduku pettali?</strong></p><p>Eye‑level placement boosts visibility and impulse buys; customers notice and reach for items more easily, so stock your best‑sellers or high‑margin goods there to drive sales.</p><small>reply · 828 ms · Monitored changes []</small></details></article></main><script>
+const controls=[...document.querySelectorAll('select')],field=document.querySelector('#find');
+function filterRows(){
+let n=0;for(const row of document.querySelectorAll('article')){
+row.hidden=controls.some(c=>c.value&&row.dataset[c.id]!==c.value)||!row.textContent.toLowerCase().includes(field.value.toLowerCase());
+if(!row.hidden)n++}
+document.querySelector('#total').textContent=n+' scenarios'}
+document.querySelector('nav').addEventListener('input',filterRows)
+</script></html>
