@@ -1,4 +1,4 @@
-# AWS learning roadmap
+
 
 Develop and test locally, then validate the same commit in a disposable AWS
 development environment using synthetic data. Phase 0 creates no AWS resources.
