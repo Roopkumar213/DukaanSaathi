@@ -23,6 +23,14 @@ public class ShopIntent {
     private final SaleRepository sales;
     private final ObjectMapper mapper;
     private final ShopToolSchema schema;
+    private ReadPlanRecovery recovery;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setRecovery(ReadPlanRecovery recovery) { this.recovery = recovery; }
+
+    private static final Set<String> READS = Set.of("lookup","list","low","debtors","dues","compareDues",
+            "comparePrice","replenish","quote","capacity","packs","multiply","add","subtract","divide",
+            "report","compareDays","change");
 
     public ShopIntent(ProductRepository products, CustomerRepository customers, SaleRepository sales,
                       ObjectMapper mapper, SarvamAIService sarvam) {
@@ -52,8 +60,13 @@ public class ShopIntent {
         is quote. A pricing or inventory question with no requested quantity is lookup. Never fill in omitted goods.
         An inventory addition requires an explicit product. Do not treat units, verbs or context alone as names.
         READ tools
-        lookup with items for ANY named product availability, how much is left/can be sold,
-        price per unit, current or minimum. Returns ALL these facts. Requires ONLY the name, even when out of stock.
+        Decide which results the shopkeeper needs. Check each requested result before returning JSON.
+        lookup returns stock, minimum and unit price together. It cannot calculate how many packs fit,
+        sufficiency, total cost or change. For those use packs, capacity, quote or change respectively.
+        For two independent read goals use {"op":"pair","first":{"op":"lookup","items":[{"name":"Rice"}]},
+        "second":{"op":"dues","customer":"Ramesh"}}. Never combine a draft or action with a read.
+        For follow-ups retain the topic but honor corrections and negations. For general advice, explain
+        briefly in the speaker's language without claiming access to shop facts.
         low = only items running out, below minimum or needing reorder.
         list = unfiltered inventory only. replenish = quantity needed to reach minimum (items).
         comparePrice = price difference (items, two names).
@@ -99,7 +112,15 @@ public class ShopIntent {
         products.findByShopIdOrderByNameAsc(shop).stream().limit(60).forEach(p->
             catalog.add(p.getName().substring(0,Math.min(80,p.getName().length()))));
         input.put("current",question);
-        return resolveReferences(select(input), context);
+        var plan=select(input);
+        if ("pair".equals(plan.path("op").asText())) {
+            for (String key : List.of("first","second")) {
+                var resolved=resolveReferences(plan.get(key),context);
+                if (!READS.contains(resolved.path("op").asText())) return resolved;
+            }
+            return plan;
+        }
+        return resolveReferences(plan, context);
     }
 
     // The model may refer to an earlier subject for a read. Never reuse a name to authorize a write.
@@ -362,16 +383,9 @@ public class ShopIntent {
                     reason = false;
                     continue;
                 }
-                JsonNode plan = null;
-                if ("stop".equals(choice.path("finish_reason").asText())) {
-                    try {
-                        plan = mapper.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-                                .with(com.fasterxml.jackson.core.JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
-                                .readTree(choice.at("/message/content").asText(""));
-                    } catch (java.io.IOException malformed) {
-                        // Re-plan from the original input only. Never feed output back as instructions.
-                    }
-                }
+                JsonNode plan = "stop".equals(choice.path("finish_reason").asText())
+                        ? parsePlan(choice.at("/message/content").asText("")) : null;
+                if (!cash && validPair(plan,question)) return plan;
                 if (schema.accepts(plan) && !"reconsider".equals(plan.path("op").asText())) {
                     String op = plan.path("op").asText();
                     if ("lookup".equals(op)) {
@@ -440,8 +454,40 @@ public class ShopIntent {
                 break;
             }
         }
+        if (recovery != null) {
+            var recovered=recovery.recover(input, INSTRUCTIONS, raw -> {
+                var plan=parsePlan(raw);
+                if (plan == null || raw.contains("@last")) return null;
+                if (!cash && validPair(plan,question)) return plan;
+                if (!schema.accepts(plan)) return null;
+                String op=plan.path("op").asText();
+                if ("clarify".equals(op)) return plan;
+                if (!READS.contains(op) || (cash && !"change".equals(op))) return null;
+                return DraftEvidence.missing(plan,question)==null ? plan : null;
+            });
+            if (recovered != null) return recovered;
+        }
         // A failure must not send a malformed transaction into legacy execution.
         return mapper.createObjectNode().put("op", "unavailable");
+    }
+
+    private JsonNode parsePlan(String raw) {
+        try {
+            return mapper.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                    .with(com.fasterxml.jackson.core.JsonParser.Feature.STRICT_DUPLICATE_DETECTION).readTree(raw);
+        } catch (java.io.IOException malformed) {
+            return null;
+        }
+    }
+
+    private boolean validPair(JsonNode plan,String question) {
+        if (plan==null || !"pair".equals(plan.path("op").asText()) || plan.size()!=3) return false;
+        for (String key : List.of("first","second")) {
+            var part=plan.path(key);
+            if (!READS.contains(part.path("op").asText()) || !schema.accepts(part)
+                    || DraftEvidence.missing(part,question)!=null) return false;
+        }
+        return !plan.get("first").equals(plan.get("second"));
     }
 
     public record Snapshot(List<List<String>> history, Map<String,String> subjects) {}
@@ -486,6 +532,12 @@ public class ShopIntent {
         public synchronized void clear() { turns.clear(); }
 
         public static Map<String,String> readSubjects(JsonNode plan) {
+            if ("pair".equals(plan.path("op").asText())) {
+                var subjects=new HashMap<>(readSubjects(plan.get("first")));
+                readSubjects(plan.get("second")).forEach((key,value) ->
+                        subjects.merge(key,value,(a,b) -> a.equals(b) ? a : ""));
+                return subjects;
+            }
             var items = plan.path("items");
             return switch (plan.path("op").asText()) {
                 case "dues" -> Map.of("customer",plan.path("customer").asText());
@@ -554,6 +606,12 @@ public class ShopIntent {
     }
 
     public String read(String shop,JsonNode plan) {
+        if ("pair".equals(plan.path("op").asText())) {
+            String first=read(shop,plan.get("first"));
+            String second=read(shop,plan.get("second"));
+            if (first==null || second==null) throw new IllegalArgumentException("Please ask one question at a time.");
+            return first+"\n"+second;
+        }
         if (plan.path("items").size()>30) throw new IllegalArgumentException("Please split this into smaller requests.");
         String op=plan.path("op").asText();
         var items=plan.path("items");

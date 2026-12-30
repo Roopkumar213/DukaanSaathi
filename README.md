@@ -140,3 +140,10 @@ The assistant WebSocket uses Groq GPT-OSS 120B for advice and read-only routing,
 Groq may receive typed or transcribed questions, a recent product name and up to four prior advice exchanges. The server does not include database results or pending bills in that history. Advice history expires after 15 minutes of inactivity or disconnect. Say "clear memory" outside a draft to reset it. Review provider data handling before enabling this with real customer information.
 
 After deployment, ask "How can I attract customers?" followed by "Give me an example". Check Groq usage in its console. Then try"clear memory" and a read-only stock lookup.
+## Assistant model configuration
+
+Sarvam 105B handles the main plan. Sarvam also handles transcription and spoken replies. Set SARVAM_API_KEY on the backend.
+
+For read-only recovery, the backend tries Groq GPT-OSS 120B when GROQ_API_KEY is present, then Gemini when GEMINI_API_KEY is present. GEMINI_MODEL defaults to gemini-3.1-flash-lite. Leave a provider key unset to skip it. Provider calls may use that account's quota or incur charges.
+
+Recovery can send the current question, including names and amounts spoken by the user, and language to these providers. It does not send the stored chat, catalog, database results or draft. Recovery is disabled during pending transactions. Only validated reads or clarification requests are accepted. The server executes both parts of a paired read within the authenticated shop.
