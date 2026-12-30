@@ -366,4 +366,14 @@ class ShopIntentTest {
         assertEquals("unavailable",planner.select(input.put("pending","sale")).path("op").asText());
         assertEquals(java.util.List.of("api.groq.com","generativelanguage.googleapis.com"),calls);
     }
+
+    @Test void politeStockRequestWithSellingPriceIsNotAQuote() {
+        when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(response("""
+                {"op":"restock","items":[{"name":"Sugar","qty":10,"unit":"kg"}],"selling":true,"price":100}
+                """));
+        var input=request().put("current","Can we add a 10 kg sugar to the inventory with a selling price of ₹100 per kg?");
+        input.putArray("catalog").add("Rice");
+        assertEquals("restock",planner.select(input).path("op").asText());
+        verify(api).shopCompletion(any(),any(),anyBoolean());
+    }
 }

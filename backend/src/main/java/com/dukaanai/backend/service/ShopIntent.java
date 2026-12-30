@@ -82,6 +82,8 @@ public class ShopIntent {
         DRAFT tools only when explicitly requested
         sale = prepare a sale (customer, items with quantities). Missing qty? clarify. Never assume one.
         restock = add goods (items with quantity, top level price if given, selling true only for explicit selling price).
+        A polite request to add stock is restock even when the product is absent from the catalog.
+        Preserve the stated product, quantity and unit. Never substitute a different catalog item.
         If no product or quantity, use clarify and ask which product or how many.
         repay = customer paid existing debt today (customer,amount,method CASH or UPI). Other dates use legacy.
         correct = replace quantity on pending sale (items with new qty). cancel = explicitly discard pending draft.
@@ -583,15 +585,39 @@ public class ShopIntent {
         return product(shop,item,false);
     }
 
+    public record StockItem(String name, String unit, BigDecimal quantity) {}
+
+    public StockItem stockItem(String shop, JsonNode plan, String request) {
+        var item=one(plan);
+        var existing=findProduct(shop,item,false);
+        if (existing.isPresent()) {
+            var product=existing.get();
+            return new StockItem(product.getName(),product.getUnit(),quantity(item,product.getUnit()));
+        }
+        String name=item.path("name").asText().strip();
+        if (!ProductAliases.mentioned(request.toLowerCase(Locale.ROOT),name.toLowerCase(Locale.ROOT)))
+            throw new IllegalArgumentException("Which product do you mean?");
+        String missing=DraftEvidence.missing(plan,request);
+        if (missing!=null) throw new IllegalArgumentException(missing);
+        String unit=unitKey(item.path("unit").asText().strip());
+        if (!Set.of("kg","g","l","ml","packet","piece").contains(unit))
+            throw new IllegalArgumentException("Please repeat the new product with its quantity and unit.");
+        return new StockItem(name,unit,quantity(item,unit));
+    }
+
     private Product product(String shop, JsonNode item, boolean readOnly) {
+        return findProduct(shop,item,readOnly).orElseThrow(()->new IllegalArgumentException(
+                ProductAliases.canonical(item.path("name").asText())+" is not in inventory. Please check the product name."));
+    }
+
+    private Optional<Product> findProduct(String shop, JsonNode item, boolean readOnly) {
         String name=item.path("name").asText("").trim();
         if(name.isBlank()) throw new IllegalArgumentException("Which product do you mean?");
         String base = name.replaceFirst("(?i) +(?:packets?|packs?|pouches|bags?)$", "");
         return products.findByShopIdAndNameIgnoreCase(shop,name)
             .or(()->products.findByShopIdAndNameIgnoreCase(shop,ProductAliases.canonical(name)))
             .or(() -> base.equals(name) || !readOnly
-                    ? Optional.empty() : products.findByShopIdAndNameIgnoreCase(shop,ProductAliases.canonical(base)))
-            .orElseThrow(()->new IllegalArgumentException(ProductAliases.canonical(name)+" is not in inventory. Please check the product name."));
+                    ? Optional.empty() : products.findByShopIdAndNameIgnoreCase(shop,ProductAliases.canonical(base)));
     }
 
     private static String describe(Product p) {

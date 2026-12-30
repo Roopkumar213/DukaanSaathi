@@ -489,16 +489,13 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 }
                 case "restock" -> {
                     var item=ShopIntent.one(plan);
-                    var product=intents.product(ctx.shopId,item);
-                    var name=product.getName();
-                    var unit=product.getUnit();
-                    var qty=ShopIntent.quantity(item,unit);
+                    var stock=intents.stockItem(ctx.shopId,plan,request);
                     JsonNode rate=plan.hasNonNull("price")?plan.get("price"):item.get("price");
                     BigDecimal price=rate!=null && !rate.isNull()?ShopIntent.number(rate):null;
                     if(price!=null && (price.signum()==0 || price.scale()>2))throw new IllegalArgumentException("Please check the price.");
-                    ctx.stock=voiceBusinessTools.prepareStock(ctx.shopId,name,unit,qty,null);
+                    ctx.stock=voiceBusinessTools.prepareStock(ctx.shopId,stock.name(),stock.unit(),stock.quantity(),null);
                     ctx.proposedPrice=price;
-                    if(price!=null && (price.compareTo(product.getPrice())==0 || plan.path("selling").asBoolean()))setPrice(ctx,price);
+                    if(price!=null && (plan.path("selling").asBoolean() || (ctx.stock.previousPrice()!=null && price.compareTo(ctx.stock.previousPrice())==0)))setPrice(ctx,price);
                     showStock(ctx,voice);
                 }
                 case "repay" -> {
@@ -934,7 +931,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         else {
             String change=d.previousPrice()!=null && d.previousPrice().compareTo(d.price())!=0
                     ? " Change selling price from "+fmt(d.previousPrice())+" to " : " Selling price ";
-            prompt="Add "+fmt(d.quantity())+" "+d.unit()+" of "+d.name()+"?"+change+fmt(d.price())+" rupees per "+d.unit()+". Say confirm stock or cancel.";
+            prompt=(d.productId()==null ? "Create a new product and add " : "Add ")+fmt(d.quantity())+" "+d.unit()+" of "+d.name()+"?"+change+fmt(d.price())+" rupees per "+d.unit()+". Say confirm stock or cancel.";
         }
         reply(ctx, prompt, Map.of("kind", "stock", "draft", d), voice);
     }

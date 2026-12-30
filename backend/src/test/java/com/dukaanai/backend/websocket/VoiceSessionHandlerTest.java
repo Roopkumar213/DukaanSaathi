@@ -570,12 +570,35 @@ class VoiceSessionHandlerTest {
     }
 
     @Test
+    void newSugarWaitsForConfirmationAndSavesOnce() throws Exception {
+        var s=connect();
+        doReturn(objectMapper.readTree("""
+                {"op":"restock","items":[{"name":"Sugar","qty":10,"unit":"kg"}],"selling":true,"price":100}
+                """)).when(intents).plan(anyString(),anyString(),anyString(),any(ShopIntent.Snapshot.class),anyString());
+        String question="Can we add a 10 kg sugar to the inventory with a selling price of ₹100 per kg?";
+        assertTrue(ask(s,question).contains("Create a new product"));
+        var draft=lastEvent(s,"reply").at("/data/draft");
+        assertEquals(100,draft.path("price").asInt());
+        assertEquals(1,inventoryService.getProducts(shop.getId()).size());
+        var confirm=new TextMessage(objectMapper.createObjectNode().put("type","stock_decision")
+                .put("id",draft.path("id").asText()).put("confirm",true).toString());
+        handler.handleTextMessage(s,confirm);
+        handler.handleTextMessage(s,confirm);
+        var products=inventoryService.getProducts(shop.getId());
+        assertEquals(2,products.size());
+        var sugar=products.stream().filter(x->x.getName().equalsIgnoreCase("Sugar")).findFirst().orElseThrow();
+        assertEquals(10,sugar.getQuantity().intValueExact());
+        assertEquals("kg",sugar.getUnit());
+        assertEquals(100,sugar.getPrice().intValueExact());
+    }
+
+    @Test
     void inventedStockNameCannotCreateADraft() throws Exception {
         var s=connect();
         doReturn(objectMapper.readTree("""
                 {"op":"restock","items":[{"name":"Coffee","qty":4,"unit":"kg"}],"price":77}
                 """)).when(intents).plan(anyString(),anyString(),anyString(),any(ShopIntent.Snapshot.class),anyString());
-        assertTrue(ask(s,"Put four kilos into stock").contains("not in inventory"));
+        assertTrue(ask(s,"Put four kilos into stock").contains("Which product"));
         assertTrue(lastEvent(s,"reply").at("/data/draft").isMissingNode());
         assertEquals(1,inventoryService.getProducts(shop.getId()).size());
     }
