@@ -324,4 +324,46 @@ class ShopIntentTest {
         assertEquals("2 पाव किलो",ShopIntent.portionWeight("2 पाव किलो"));
         assertEquals("पाव भाजी",ShopIntent.portionWeight("पाव भाजी"));
     }
+
+    @Test void twoIndependentQuestionsUseOneDecision() {
+        when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(response("""
+            {"op":"pair","first":{"op":"multiply","a":3,"b":4},"second":{"op":"add","a":3,"b":4}}
+            """));
+        var plan=planner.select(request().put("current","Multiply three by four and also add them."));
+        assertEquals("12\n7",planner.read("shop",plan));
+        verify(api).shopCompletion(any(),any(),anyBoolean());
+    }
+
+    @Test void pairRejectsActionsAndNestedPlans() {
+        when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(response("""
+            {"op":"pair","first":{"op":"list"},"second":{"op":"cancel"}}
+            """),response("""
+            {"op":"pair","first":{"op":"list"},"second":{"op":"pair"}}
+            """));
+        assertEquals("unavailable",planner.select(request()).path("op").asText());
+    }
+
+    @Test void recoveryRejectsWritesAndIsolatesCredentialsAndHistory() {
+        var calls=new java.util.ArrayList<String>();
+        var builder=org.springframework.web.client.RestClient.builder().requestInterceptor((req,body,execution)->{
+            calls.add(req.getURI().getHost());
+            assertEquals(calls.size()==1?"Bearer g":"Bearer m",req.getHeaders().getFirst("Authorization"));
+            assertFalse(mapper.readTree(body).toString().contains("private-marker"));
+            var json=mapper.createObjectNode();
+            json.putArray("choices").addObject().put("finish_reason","stop").putObject("message")
+                    .put("content",calls.size()==1?"{\"op\":\"cancel\"}":"{\"op\":\"lookup\",\"items\":[{\"name\":\"Tea\"}]}");
+            var res=new org.springframework.mock.http.client.MockClientHttpResponse(
+                    mapper.writeValueAsBytes(json),org.springframework.http.HttpStatus.OK);
+            res.getHeaders().setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+            return res;
+        });
+        planner.setRecovery(new ReadPlanRecovery(mapper,builder,"g","m","test"));
+        when(api.shopCompletion(any(),any(),anyBoolean())).thenThrow(new ResourceAccessException("offline"));
+        var input=request();
+        input.putArray("catalog").add("private-marker");
+        input.withArray("history").add("private-marker");
+        assertEquals("lookup",planner.select(input).path("op").asText());
+        assertEquals("unavailable",planner.select(input.put("pending","sale")).path("op").asText());
+        assertEquals(java.util.List.of("api.groq.com","generativelanguage.googleapis.com"),calls);
+    }
 }
