@@ -91,11 +91,7 @@ class VoiceSessionHandlerTest {
                 jwtTokenProvider,
                 voiceBusinessTools,
                 sarvam,
-                aiQueryService,
-                sarvamToolRegistry,
-                sarvamToolDispatcher,
-                objectMapper, questions, drafts, new com.dukaanai.backend.service.GroqConversation(objectMapper,
-                        org.springframework.web.client.RestClient.builder(), ""), planner, closing, correctionNames, history, intents
+                objectMapper, drafts, planner, closing, history, intents
         );
         owner = userRepository.save(User.builder()
                 .email("ws-owner-" + System.nanoTime() + "@dukaansaathi.test")
@@ -941,7 +937,7 @@ class VoiceSessionHandlerTest {
         var s=connect();
         say(s,"Draft a sale of 2 kg rice.");
         assertEquals(100,lastEvent(s,"confirmation_card").at("/data/totalAmount").asInt());
-        guidePlanner("{\"op\":\"clarify\",\"answer\":\"Which product do you mean?\"}");
+        guidePlanner("{\"op\":\"payment\",\"method\":\"CASH\",\"full\":true}");
         for(String text:List.of("full cash","పూర్తిగా నగదు","పూర్తిగా నగదు చెల్లించారు. ఇంకా సేవ్ చేయవద్దు.")) {
             ask(s,text);
             var data=lastEvent(s,"reply").path("data");
@@ -960,7 +956,7 @@ class VoiceSessionHandlerTest {
         assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
     }
 
-    @Test void guideCorrectionWithoutPlanner() throws Exception {
+    @Test void guideCorrectionWithPlanner() throws Exception {
         guideRice();
         inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
                 .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
@@ -973,7 +969,8 @@ class VoiceSessionHandlerTest {
         guidePlanner("{}");
         String revisedId=null;
         for(int n=0;n<2;n++) {
-            if(n==1) say(s,"full cash");
+            if(n==1) { guidePlanner("{\"op\":\"payment\",\"method\":\"CASH\",\"full\":true}"); say(s,"full cash"); }
+            guidePlanner("{\"op\":\"correct\",\"items\":[{\"name\":\"Rice\",\"qty\":1,\"unit\":\"kg\"}]}");
             say(s,"Change rice to 1 kg.");
             var bill=lastEvent(s,"confirmation_card").path("data");
             assertEquals(350,bill.path("totalAmount").asInt());
@@ -991,14 +988,15 @@ class VoiceSessionHandlerTest {
 
     @Test void guideTeluguDraftAndFollowup() throws Exception {
         guideRice();
+        testLanguage="te";
         var s=connect();
-        for (String text:List.of("2 కిలోల బియ్యం నగదుకు అమ్మడానికి బిల్లు తయారు చేయి. ఇంకా సేవ్ చేయవద్దు.",
-                "పూర్తిగా నగదు చెల్లించారు. ఇంకా సేవ్ చేయవద్దు.")) {
-            handler.handleTextMessage(s,new TextMessage(objectMapper.createObjectNode().put("type","text_query")
-                    .put("language","te").put("text",text).toString()));
-        }
-        var draft=lastEvent(s,"confirmation_card").path("data");
-        assertTrue(lastEvent(s,"confirmation_card").path("spokenReply").asText().contains("బిల్లు మొత్తం ₹100"));
+        proposal(s,"2 కిలోల బియ్యం నగదుకు అమ్మడానికి బిల్లు తయారు చేయి. ఇంకా సేవ్ చేయవద్దు.",
+                "{\"op\":\"sale\",\"customer\":\"\",\"items\":[{\"name\":\"Rice\",\"qty\":2,\"unit\":\"kg\"}],\"method\":\"CASH\",\"full\":true}",100);
+        var original=lastEvent(s,"confirmation_card");
+        proposal(s,"పూర్తిగా నగదు చెల్లించారు. ఇంకా సేవ్ చేయవద్దు.",
+                "{\"op\":\"payment\",\"method\":\"CASH\",\"full\":true}",0);
+        var draft=original.path("data");
+        assertTrue(original.path("spokenReply").asText().contains("బిల్లు మొత్తం ₹100"));
         assertTrue(lastEvent(s,"reply").path("spokenReply").asText().contains("నగదు ద్వారా అందిన మొత్తం ₹100. బాకీ ₹0"));
         assertEquals("CASH",draft.path("selectedMode").asText());
         assertEquals(100,draft.path("selectedAmount").asInt());
@@ -1139,10 +1137,9 @@ class VoiceSessionHandlerTest {
     @Test void guideDraftDoesNotOverrideNegation() throws Exception {
         guideRice();
         var s=connect();
-        var reply=ask(s,"Do not prepare a draft. How much would 2 kg rice cost?");
-        assertFalse(reply.contains("Paid fully"));
-        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
-        assertTrue(ask(s,"How much rice can I sell before reaching my stock?").contains("Do you mean"));
+        proposal(s,"Do not prepare a draft. How much would 2 kg rice cost?",
+                "{\"op\":\"quote\",\"items\":[{\"name\":\"Rice\",\"qty\":2,\"unit\":\"kg\"}]}",0);
+        assertTrue(lastEvent(s,"reply").path("spokenReply").asText().contains("100"));
     }
 
     @Test void guidePartialRecognitionAndNameSafety() throws Exception {
@@ -1158,5 +1155,208 @@ class VoiceSessionHandlerTest {
         assertTrue(ask(s,"Record a 50 rupee UPI repayment").contains("Remaining Khata ₹140"));
         say(s,"cancel");
         assertTrue(payments.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    private String testLanguage="en";
+    // Simulated provider boundary. Exercise the real planner, websocket and disposable shop.
+    private void proposal(WebSocketSession session,String request,String json,int total) throws Exception {
+        guidePlanner(json);
+        clearInvocations(session,sarvam);
+        handler.handleTextMessage(session,new TextMessage(objectMapper.createObjectNode()
+                .put("type","text_query").put("text",request).put("language",testLanguage).toString()));
+        var calls=ArgumentCaptor.forClass(com.fasterxml.jackson.databind.node.ArrayNode.class);
+        verify(sarvam).shopCompletion(calls.capture(),any(),anyBoolean());
+        var input=objectMapper.readTree(calls.getValue().at("/1/content").asText());
+        assertEquals(request,input.path("current").asText());
+        assertEquals(testLanguage,input.path("language").asText());
+        if (java.util.Set.of("correct","payment","append","cancel").contains(objectMapper.readTree(json).path("op").asText())) {
+            var pending=objectMapper.readTree(input.path("pending").asText());
+            assertEquals("sale",pending.path("kind").asText());
+            assertTrue(pending.path("total").asDouble()>0);
+            assertFalse(pending.path("items").isEmpty());
+        }
+        if(total>0) assertEquals(total,lastEvent(session,"confirmation_card").at("/data/totalAmount").asInt());
+        else assertThrows(AssertionError.class,()->lastEvent(session,"confirmation_card"));
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+    @Test void intentPayment() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "Prepare a sale draft for 2 kg rice. Do not save yet.",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Rice\",\"qty\":2,\"unit\":\"kg\"}],\"customer\":\"\"}", 100);
+        proposal(session, "Actually, make that 3 kg of rice instead of 2 kg. Don't save it yet.",
+                "{\"op\":\"correct\",\"items\":[{\"name\":\"Rice\",\"qty\":3,\"unit\":\"kg\"}]}", 150);
+        proposal(session, "The customer paid 100 by UPI and will pay the remaining 50 later. Don't save yet.",
+                "{\"op\":\"payment\",\"method\":\"UPI\",\"amount\":100,\"due\":50}", 0);
+        assertEquals(50,lastEvent(session,"reply").at("/data/due").asInt());
+        assertEquals(100,lastEvent(session,"reply").at("/data/paid").asInt());
+        assertEquals("UPI",lastEvent(session,"reply").at("/data/mode").asText());
+        proposal(session, "100 by UPI",
+                "{\"op\":\"payment\",\"method\":\"UPI\",\"amount\":100}", 0);
+        assertEquals(50,lastEvent(session,"reply").at("/data/due").asInt());
+        assertEquals(100,lastEvent(session,"reply").at("/data/paid").asInt());
+        assertEquals("UPI",lastEvent(session,"reply").at("/data/mode").asText());
+    }
+
+    @Test void intentTwoLines() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "Bill 1 kg rice and 1 kg sugar",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Rice\",\"qty\":1,\"unit\":\"kg\"},{\"name\":\"Sugar\",\"qty\":1,\"unit\":\"kg\"}],\"customer\":\"\"}", 150);
+        proposal(session, "Actually make the sugar 2 kilos, but keep the rice the same. Don't save yet.",
+                "{\"op\":\"correct\",\"items\":[{\"name\":\"Sugar\",\"qty\":2,\"unit\":\"kg\"}]}", 250);
+    }
+
+    @Test void intentHalf() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "A customer wants half a kilo of rice. Prepare the bill but don't save it.",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Rice\",\"qty\":0.5,\"unit\":\"kg\"}],\"customer\":\"\"}", 25);
+    }
+
+    @Test void intentDecimal() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "Prepare a sale draft for 0.5 kg rice. Do not save yet.",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Rice\",\"qty\":0.5,\"unit\":\"kg\"}],\"customer\":\"\"}", 25);
+    }
+
+    @Test void intentMixed() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "A customer wants two kilos of rice and a kilo of sugar. Make the bill, but don't save it yet.",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Rice\",\"qty\":2,\"unit\":\"kg\"},{\"name\":\"Sugar\",\"qty\":1,\"unit\":\"kg\"}],\"customer\":\"\"}", 200);
+    }
+
+    @Test void intentGrams() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "Draft 200 grams sugar",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Sugar\",\"qty\":0.2,\"unit\":\"kg\"}],\"customer\":\"\"}", 20);
+        proposal(session, "Actually, make it 500 grams instead. Don't save it yet.",
+                "{\"op\":\"correct\",\"items\":[{\"name\":\"Sugar\",\"qty\":0.5,\"unit\":\"kg\"}]}", 50);
+    }
+
+    @Test void intentHindi() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "Chawal 2 kilo ka bill banao, abhi save mat karo.",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Rice\",\"qty\":2,\"unit\":\"kg\"}],\"customer\":\"\"}", 100);
+    }
+
+    @Test void intentHindiUI() throws Exception {
+        testLanguage="hi";
+        intentHindi();
+    }
+
+    @Test void intentClarify() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "Prepare a sale draft for rice. Don't save it yet.",
+                "{\"op\":\"clarify\",\"answer\":\"What quantity of rice should I use?\"}", 0);
+        proposal(session, "2 kilos, don't save it yet.",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Rice\",\"qty\":2,\"unit\":\"kg\"}],\"customer\":\"\"}", 100);
+    }
+
+    @Test void intentAppend() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "Prepare a bill for 1 kg rice",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Rice\",\"qty\":1,\"unit\":\"kg\"}],\"customer\":\"\"}", 50);
+        proposal(session, "Add 500 grams of sugar to the same bill, but don't save it yet.",
+                "{\"op\":\"append\",\"items\":[{\"name\":\"Sugar\",\"qty\":0.5,\"unit\":\"kg\"}]}", 100);
+    }
+
+    @Test void intentDecimalAppend() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "Prepare a bill for 1 kg rice",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Rice\",\"qty\":1,\"unit\":\"kg\"}],\"customer\":\"\"}", 50);
+        proposal(session, "Add 0.5 kg sugar to the bill.",
+                "{\"op\":\"append\",\"items\":[{\"name\":\"Sugar\",\"qty\":0.5,\"unit\":\"kg\"}]}", 100);
+    }
+
+    @Test void intentCancel() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "Prepare a bill for 1 kg rice",
+                "{\"op\":\"sale\",\"items\":[{\"name\":\"Rice\",\"qty\":1,\"unit\":\"kg\"}],\"customer\":\"\"}", 50);
+        proposal(session, "The customer changed their mind. Cancel this bill, don't save it.",
+                "{\"op\":\"cancel\"}", 0);
+        assertNotNull(lastEvent(session,"sale_cancelled"));
+    }
+
+    @Test void intentBudget() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "What is the price of 2 kg rice and 1 kg sugar?",
+                "{\"op\":\"quote\",\"items\":[{\"name\":\"Rice\",\"qty\":2,\"unit\":\"kg\"},{\"name\":\"Sugar\",\"qty\":1,\"unit\":\"kg\"}]}", 0);
+        proposal(session, "A customer wants 50 rupees' worth of rice. Make a draft, but don't save it yet.",
+                "{\"op\":\"budgetSale\",\"name\":\"Rice\",\"amount\":50}", 50);
+    }
+
+    @Test void intentQuote() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        var session=connect();
+        proposal(session, "Price of 1 kg sugar?",
+                "{\"op\":\"quote\",\"items\":[{\"name\":\"Sugar\",\"qty\":1,\"unit\":\"kg\"}]}", 0);
+        proposal(session, "What about rice?",
+                "{\"op\":\"quote\",\"items\":[{\"name\":\"Rice\",\"qty\":1,\"unit\":\"kg\"}]}", 0);
+        assertTrue(lastEvent(session,"reply").path("spokenReply").asText().contains("50"));
+    }
+
+
+    @Test void intentBudgetClarification() throws Exception {
+        guideRice();
+        var session=connect();
+        proposal(session,"A customer wants 50 rupees' worth of rice. Make a draft, but don't save it yet.",
+                "{\"op\":\"clarify\",\"answer\":\"What quantity of rice should I use?\"}",0);
+        proposal(session,"Enough to cost 50 rupees at the shop's selling price.",
+                "{\"op\":\"budgetSale\",\"name\":\"Rice\",\"amount\":50}",50);
+    }
+
+    @Test void intentRejectWrongScale() throws Exception {
+        guideRice();
+        proposal(connect(),"Draft 2 grams rice",
+                "{\"op\":\"sale\",\"customer\":\"\",\"items\":[{\"name\":\"Rice\",\"qty\":2,\"unit\":\"kg\"}]}",0);
+    }
+
+    @Test void intentInvalidSplitPreservesBill() throws Exception {
+        guideRice();
+        var session=connect();
+        proposal(session,"Make a bill for 3 kg rice",
+                "{\"op\":\"sale\",\"customer\":\"\",\"items\":[{\"name\":\"Rice\",\"qty\":3,\"unit\":\"kg\"}]}",150);
+        proposal(session,"Paid 100 by UPI and 60 due",
+                "{\"op\":\"payment\",\"method\":\"UPI\",\"amount\":100,\"due\":60}",0);
+        assertTrue(lastEvent(session,"reply").path("spokenReply").asText().contains("do not match"));
+        proposal(session,"100 by UPI",
+                "{\"op\":\"payment\",\"method\":\"UPI\",\"amount\":100}",0);
+        assertEquals(50,lastEvent(session,"reply").at("/data/due").asInt());
     }
 }

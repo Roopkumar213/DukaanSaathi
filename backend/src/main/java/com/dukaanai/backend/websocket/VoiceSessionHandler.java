@@ -1,8 +1,6 @@
 package com.dukaanai.backend.websocket;
 
-import com.dukaanai.backend.dto.AiDtos.AiQueryResponse;
 import com.dukaanai.backend.security.JwtTokenProvider;
-import com.dukaanai.backend.service.AiQueryService;
 import com.dukaanai.backend.service.impl.SarvamAIService;
 import com.dukaanai.backend.service.impl.SarvamRealtime;
 import com.dukaanai.backend.service.VoiceBusinessTools;
@@ -24,8 +22,6 @@ import java.net.URI;
 import java.math.BigDecimal;
 import com.dukaanai.backend.service.VoiceBusinessTools.StockDraft;
 import java.util.*;
-import com.dukaanai.backend.service.ShopQuestions;
-import com.dukaanai.backend.service.GroqConversation;
 import com.dukaanai.backend.service.ShopDrafts;
 import com.dukaanai.backend.service.ShopIntent;
 import static com.dukaanai.backend.service.ShopQuestions.*;
@@ -39,16 +35,10 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     private final JwtTokenProvider jwtTokenProvider;
     private final VoiceBusinessTools voiceBusinessTools;
     private final SarvamAIService sarvam;
-    private final AiQueryService aiQueryService;
-    private final SarvamToolRegistry sarvamToolRegistry;
-    private final SarvamToolDispatcher sarvamToolDispatcher;
     private final ObjectMapper objectMapper;
-    private final ShopQuestions questions;
     private final ShopDrafts draftsService;
-    private final GroqConversation conversation;
     private final com.dukaanai.backend.service.PurchasePlanner planner;
     private final com.dukaanai.backend.service.DailyClose closing;
-    private final com.dukaanai.backend.service.CorrectionNames correctionNames;
     private final com.dukaanai.backend.service.ConversationHistory history;
     private final ShopIntent intents;
 
@@ -68,16 +58,12 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         volatile String activeDraftId;
         StockDraft stock;
         BigDecimal proposedPrice;
-        final GroqConversation.Memory dialogue = new GroqConversation.Memory();
         final ShopIntent.Memory recent = new ShopIntent.Memory();
-        final ShopQuestions.Context memory = new ShopQuestions.Context();
         ShopDrafts.Repayment repayment;
         ObjectNode saleCard;
         BigDecimal paid;
         String mode;
-        boolean partial;
         String language = "en";
-        String lastProduct;
         String lastSpeechKey, lastSpeech;
         volatile SarvamRealtime stream;
         SpeechFilter filter = new SpeechFilter();
@@ -185,7 +171,6 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 // Even a half-typed amount must invalidate the previous spoken selection.
                 ctx.mode = null;
                 ctx.paid = null;
-                ctx.partial = false;
                 String mode = node.path("mode").asText();
                 if ("KHATA".equals(mode)) ctx.mode = mode;
                 else if (("CASH".equals(mode) || "UPI".equals(mode)) && node.path("amount").isNumber()) {
@@ -194,7 +179,6 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     if (amount.signum() > 0 && amount.scale() <= 2 && amount.compareTo(total) <= 0) {
                         ctx.mode = mode;
                         ctx.paid = amount;
-                        ctx.partial = amount.compareTo(total) < 0;
                     }
                 }
                 return;
@@ -303,21 +287,8 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                         }
                     }
                 }
-                if (voice && !local && text!=null && intents.needsSecondListen(ctx.shopId,text)) {
-                    // Ask for a second transcription only on uncertain audio. Do not replace an amount by guessing.
-                    try {
-                        String second=sarvam.transcribe(audio,ctx.language);
-                        if (!second.isBlank() && intents.consistentRetry(text,second)) text=second;
-                    } catch (org.springframework.web.client.RestClientException ignored) {
-                        // The evidence checks below still apply to the original transcript.
-                    }
-                }
                 if (text.isBlank()) {
                     sendError(session, "NO_SPEECH", "No speech detected. Please try again.");
-                    return;
-                }
-                if (voice && normalize(text).matches("kilo|kg|kilogram|litre|liter|l|grams?|g|uh|um")) {
-                    sendError(session,"NO_SPEECH","I heard only a fragment. Please repeat the full question.");
                     return;
                 }
                 sendMessage(session, objectMapper.createObjectNode().put("type", "transcript").put("text", text)
@@ -370,7 +341,9 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         var draft = objectMapper.createObjectNode();
         if (ctx.activeDraftId != null && ctx.saleCard != null) {
             var data = ctx.saleCard.path("data");
-            draft.put("kind","sale").put("customer", data.path("customerName").asText());
+            draft.put("kind","sale").put("customer", data.path("customerName").asText())
+                    .put("total",data.path("totalAmount").decimalValue()).put("paymentMode",ctx.mode)
+                    .put("paid",ctx.paid);
             var lines = draft.putArray("items");
             for (var line : data.path("items")) {
                 lines.addObject().put("name",line.path("productName").asText())
@@ -378,7 +351,8 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             }
         } else if (ctx.stock != null) {
             draft.put("kind","stock").put("name",ctx.stock.name()).put("qty",ctx.stock.quantity())
-                    .put("unit",ctx.stock.unit());
+                    .put("unit",ctx.stock.unit()).put("proposedPrice",ctx.proposedPrice)
+                    .put("currentPrice",ctx.stock.previousPrice()).put("sellingPrice",ctx.stock.price());
         } else if (ctx.repayment != null) {
             draft.put("kind","repayment").put("customer",ctx.repayment.name()).put("amount",ctx.repayment.amount());
         } else return "none";
@@ -386,84 +360,12 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     }
 
     private boolean routeIntent(ClientSessionContext ctx, String text, boolean voice) {
-        String raw=normalize(text);
-        ctx.subjects = Map.of();
-        boolean clear = raw.matches("clear (?:memory|conversation)|forget our conversation|start over");
-        if (clear || ctx.recent.expire()) {
-            ctx.recent.clear();
-            ctx.lastSpeechKey=null; ctx.lastSpeech=null;
-            ctx.dialogue.clear();
-            ctx.memory.customerId=null;
-            ctx.memory.product=null;
-            ctx.memory.inventory=null;
-            ctx.lastProduct=null;
-            ctx.memory.page=null;
-        }
-        if (clear) {
-            ctx.question=null;
-            reply(ctx,"Conversation cleared.",null,voice);
-            return true;
-        }
+        ctx.subjects=Map.of();
+        ctx.recent.expire();
         boolean bill=ctx.activeDraftId!=null;
-        String pending = pendingSummary(ctx);
+        String pending=pendingSummary(ctx);
         boolean busy=!"none".equals(pending);
-        // Resolve edits against the open card before asking a model about an unrelated question.
-        if (bill) {
-            String choice = paymentChoice(raw);
-            if (choice != null) {
-                paymentTurn(ctx,choice,voice);
-                return true;
-            }
-            if (raw.matches("^(?:please )?(?:change|correct|update|make) .+ to [0-9]+(?:[.][0-9]+)?(?: [a-z]+)?$")) {
-                correctQuantity(ctx,raw,voice);
-                return true;
-            }
-        }
-        if (ctx.repayment!=null && raw.matches("cash|upi|confirm repayment|confirm payment|cancel|cancel repayment")) {
-            repaymentTurn(ctx,raw,voice);
-            return true;
-        }
-        if (ctx.stock!=null && raw.matches("(?:please )?(?:keep|leave) (?:it |the )?(?:at [₹0-9].*|(?:current |existing |same )?(?:selling )?price(?: unchanged)?)|[0-9]+(?:[.][0-9]+)?|selling price")) {
-            stockTurn(ctx,raw,voice);
-            return true;
-        }
-        if (!busy && ctx.lastProduct!=null && raw.matches("1 (?:kg|l) price")) {
-            var item=objectMapper.createObjectNode().put("name",ctx.lastProduct).put("qty",1).put("unit",raw.split(" ")[1]);
-            var quote=objectMapper.createObjectNode().put("op","quote");
-            quote.putArray("items").add(item);
-            try { reply(ctx,intents.render(intents.read(ctx.shopId,quote),ctx.language),null,voice); }
-            catch (IllegalArgumentException invalid) { reply(ctx,invalid.getMessage(),null,voice); }
-            return true;
-        }
-        if (!busy && questions.requiresRecords(raw)) {
-            ctx.memory.product=ctx.lastProduct;
-            String answer=questions.answer(ctx.shopId,raw,ctx.memory);
-            if (answer!=null) {
-                ctx.lastProduct=ctx.memory.product;
-                reply(ctx,answer,ctx.memory.page==null?null:Map.of("kind","navigate","page",ctx.memory.page),voice);
-                return true;
-            }
-        }
-        if (!busy && !has(raw,"do not|don't|never|didn't|not|without|hypothetical|if|suppose|how|what|show|list|why|whether|would")) {
-            try {
-                if (has(raw,"repayment|paid|repaid|payment from") && !has(raw,"sale|sold|bill|sell")
-                        && has(raw,"repayment|khata|payment from|towards|rupees?|repaid")) {
-                    var review=draftsService.repayment(ctx.shopId,raw,ctx.memory.customerId);
-                    if (review!=null) {
-                        ctx.repayment=review;
-                        reply(ctx,review.review(),Map.of("kind","repayment","ready",review.method()!=null),voice);
-                        return true;
-                    }
-                }
-            } catch(IllegalArgumentException invalid) {
-                reply(ctx,invalid.getMessage(),null,voice);
-                return true;
-            }
-        }
-        // Explicit transaction decisions stay on the original validated path.
-        if (busy && raw.matches("(?:confirm|cancel)(?: sale| repayment| stock| payment)?|cash|upi|khata|paid fully|fully paid|partial|selling price|keep current price"))
-            return false;
-        String request=voice ? ShopIntent.spokenUnits(text) : text;
+        String request=text;
         var plan=intents.plan(ctx.shopId,request,ctx.language,ctx.recent.snapshot(),pending);
         if(plan==null || !plan.isObject()) return false;
         String op=plan.path("op").asText();
@@ -472,6 +374,18 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             return true;
         }
         try {
+            if (op.equals("clearMemory")) {
+                ctx.recent.clear();
+                ctx.question=null;
+                reply(ctx,"Conversation cleared.",null,voice);
+                return true;
+            }
+            if (op.equals("navigate")) {
+                if (busy) throw new IllegalArgumentException("Finish or cancel the pending draft before leaving.");
+                reply(ctx,"Opening inventory.",Map.of("kind","navigate","page","inventory"),voice);
+                return true;
+            }
+            if (op.equals("closing") || op.equals("purchase")) return decision(ctx,plan,voice);
             if (op.equals("report") && plan.path("daysAgo").canConvertToInt() && plan.path("daysAgo").isIntegralNumber() && plan.path("daysAgo").longValue()==0) {
                 report(ctx,voice);
                 return true;
@@ -479,14 +393,12 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             String answer=intents.read(ctx.shopId,plan);
             if(answer!=null){
                 ctx.subjects = ShopIntent.Memory.readSubjects(plan);
-                if (ctx.subjects.containsKey("product")) {
-                    ctx.lastProduct=ctx.subjects.get("product");
-                    ctx.memory.product=ctx.lastProduct;
-                }
                 reply(ctx,intents.render(answer,ctx.language),null,voice);
                 return true;
             }
             if(op.equals("advice") || op.equals("clarify")){
+                if (!busy && op.equals("clarify"))
+                    ctx.subjects=Map.of("awaitingProduct",intents.clarificationProduct(ctx.shopId,text));
                 String response=plan.path("answer").asText("").trim();
                 if(response.isEmpty())return false;
                 reply(ctx,response,null,voice);
@@ -499,24 +411,72 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     else repaymentTurn(ctx,"cancel",voice);
                     return true;
                 }
-                if (bill && op.equals("correct")) {
-                    var item=ShopIntent.one(plan);
-                    JsonNode lines=ctx.saleCard.at("/data/items");
-                    var name=item.path("name").asText("");
-                    for(var line:lines){
-                        if(line.path("productName").asText().equalsIgnoreCase(name) || (lines.size()==1 && name.isBlank())){
-                            var qty=ShopIntent.quantity(item,line.path("unit").asText());
-                            applyCorrection(ctx,text,voice,com.dukaanai.backend.service.BillCorrection.replace(lines,line,qty));
-                            return true;
-                        }
-                    }
-                    throw new IllegalArgumentException("Which item on this bill should I change?");
+                if (op.equals("confirm")) {
+                    // A model plan cannot authorize a write. Require a separate exact approval.
+                    String approval=text.strip().toLowerCase(Locale.ROOT);
+                    if (bill && Set.of("confirm","confirm sale").contains(approval) && ctx.mode!=null)
+                        handleSaleConfirmation(ctx,ctx.activeDraftId,ctx.mode,ctx.paid);
+                    else if (ctx.stock!=null && approval.equals("confirm stock")) stockTurn(ctx,"confirm",voice);
+                    else if (ctx.repayment!=null && Set.of("confirm repayment","confirm payment").contains(approval))
+                        repaymentTurn(ctx,"confirm repayment",voice);
+                    else throw new IllegalArgumentException("Review the draft and use its confirmation control. Nothing saved.");
+                    return true;
                 }
-                return false;
+                if (ctx.stock!=null && op.equals("stockPrice")) {
+                    BigDecimal value=plan.path("keep").asBoolean()?ctx.stock.previousPrice()
+                            :plan.has("price")?ShopIntent.number(plan.path("price"))
+                            :plan.path("selling").asBoolean()?ctx.proposedPrice:null;
+                    if(value==null) throw new IllegalArgumentException("What selling price per unit should I use?");
+                    setPrice(ctx,value);
+                    showStock(ctx,voice);
+                    return true;
+                }
+                if (ctx.repayment!=null && op.equals("payment")) {
+                    String method=plan.path("method").asText();
+                    if(!Set.of("CASH","UPI").contains(method) || plan.has("amount") &&
+                            ShopIntent.number(plan.get("amount")).compareTo(ctx.repayment.amount())!=0)
+                        throw new IllegalArgumentException("Please verify the repayment amount and choose cash or UPI.");
+                    repaymentTurn(ctx,method.toLowerCase(Locale.ROOT),voice);
+                    return true;
+                }
+                if (bill && op.equals("payment")) {
+                    var total=ctx.saleCard.at("/data/totalAmount").decimalValue();
+                    var payment=tender(plan,total,ctx.paid);
+                    if (payment==null) {
+                        ctx.paid=plan.has("amount")?ShopIntent.number(plan.get("amount")):
+                                plan.path("full").asBoolean()?total:null;
+                        ctx.mode=null;
+                        reply(ctx,ctx.paid==null?"How much was received?":"Was the payment by cash or UPI?",
+                                Map.of("kind","payment","mode","","paid",0),voice);
+                        return true;
+                    }
+                    ctx.mode=payment.mode();
+                    ctx.paid=payment.amount();
+                    reply(ctx,paymentSummary(ctx.language,ctx.mode,ctx.paid,total),
+                            Map.of("kind","payment","mode",ctx.mode,"paid",ctx.paid,"due",total.subtract(ctx.paid)),voice);
+                    return true;
+                }
+                if (bill && (op.equals("correct") || op.equals("append"))) {
+                    editBill(ctx,plan,text,voice);
+                    return true;
+                }
+                throw new IllegalArgumentException("I kept your current draft. Which item or payment should I change?");
             }
             switch(op){
-                case "sale" -> {
-                    var items=plan.path("items");
+                case "sale","budgetSale" -> {
+                    JsonNode items=plan.path("items");
+                    if (op.equals("budgetSale")) {
+                        var product=intents.product(ctx.shopId,plan);
+                        var amount=ShopIntent.number(plan.path("amount"));
+                        if (amount.signum()<=0 || amount.scale()>2 || product.getPrice().signum()<=0)
+                            throw new IllegalArgumentException("Check the budget and selling price.");
+                        var qty=amount.divide(product.getPrice(),3,java.math.RoundingMode.DOWN).stripTrailingZeros();
+                        if(qty.signum()<=0 || qty.multiply(product.getPrice()).setScale(2,java.math.RoundingMode.HALF_UP).compareTo(amount)!=0
+                                || (qty.scale()>0 && !Set.of("kg","g","l","litre","liter","ml").contains(product.getUnit().toLowerCase(Locale.ROOT))))
+                            throw new IllegalArgumentException("That amount does not give an exact sellable quantity. How much should I bill?");
+                        var line=objectMapper.createObjectNode().put("name",product.getName()).put("unit",product.getUnit()).put("qty",qty);
+                        items=objectMapper.createArrayNode().add(line);
+                    }
                     if(!items.isArray()||items.isEmpty())throw new IllegalArgumentException("Which items and quantities should I bill?");
                     var lines=new ArrayList<Map<String,Object>>();
                     for(var i:items){
@@ -534,7 +494,12 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                         var data=objectMapper.valueToTree(result.getData());
                         String message="Bill for "+customer+" is ₹"+fmt(data.path("totalAmount").decimalValue())+". Paid fully, partially, or on Khata?";
                         var total=data.path("totalAmount").decimalValue();
-                        var tender=draftTender(raw,total);
+                        Tender tender;
+                        try { tender=tender(plan,total,null); }
+                        catch (IllegalArgumentException invalid) {
+                            voiceBusinessTools.cancelSaleDraft(ctx.shopId,data.path("draftId").asText());
+                            throw invalid;
+                        }
                         if (tender!=null) {
                             ((ObjectNode)data).put("selectedMode",tender.mode()).put("selectedAmount",tender.amount());
                             message="Bill for "+customer+" is ₹"+fmt(total)+". "+tender.mode()+" ₹"+fmt(tender.amount())
@@ -551,7 +516,6 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                         ctx.activeDraftId=data.path("draftId").asText();
                         ctx.paid=tender==null?null:tender.amount();
                         ctx.mode=tender==null?null:tender.mode();
-                        ctx.partial=false;
                         sendAnswer(ctx,card);
                         if(voice)speakDraft(ctx,text,message);
                     }
@@ -564,9 +528,9 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     if(price!=null && (price.signum()==0 || price.scale()>2))throw new IllegalArgumentException("Please check the price.");
                     ctx.stock=voiceBusinessTools.prepareStock(ctx.shopId,stock.name(),stock.unit(),stock.quantity(),null);
                     ctx.proposedPrice=price;
-                    if (ctx.stock.previousPrice()!=null && has(raw,"unchanged|keep (?:the )?(?:current|existing|same) (?:selling )?price"))
+                    if (ctx.stock.previousPrice()!=null && plan.path("keep").asBoolean())
                         setPrice(ctx,ctx.stock.previousPrice());
-                    else if (price!=null && (plan.path("selling").asBoolean() && has(raw,"selling|sell|retail|అమ్మకపు|बिक्री")
+                    else if (price!=null && (plan.path("selling").asBoolean()
                             || (ctx.stock.previousPrice()!=null && price.compareTo(ctx.stock.previousPrice())==0))) setPrice(ctx,price);
                     showStock(ctx,voice);
                 }
@@ -584,307 +548,40 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     }
 
     private void process(ClientSessionContext ctx, String text, boolean voice) throws IOException {
-        if (enabled()) {
-            if (routeIntent(ctx,text,voice)) return;
-            String command = sarvam.normalizeCommand(text);
-            if (command != null && normalize(command).matches("confirm(?: sale| stock| payment| repayment)?")
-                    && !normalize(text).equals(normalize(command))) {
-                reply(ctx,"Please confirm explicitly using the review controls or type the confirmation.",null,voice);
-                return;
-            }
-            if (command==null || command.isBlank()) {
-                reply(ctx,"Please repeat that with the product or customer name.",null,voice);
-                return;
-            }
-            String answerText = normalize(command);
-            // Context is valid for the immediately following turn only. Keep the transcript intact.
-            var previousView = ctx.memory.inventory;
-            ctx.memory.inventory = null;
-            if (ctx.repayment != null) {
-                repaymentTurn(ctx,answerText,voice);
-                return;
-            }
-            if (ctx.activeDraftId != null) {
-                if (answerText.matches("^(?:please )?(?:change|correct|make|update|actually|i said|i meant|no(?=[, ]+(?:bro|i |[0-9]|one|two|three|four|five|six|seven|eight|nine|ten)))\\b.*")) {
-                    correctQuantity(ctx, answerText, voice);
-                    return;
-                }
-                paymentTurn(ctx, answerText, voice);
-                return;
-            }
-            if (ctx.stock != null) {
-                stockTurn(ctx, answerText, voice);
-                return;
-            }
-            if (answerText.matches("(?:hi|hey|hello|good morning|good evening|thanks|thank you|namaste|how are you|what can you do)(?: (?:bro|saathi|there|today))?")) {
-                String greeting=answerText.startsWith("thank") ? "You're welcome! What else can I help with?"
-                        : "Hello! I can check stock, review Khata, draft a bill or look up sales. What would you like to do?";
-                if (SarvamAIService.locale(ctx.language).equals("te-IN"))
-                    greeting="\u0c28\u0c2e\u0c38\u0c4d\u0c15\u0c3e\u0c30\u0c02! \u0c2e\u0c40\u0c15\u0c41 \u0c0f \u0c38\u0c39\u0c3e\u0c2f\u0c02 \u0c15\u0c3e\u0c35\u0c3e\u0c32\u0c3f?";
-                reply(ctx,greeting,null,voice);
-                return;
-            }
-            if (answerText.matches("clear (?:memory|conversation)|forget our conversation|start over")) {
-                ctx.dialogue.clear();
-                ctx.memory.customerId=null;
-                ctx.lastProduct=null;
-                reply(ctx,"Conversation cleared.",null,voice);
-                return;
-            }
-            if (answerText.matches(".*\\b(?:do not|don't|never) (?:check|look up|fetch|read|show)\\b.*")) {
-                var adviceOnly=java.util.regex.Pattern.compile("\\b(?:explain|why|how should|give me advice)\\b.*").matcher(command.toLowerCase(Locale.ROOT));
-                String response=adviceOnly.find()?conversation.advice(ctx.dialogue,adviceOnly.group(),ctx.language,sarvam)
-                        :"I won't look up records. What would you like to discuss?";
-                reply(ctx,response,null,voice);
-                return;
-            }
-            if (decision(ctx, answerText, voice)) return;
-            boolean followUp = ctx.dialogue.active() && answerText.matches(
-                    "(?:why(?: .*)?|how so|what else|what next|then what|tell me more|go on|continue|explain.*|give me an example.*|what about .*|make (?:it|that) .*|and then.*|can you elaborate.*)");
-            if ((followUp && previousView == null) || answerText.matches("(?:why should |how should i arrange|give me (?:tips|advice)|how (?:can|should|do) i (?:improve|increase|reduce|grow|organize|manage|attract|start)|suggest (?:ways|ideas)|tell me a joke|help me plan|i need advice.*|let's talk.*|i am (?:worried|struggling).*|business is slow.*).*")) {
-                String advice=conversation.advice(ctx.dialogue,text,ctx.language,sarvam);
-                reply(ctx,advice,null,voice);
-                return;
-            }
-            String previous = ctx.lastProduct;
-            ctx.memory.product = previous;
-            String customer = ctx.memory.customerId;
-            String answerFromRecords = questions.answer(ctx.shopId,answerText,ctx.memory);
-            if (answerFromRecords != null) {
-                ctx.lastProduct = ctx.memory.product;
-                reply(ctx,answerFromRecords,ctx.memory.page==null?null:Map.of("kind","navigate","page",ctx.memory.page),voice);
-                return;
-            }
-            try {
-                ctx.repayment = draftsService.repayment(ctx.shopId,answerText,customer);
-                if (ctx.repayment!=null) {
-                    reply(ctx,ctx.repayment.review(),Map.of("kind","repayment","ready",ctx.repayment.method()!=null),voice);
-                    return;
-                }
-                if (has(answerText,"add|adding|restock") && has(answerText,"inventory|stock|kg|g|l")
-                        && !has(answerText,"and|or|how|what|if|sold|sale")) {
-                    var line=draftsService.line(ctx.shopId,answerText);
-                    if (line!=null) {
-                        var p=line.product();
-                        ctx.stock=voiceBusinessTools.prepareStock(ctx.shopId,p.getName(),p.getUnit(),line.qty(),null);
-                        priceIntent(ctx,answerText, false);
-                        showStock(ctx,voice);
-                        return;
-                    }
-                }
-                var direct=draftsService.sale(ctx.shopId,answerText);
-                if (direct!=null) {
-                    if (!direct.isSuccess()) { reply(ctx,direct.getMessage(),null,voice); return; }
-                    var card=objectMapper.createObjectNode().put("type","confirmation_card").put("spokenReply",direct.getMessage());
-                    card.set("data",objectMapper.valueToTree(direct.getData()));
-                    ctx.activeDraftId=card.at("/data/draftId").asText();
-                    ctx.saleCard=card;
-                    ctx.mode=null;
-                    ctx.paid=null;
-                    ctx.partial=false;
-                    sendAnswer(ctx, card);
-                    if (voice) speakDraft(ctx,text,direct.getMessage());
-                    return;
-                }
-            } catch (IllegalArgumentException invalid) {
-                reply(ctx,invalid.getMessage(),null,voice);
-                return;
-            }
-            if (previous!=null && answerText.matches("(?:\\d+(?:\\.\\d+)?\\s*(?:kg|l) )?(?:price|rate|dhara|dara)(?: of it)?")) {
-                var info=voiceBusinessTools.checkInventoryAndPrice(ctx.shopId,previous);
-                String message=info.getMessage();
-                if (info.isSuccess() && SarvamAIService.locale(ctx.language).equals("te-IN")
-                        && info.getData() instanceof Map<?,?> facts && facts.get("unitPrice") instanceof BigDecimal price)
-                    message=previous+" 1 "+facts.get("unit")+" \u0c27\u0c30 \u20b9"+fmt(price)+".";
-                reply(ctx,message,info.getData(),voice);
-                return;
-            }
-            ctx.lastProduct = null;
-            var ledger = aiQueryService.ledgerTotal(ctx.shopId, answerText);
-            if (ledger.isPresent()) {
-                reply(ctx, ledger.get().getReply(), ledger.get().getData(), voice);
-                return;
-            }
-            if (answerText.matches(".*\\b(it|its|that product|this product|that item)\\b.*")
-                    && answerText.matches(".*\\b(price|left|stock|available|remaining|rate|quantity)\\b.*")
-                    && !answerText.matches(".*\\b(add|sell|sold|change|set|remove)\\b.*")) {
-                if (previous == null) {
-                    reply(ctx, "Which product do you mean?", null, voice);
-                } else {
-                    var lookup = voiceBusinessTools.checkInventoryAndPrice(ctx.shopId, previous);
-                    if (lookup.isSuccess()) ctx.lastProduct = previous;
-                    reply(ctx, lookup.getMessage(), lookup.getData(), voice);
-                }
-                return;
-            }
-            if (!answerText.contains("yesterday") && answerText.contains("today") && (answerText.contains("report") || answerText.contains("overview"))) {
-                report(ctx, voice);
-                return;
-            }
-            var tools = sarvamToolRegistry.buildToolsArray();
-            String request = previousView == null || GroqConversation.possibleWrite(command) ? command
-                    : "Previous read-only inventory view: " + previousView + ". Resolve follow-ups only. Current request: " + command;
-            JsonNode calls = conversation.selectRead(request,previous,tools,() -> sarvam.selectTool(request,tools));
-            if ("generalAdvice".equals(calls.at("/0/function/name").asText())) {
-                reply(ctx,conversation.advice(ctx.dialogue,text,ctx.language,sarvam),null,voice);
-                return;
-            }
-            // A direct sale can be transcribed correctly even when the model omits its tool call.
-            if (calls.isEmpty() && command.matches("(?i)^\\s*(?:I +)?sold +.+ +to +.+")) {
-                var sale = sarvam.parseNaturalSale(command);
-                var args = objectMapper.createObjectNode().put("customerName", sale.getCustomerName());
-                var items = args.putArray("items");
-                for (var item : sale.getItems()) {
-                    items.addObject().put("productName", item.getName())
-                            .put("quantity", item.getQuantity()).put("unit", item.getUnit());
-                }
-                if (sale.getPaymentMode() != null) args.put("paymentMode", sale.getPaymentMode());
-                if (sale.getAmountPaid() != null) args.put("claimedAmount", sale.getAmountPaid());
-                var fallback = objectMapper.createArrayNode();
-                fallback.addObject().put("id", "sale-review").putObject("function")
-                        .put("name", SarvamToolRegistry.FN_CALCULATE_SALE).put("arguments", args.toString());
-                calls = fallback;
-            }
-            // A sale already validates stock and customer details. Ignore redundant lookups
-            // accompanying one draft, but never choose between multiple distinct sales.
-            List<JsonNode> drafts = new ArrayList<>();
-            for (JsonNode call : calls) {
-                if (SarvamToolRegistry.FN_CALCULATE_SALE.equals(call.at("/function/name").asText())) {
-                    drafts.add(call);
-                }
-            }
-            if (calls.size() > 1 && drafts.size() != 1) {
-                reply(ctx,"Which products or operation should I check? Please include the full product names.",null,voice);
-                return;
-            }
-            if (calls.size() > 0) {
-                JsonNode selected = drafts.isEmpty() ? calls.get(0) : drafts.getFirst();
-                JsonNode fn = selected.path("function");
-                JsonNode arguments = objectMapper.readTree(fn.path("arguments").asText());
-                if ("inventoryOverview".equals(fn.path("name").asText())) {
-                    InventoryView view;
-                    try {
-                        view = InventoryView.valueOf(arguments.path("view").asText());
-                    } catch (IllegalArgumentException invalid) {
-                        reply(ctx, "Do you want current quantities, minimum levels or low-stock items?", null, voice);
-                        return;
-                    }
-                    reply(ctx, questions.inventoryAnswer(ctx.shopId, view, ctx.memory), null, voice);
-                    return;
-                }
-                if ("prepareStock".equals(fn.path("name").asText())) {
-                    try {
-                        var quantity = arguments.path("quantity");
-                        var price = arguments.path("price");
-                        var stockName=arguments.path("name").asText("").trim();
-                        if (stockName.isBlank() || (!answerText.contains(normalize(stockName)) && questions.matches(ctx.shopId,answerText).isEmpty()))
-                            throw new IllegalArgumentException("Which product should I add?");
-                        ctx.stock = voiceBusinessTools.prepareStock(ctx.shopId, stockName,
-                                arguments.path("unit").asText("").trim(), quantity.isNumber() ? quantity.decimalValue() : null,
-                                null);
-                        priceIntent(ctx,answerText,false);
-                        if (price.isNumber() && ctx.stock.price()==null && ctx.proposedPrice==null
-                                && has(answerText,"selling|sell")) setPrice(ctx,price.decimalValue());
-                        showStock(ctx, voice);
-                    } catch (IllegalArgumentException bad) {
-                        reply(ctx, bad.getMessage(), null, voice);
-                    }
-                    return;
-                }
-                if ("querySalesSummary".equals(fn.path("name").asText())
-                        && "today".equalsIgnoreCase(arguments.path("period").asText("today"))) {
-                    report(ctx, voice);
-                    return;
-                }
-                // Keep an incomplete payment inside the review conversation.
-                BigDecimal offered = null;
-                if (SarvamToolRegistry.FN_CALCULATE_SALE.equals(fn.path("name").asText())
-                        && arguments instanceof ObjectNode args) {
-                    String mode = args.path("paymentMode").asText("");
-                    if (mode.isBlank() && args.path("claimedAmount").isNumber()) {
-                        offered = args.remove("claimedAmount").decimalValue();
-                    } else if (("CASH".equalsIgnoreCase(mode) || "UPI".equalsIgnoreCase(mode))
-                            && !args.hasNonNull("claimedAmount")) {
-                        args.remove("paymentMode");
-                    }
-                }
-                ObjectNode turn = objectMapper.createObjectNode();
-                turn.putArray("functionCalls").addObject().put("id", selected.path("id").asText())
-                        .put("name", fn.path("name").asText())
-                        .set("args", arguments);
-                var result = sarvamToolDispatcher.dispatchToolCalls(ctx.shopId, ctx.userId, turn, text);
-                for (ObjectNode event : result.getFrontendEvents()) {
-                    if ("error".equals(event.path("type").asText())) {
-                        String reason=event.path("message").asText();
-                        if (reason.isBlank() || reason.contains("rgument") || reason.contains("items") || reason.contains("Item at index"))
-                            reason="Is this a sale or a repayment? Please repeat the customer, item or payment amount, and method.";
-                        reply(ctx,reason,null,voice);
-                        return;
-                    }
-                    if ("confirmation_card".equals(event.path("type").asText())) {
-                        ctx.activeDraftId = event.at("/data/draftId").asText();
-                        ctx.saleCard = event;
-                        ctx.paid = offered != null && offered.signum() > 0 && offered.scale() <= 2
-                                && offered.compareTo(event.at("/data/totalAmount").decimalValue()) <= 0 ? offered : null;
-                        ctx.mode = null;
-                        ctx.partial = false;
-                        if ("PENDING".equals(event.at("/data/paymentMode").asText())) {
-                            event.put("spokenReply", "Bill for " + event.at("/data/customerName").asText()
-                                    + " is " + fmt(event.at("/data/totalAmount").decimalValue())
-                                    + " rupees. Paid fully, partially, or on Khata? Say full cash, full UPI, or the amount paid and method.");
-                        }
-                        if (ctx.paid != null) {
-                            event.put("spokenReply", "Received " + fmt(ctx.paid) + " rupees. Was that cash or UPI?");
-                        }
-                        sendAnswer(ctx, event);
-                        // Confirmation must not queue behind localization or speech synthesis.
-                        if (voice) speakDraft(ctx, text, event.path("spokenReply").asText());
-                        return;
-                    }
-                    sendAnswer(ctx, event);
-                }
-                if (!result.getFrontendEvents().isEmpty()) return;
-                JsonNode facts = result.getSarvamToolResponse().at("/toolResponse/functionResponses/0/response");
-                String answer = facts.path("message").asText();
-                if (facts.path("success").asBoolean()) {
-                    if (has(answerText,"balance|debt|khata|owes|owe|due") && facts.hasNonNull("customerId"))
-                        ctx.memory.customerId=facts.path("customerId").asText();
-                    if (facts.hasNonNull("productName")) ctx.lastProduct = facts.get("productName").asText();
-                    else if (facts.path("products").size() == 1)
-                        ctx.lastProduct = facts.at("/products/0/productName").asText(null);
-                    String localized = SarvamAIService.locale(ctx.language).equals("en-IN") ? null : sarvam.generateGroundedResponse(text, fn.path("name").asText(),
-                            answer, ctx.language);
-                    if (localized != null && !wrongScript(ctx,localized)) answer = localized;
-                }
-                reply(ctx, answer, facts, voice);
-                return;
-            }
-            text = command;
-        }
-        AiQueryResponse query = aiQueryService.executeQuery(ctx.shopId, text, ctx.language);
-        if ("INVENTORY_CHECK".equals(query.getQueryType())
-                && query.getData() instanceof com.dukaanai.backend.dto.ProductDtos.ProductDto product)
-            ctx.lastProduct = product.getName();
-        if ("CREATE_SALE".equals(query.getQueryType())) {
-            reply(ctx, "No sale saved. Repeat the sale with the customer, quantity, unit and payment, or use Sales.", null, voice);
-            return;
-        }
-        reply(ctx, query.getReply(), query.getData(), voice);
+        if (!routeIntent(ctx,text,voice))
+            reply(ctx,"I could not verify that request. Nothing was saved.",null,voice);
     }
 
-    // Corrections rebuild a new draft at catalog prices. Never reuse a payment
-    // amount or confirmation token from a bill whose quantity has changed.
-    private void correctQuantity(ClientSessionContext ctx, String command, boolean voice) {
-        var data = ctx.saleCard.path("data");
-        var lines = data.path("items");
-        com.dukaanai.backend.service.BillCorrection change;
-        try {
-            change = com.dukaanai.backend.service.BillCorrection.parse(lines, command, correctionNames.names(ctx.shopId));
-        } catch (IllegalArgumentException unclear) {
-            reply(ctx, unclear.getMessage(), null, voice);
-            return;
+    private void editBill(ClientSessionContext ctx,JsonNode plan,String text,boolean voice) {
+        var lines=ctx.saleCard.at("/data/items");
+        if ("correct".equals(plan.path("op").asText())) {
+            var item=ShopIntent.one(plan);
+            var product=intents.product(ctx.shopId,item);
+            if (lines.size()>1 && !intents.namesProduct(text,product))
+                throw new IllegalArgumentException("Which item on this bill should I change?");
+            for(var line:lines) {
+                if (line.path("productId").asText().equals(product.getId())) {
+                    var qty=ShopIntent.quantity(item,line.path("unit").asText());
+                    applyCorrection(ctx,text,voice,com.dukaanai.backend.service.BillCorrection.replace(lines,line,qty));
+                    return;
+                }
+            }
+            throw new IllegalArgumentException("Which item on this bill should I change?");
         }
-        applyCorrection(ctx,command,voice,change);
+        var revised=new ArrayList<Map<String,Object>>();
+        var ids=new HashSet<String>();
+        for (var line:lines) {
+            ids.add(line.path("productId").asText());
+            revised.add(Map.of("name",line.path("productName").asText(),"quantity",line.path("quantity").decimalValue(),
+                    "unit",line.path("unit").asText()));
+        }
+        for(var item:plan.path("items")) {
+            var p=intents.product(ctx.shopId,item);
+            if (!ids.add(p.getId())) throw new IllegalArgumentException("That product is already on the bill. What total quantity should I use?");
+            revised.add(Map.of("name",p.getName(),"quantity",ShopIntent.quantity(item,p.getUnit()),"unit",p.getUnit()));
+        }
+        if(revised.size()>30) throw new IllegalArgumentException("Please split this bill into smaller bills.");
+        applyCorrection(ctx,text,voice,new com.dukaanai.backend.service.BillCorrection(revised,"Items added. ",false));
     }
 
     private void applyCorrection(ClientSessionContext ctx, String command, boolean voice,
@@ -911,14 +608,12 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         ctx.saleCard = card;
         ctx.paid = null;
         ctx.mode = null;
-        ctx.partial = false;
         sendAnswer(ctx, card);
         if (voice) speakDraft(ctx, command, card.path("spokenReply").asText());
     }
 
-    private boolean decision(ClientSessionContext ctx, String text, boolean voice) {
-        if (has(text,"don't|do not|never|sold|sale to|cancel|confirm|record|add|remove")) return false;
-        if (has(text,"close the day|close today|cash drawer|daily closing|close my shop|day close|closing report|reconcile payments|close shop|close the shop")) {
+    private boolean decision(ClientSessionContext ctx, JsonNode instruction, boolean voice) {
+        if (instruction.path("op").asText().equals("closing")) {
             var day=java.time.LocalDate.now(INDIA);
             var summary=closing.read(ctx.shopId,day);
             var cash=summary.cashSales().add(summary.repayments());
@@ -928,16 +623,8 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     Map.of("kind","closing","summary",summary),voice);
             return true;
         }
-        if (!has(text,"purchase plan|shopping list|reorder plan|restock|replenish|buy|purchase")
-                || !has(text,"budget|shopping list|purchase plan|reorder plan|should i buy|can i buy|should i restock|can i restock|should i replenish|should i purchase|to purchase stock")) return false;
-        var value=java.util.regex.Pattern.compile("(?:\\u20b9|rs[.]?|inr|budget(?: of)?|with|under|have)\\s*([0-9]+(?:[.][0-9]{1,2})?)\\b|([0-9]+(?:[.][0-9]{1,2})?)\\s*(?:rupees|rs|inr)\\b").matcher(text.replaceAll("(?<=\\d),(?=\\d)",""));
-        if (!value.find()) {
-            reply(ctx,"What is your budget? Say plan a purchase with a budget of 500 rupees.",
-                    Map.of("kind","purchase","budget",0),voice);
-            return true;
-        }
-        BigDecimal budget=new BigDecimal(value.group(1)==null ? value.group(2) : value.group(1));
-        if (value.find() || budget.compareTo(new BigDecimal("10000000"))>0) {
+        BigDecimal budget=ShopIntent.number(instruction.path("amount"));
+        if (budget.signum()<=0 || budget.compareTo(new BigDecimal("10000000"))>0) {
             reply(ctx,"Please specify one purchase budget up to one crore rupees.",null,voice);
             return true;
         }
@@ -967,15 +654,15 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
 
     private void repaymentTurn(ClientSessionContext ctx,String answer,boolean voice) {
         var r=ctx.repayment;
-        if (answer.matches("(?:please )?cancel(?: (?:repayment|payment|it|draft))?") || java.time.Instant.now().isAfter(r.expiry())) {
+        if (answer.equals("cancel") || java.time.Instant.now().isAfter(r.expiry())) {
             ctx.repayment=null;
             reply(ctx,"No payment recorded.",null,voice);
-        } else if (answer.matches("confirm (repayment|payment)") && r.method()!=null) {
+        } else if (answer.equals("confirm repayment") && r.method()!=null) {
             ctx.repayment=null;
             try { reply(ctx,draftsService.save(ctx.shopId,r),Map.of("kind","repayment_saved"),voice); }
             catch (IllegalArgumentException e) { reply(ctx,"Check the current Khata balance and start again.",null,voice); }
         } else {
-            if (answer.matches("cash|upi")) ctx.repayment=r.method(answer.toUpperCase(Locale.ROOT));
+            if (Set.of("cash","upi").contains(answer)) ctx.repayment=r.method(answer.toUpperCase(Locale.ROOT));
             reply(ctx,ctx.repayment.review(),Map.of("kind","repayment","ready",ctx.repayment.method()!=null),voice);
         }
     }
@@ -985,25 +672,6 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         if (value==null || value.signum()<=0 || value.scale()>2 || value.precision()>12) return;
         ctx.stock=new StockDraft(d.id(),d.name(),d.unit(),d.quantity(),value,d.productId(),d.previousPrice(),d.expires());
         ctx.proposedPrice=null;
-    }
-
-    private void priceIntent(ClientSessionContext ctx,String q,boolean followUp) {
-        var d=ctx.stock;
-        if (!followUp) ctx.proposedPrice=null;
-        if (has(q,"unchanged|current|existing|same price")) {
-            setPrice(ctx,d.previousPrice());
-            return;
-        }
-        if (has(q,"cost|purchase|buying")) {
-            ctx.proposedPrice=null;
-            return;
-        }
-        var m=java.util.regex.Pattern.compile("(?:\\b(?:at|price|is|to) |^|\\u20b9)(?:rs\\.? *)?\\s*(\\d{1,8}(?:\\.\\d{1,2})?)(?=\\s*(?:rupees?|per|/|$|[;,]))").matcher(q);
-        BigDecimal offered=m.find()?new BigDecimal(m.group(1)):ctx.proposedPrice;
-        if (offered==null) return;
-        if (has(q,"selling|sell|retail") || (followUp && ctx.proposedPrice==null)
-                || (d.previousPrice()!=null && d.previousPrice().compareTo(offered)==0)) setPrice(ctx,offered);
-        else ctx.proposedPrice=offered;
     }
 
     private void showStock(ClientSessionContext ctx, boolean voice) {
@@ -1022,13 +690,12 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
 
     private void stockTurn(ClientSessionContext ctx, String answer, boolean voice) {
         var d = ctx.stock;
-        if (answer.matches("(?:please )?cancel(?: (?:stock|it|draft))?") || d.expires() < System.currentTimeMillis()) {
+        if (answer.equals("cancel") || d.expires() < System.currentTimeMillis()) {
             ctx.stock = null;
             reply(ctx, "No stock added.", Map.of("kind", "cancelled"), voice);
         } else if (d.price()==null) {
-            priceIntent(ctx,answer,true);
             showStock(ctx,voice);
-        } else if (d.price() != null && answer.matches("confirm( stock)?")) {
+        } else if (d.price() != null && answer.equals("confirm")) {
             ctx.stock = null;
             try {
                 var saved = voiceBusinessTools.addStock(ctx.shopId, d);
@@ -1042,89 +709,18 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
 
     private record Tender(String mode,BigDecimal amount) {}
 
-    private static Tender draftTender(String text,BigDecimal total) {
-        if (has(text,"unpaid|not paid|not fully|no cash|not cash|no upi|not upi|khata|credit|without|didn't|did not|never|or|instead")
-                || text.matches(".*(?:do not|don't|don’t) (?:mark|assume|select|take|accept|use).*")
-                || text.matches(".*(?:లేదు|కాదు|నగదు వద్దు|नहीं).*")) return null;
-        boolean cash=has(text,"cash") || text.contains("నగదుకు") || text.contains("నగదు చెల్లించారు");
-        boolean upi=has(text,"upi");
-        if (cash==upi) return null;
-        String mode=cash?"CASH":"UPI";
-        var amount=java.util.regex.Pattern.compile("\\b(?:received|paid) (?:₹|rs[.]? *)?([0-9]+(?:[.][0-9]{1,2})?)(?![.0-9])").matcher(text);
-        if (amount.find()) {
-            var paid=new BigDecimal(amount.group(1));
-            return !amount.find() && paid.signum()>0 && paid.compareTo(total)<=0 ? new Tender(mode,paid) : null;
-        }
-        if (has(text,"partial|partially|remaining|balance")) return null;
-        return has(text,"cash sale|upi sale|paid fully|fully paid|full cash|full upi|paid in cash")
-                || text.contains("నగదుకు") || text.contains("పూర్తిగా నగదు") ? new Tender(mode,total) : null;
-    }
-
-    private static String paymentChoice(String raw) {
-        String choice=raw.replaceFirst("[.,; ]+(?:do not save(?: it)?(?: yet)?|ఇంకా సేవ్ చేయవద్దు|अभी सेव मत करो)$","");
-        if (choice.matches("(?:paid |pay )?(?:full|fully)(?: in)? cash|cash in full|పూర్తిగా నగదు(?: చెల్లించారు)?|మొత్తం నగదు|पूरा नकद")) return "full cash";
-        if (choice.matches("(?:paid )?(?:full|fully)(?: by)? upi|పూర్తిగా యూపీఐ")) return "full upi";
-        return null;
-    }
-
-    private void paymentTurn(ClientSessionContext ctx, String answer, boolean voice) {
-        if (answer.matches("(?:please )?cancel(?: (?:sale|it|draft))?")) {
-            handleSaleCancellation(ctx, ctx.activeDraftId);
-            return;
-        }
-        boolean pending = "PENDING".equals(ctx.saleCard.at("/data/paymentMode").asText());
-        if (answer.matches("confirm( sale)?") && (!pending || ctx.mode != null)) {
-            handleSaleConfirmation(ctx, ctx.activeDraftId, ctx.mode == null ? "" : ctx.mode, ctx.paid);
-            return;
-        }
-        if (!pending) {
-            reply(ctx, "Review the bill and say confirm sale or cancel.", null, voice);
-            return;
-        }
-        BigDecimal total = ctx.saleCard.at("/data/totalAmount").decimalValue();
-        ctx.mode = null;
-        if (answer.matches(".*\\b(not|no|never|didn't|don't|without)\\b.*")) {
-            ctx.paid = null;
-            reply(ctx, "Please clarify the amount received or say Khata for full credit.", null, voice);
-            return;
-        }
-        String words = answer.replaceAll("(?<=\\d),(?=\\d{3}\\b)", "").replaceAll("[,\\u20b9]", " ").replaceAll("\\s+", " ").trim();
-        if (words.matches("(on |full )?(khata|credit)|unpaid")) {
-            ctx.mode = "KHATA";
-            ctx.paid = null;
-        } else {
-            var amount = java.util.regex.Pattern.compile("(?<![\\w.-])[0-9]+(?:\\.[0-9]{1,2})?(?![\\w.])").matcher(words);
-            if (amount.find()) {
-                var value = new BigDecimal(amount.group());
-                if (amount.find() || value.signum() <= 0 || value.compareTo(total) > 0) {
-                    ctx.paid = null;
-                    reply(ctx, "Give one amount received up to " + total + " rupees.", null, voice);
-                    return;
-                }
-                ctx.paid = value;
-                ctx.partial = value.compareTo(total) < 0;
-            } else if (words.contains("partial")) {
-                ctx.paid = null;
-                ctx.partial = true;
-            } else if (words.contains("full")) {
-                ctx.paid = total;
-                ctx.partial = false;
-            }
-            if (ctx.paid == null) {
-                reply(ctx, ctx.partial ? "How much did they pay? Say the amount and cash or UPI."
-                        : "Did they pay fully, partially or on Khata?", null, voice);
-                return;
-            }
-            boolean cash = words.matches(".*\\bcash\\b.*"), upi = words.matches(".*\\bupi\\b.*");
-            if (cash == upi) {
-                reply(ctx, "Was the payment by cash or UPI?", null, voice);
-                return;
-            }
-            ctx.mode = cash ? "CASH" : "UPI";
-        }
-        var received = ctx.paid == null ? BigDecimal.ZERO : ctx.paid;
-        reply(ctx, paymentSummary(ctx.language,ctx.mode,received,total),
-                Map.of("kind", "payment", "mode", ctx.mode, "paid", received), voice);
+    private static Tender tender(JsonNode plan,BigDecimal total,BigDecimal previous) {
+        String method=plan.path("method").asText();
+        boolean full=plan.path("full").asBoolean();
+        BigDecimal paid=plan.has("amount")?ShopIntent.number(plan.get("amount")):
+                method.equals("KHATA")?BigDecimal.ZERO:full?total:previous;
+        if (paid==null) return null;
+        if (paid.scale()>2 || paid.signum()<0 || paid.compareTo(total)>0 || (full && paid.compareTo(total)!=0)
+                || method.equals("KHATA") && paid.signum()!=0 || !method.equals("KHATA") && paid.signum()==0)
+            throw new IllegalArgumentException("Check the payment method and amount against the bill total.");
+        if (plan.has("due") && ShopIntent.number(plan.get("due")).compareTo(total.subtract(paid))!=0)
+            throw new IllegalArgumentException("The amount received and balance do not match this bill. How much was paid?");
+        return method.isEmpty()?null:new Tender(method,paid);
     }
 
     private static String paymentSummary(String language,String mode,BigDecimal received,BigDecimal total) {
@@ -1207,7 +803,14 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
 
     private void handleSaleCancellation(ClientSessionContext ctx, String draftId) {
         String targetDraftId = (draftId != null && !draftId.trim().isEmpty()) ? draftId.trim() : ctx.activeDraftId;
+        if (targetDraftId==null || !targetDraftId.equals(ctx.activeDraftId)) {
+            sendError(ctx.webSocketSession,"INVALID_ARGUMENTS","Review the current draft before cancelling.");
+            return;
+        }
         voiceBusinessTools.cancelSaleDraft(ctx.shopId, targetDraftId);
+        ctx.saleCard=null;
+        ctx.mode=null;
+        ctx.paid=null;
         ctx.activeDraftId = null;
 
         sendState(ctx.webSocketSession, "READY");

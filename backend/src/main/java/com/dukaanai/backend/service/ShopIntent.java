@@ -23,6 +23,8 @@ public class ShopIntent {
     private final SaleRepository sales;
     private final ObjectMapper mapper;
     private final ShopToolSchema schema;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ShopQuestions records;
     private ReadPlanRecovery recovery;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -78,16 +80,39 @@ public class ShopIntent {
         dues = individual named customer balance (customer, optional amount ONLY for hypothetical repayment).
         If switching to a different customer, only include the newly requested name unless comparing.
         compareDues = customer and other (both names). report = sales, cash, credit totals (daysAgo integer 0 today 1 yesterday).
-        compareDays = compare daysAgo with otherDaysAgo. For other periods, filters, or named receipts use legacy.
+        compareDays = compare daysAgo with otherDaysAgo. Use transactions with source sales or payments, date YYYY-MM-DD (today supplied),
+        optional customer, method CASH/UPI, credit true for credit sales before repayments.
+        activity = latest recorded sale or payment across days. highest = largest debtor.
+        share = percentage of outstanding (customer or a and b for explicit numbers).
+        threshold = margin before minimum (items containing one name). navigate = open inventory.
+        closing = daily close. purchase = suggested purchases for amount. clearMemory = forget dialogue.
         DRAFT tools only when explicitly requested
-        sale = prepare a sale (customer, items with quantities). Missing qty? clarify. Never assume one.
+        Decide what the speaker wants now, regardless of UI language. Preparing a bill is NOT saving.
+        "Don't save yet", "abhi save mat karo" and similar instructions prohibit committing, not review.
+        Never draft if the speaker forbids drafting or just asks the price. Separate a new request from
+        an earlier hypothetical. Do not copy quantities or products from an unrelated quote.
+        sale = prepare a new unsaved bill (customer, items). Half a kilo = 0.5 kg, a kilo = 1 kg.
+        Missing quantity? clarify, including the product. On a quantity reply use the preceding
+        unresolved product in sale. Preserve the units actually spoken (500 grams = qty 500, unit g).
+        budgetSale = unsaved bill for a monetary value (name, amount in rupees, optional customer).
+        Do not calculate quantity from price. A rupee budget is not a quantity.
+        payment = update pending bill tender, NEVER quote, settle Khata or post a sale. Use method
+        CASH, UPI or KHATA, full true for full payment, amount for money already received, due for
+        explicit remainder. For partial payment don't sum received and deferred amounts.
+        sale also permits method, full, amount, due. Omit unknown fields entirely.
+        correct = replace one existing line (items with target name and NEW qty only, not old qty).
+        Resolve a pronoun only if unambiguous. Other lines remain unchanged. append = add NEW items
+        to active sale. Never repeat existing lines. If a product is already present clarify desired total.
+        cancel = discard draft when requested, not merely because saving is deferred.
+        confirm = explicit final approval only, never approval implied from a payment or draft.
+        stockPrice = choose a proposed selling price (selling true), keep current price (keep true)
+        or specify a new selling price (price). restock can include keep true.
         restock = add goods (items with quantity, top level price if given, selling true only for explicit selling price).
         A polite request to add stock is restock even when the product is absent from the catalog.
         Preserve the stated product, quantity and unit. Never substitute a different catalog item.
         If no product or quantity, use clarify and ask which product or how many.
-        repay = customer paid existing debt today (customer,amount,method CASH or UPI). Other dates use legacy.
-        correct = replace quantity on pending sale (items with new qty). cancel = explicitly discard pending draft.
-        control = payment choice or confirmation only. An unrelated question during a draft uses the appropriate read tool.
+        repay = customer paid existing debt today (customer,amount,method CASH or UPI). For other dates ask for clarification.
+        An unrelated question during a draft uses the appropriate read tool.
         ARGUMENT RULES
         Use only op and the documented arguments. Example sale shape:
         {"op":"sale","customer":"Meena","items":[{"name":"Flour","qty":2,"unit":"kg"}]}
@@ -103,8 +128,18 @@ public class ShopIntent {
         advice = conversation or explanation without accessing records, including requests not to check records.
         Include answer with useful advice in requested language. Never invent store facts.
         clarify = genuinely missing user input. Include answer asking a specific short question in requested language.
-        legacy = navigation, planning, closing, history, complex corrections or other capabilities not covered above.
+        Before returning JSON check your proposed operation answers the actual request and preserves every constraint.
         """;
+
+    public String clarificationProduct(String shop, String question) {
+        var found=products.findByShopIdOrderByNameAsc(shop).stream().filter(p->
+                ProductAliases.mentioned(question.toLowerCase(Locale.ROOT),p.getName().toLowerCase(Locale.ROOT))).limit(2).toList();
+        return found.size()==1 ? found.getFirst().getName() : "";
+    }
+
+    public boolean namesProduct(String request, Product product) {
+        return ProductAliases.mentioned(request.toLowerCase(Locale.ROOT),product.getName().toLowerCase(Locale.ROOT));
+    }
 
     public JsonNode plan(String shop, String question, String language, Snapshot context, String pending) {
         var input = mapper.createObjectNode().put("language",language).put("pending",pending);
@@ -114,6 +149,7 @@ public class ShopIntent {
         products.findByShopIdOrderByNameAsc(shop).stream().limit(60).forEach(p->
             catalog.add(p.getName().substring(0,Math.min(80,p.getName().length()))));
         input.put("current",question);
+        input.put("today",LocalDate.now(INDIA).toString());
         var plan=select(input);
         if ("pair".equals(plan.path("op").asText())) {
             for (String key : List.of("first","second")) {
@@ -177,304 +213,59 @@ public class ShopIntent {
         return terms.stream().limit(12).toList();
     }
 
-    private static final String UNCLEAR_CASH = "(?s).*(?:\\d+|రెండు)\\s*వన్?[ు]?[ల్ణ][ు్]?.*";
-    private static final String SALT_SOUND = "(?U)\\b(?:नमकीन|नमके|namkeen|namkin)\\b";
-    private static boolean saltQuestion(String text) {
-        return text.matches("(?s).*"+SALT_SOUND+".*")
-                && text.matches("(?s).*(?:minimum|न्यूनतम|कितने|stock|how many).*");
-    }
-
-    public boolean needsSecondListen(String shop,String text) {
-        if (text.matches(UNCLEAR_CASH)) return cashQuestion(text);
-        if (!saltQuestion(text) || text.matches("(?s).*(?:sold|add |bill|बेच|जोड़|बिल).*")) return false;
-        var names = products.findByShopIdOrderByNameAsc(shop).stream()
-                .map(p->p.getName().toLowerCase(Locale.ROOT)).toList();
-        return names.stream().anyMatch(n->ProductAliases.canonical(n).equals("salt"))
-                && names.stream().noneMatch(n->n.matches(".*(?:नमकीन|namkeen|namkin|snack).*"));
-    }
-
-    // Normalize only whole, single-product spoken price queries. Preserve the raw transcript in chat.
-    public static String spokenUnits(String text) {
-        var q=text.strip().toLowerCase(Locale.ROOT);
-        var roman=java.util.regex.Pattern.compile("^([a-z]+) ([0-9]{1,5}) (grams?|kg) ka price kitna[?]?$").matcher(q);
-        if (roman.matches()) return roman.group(2)+" "+roman.group(3)+" "+roman.group(1)+" price?";
-        var local=java.util.regex.Pattern.compile("^([0-9]{1,5}) (గ్రాముల|gram-ల|kg) (బియ్యానికి|చక్కెరకి|చక్కెరకు|ఉప్పుకి) ఎంత తీసుకోవాలి[?]?$").matcher(q);
-        if (!local.matches()) return text;
-        String product=switch(local.group(3)) {
-            case "బియ్యానికి" -> "rice";
-            case "ఉప్పుకి" -> "salt";
-            default -> "sugar";
-        };
-        return local.group(1)+(local.group(2).equals("kg") ? " kg " : " gram ")+product+" price?";
-    }
-
-    private static String sameWords(String s) {
-        return s.toLowerCase(Locale.ROOT).replace("ప్యాకెట్లు","packets").replace("కిలో","kg")
-            .replace("ఒక ","1 ").replace("మూడు ","3 ").replaceAll("[,.?! ]","");
-    }
-
-    public boolean consistentRetry(String first, String second) {
-        if (first.matches(UNCLEAR_CASH)) {
-            String clean = first.replaceAll("(?:\\d+|రెండు)\\s*వన్?[ు]?[ల్ణ][ు్]?", "#");
-            // Require a clearer hundreds reading and the same leading digit and surrounding words.
-            var m=java.util.regex.Pattern.compile("(\\d+|రెండు)\\s*వన్?[ు]?[ల్ణ][ు్]?").matcher(first);
-            if (!m.find()) return false;
-            String digit=m.group(1).replace("రెండు","2");
-            String normalized=second.replace("రెండు వందలు","2 వందలు")
-                    .replaceFirst("(?U)\\b"+digit+"(?:00|\\s+వందలు)\\b","#");
-            return sameWords(clean).equals(sameWords(normalized));
-        }
-        if (!saltQuestion(first)) return false;
-        // Allow this read-only correction only when the independent transcript agrees everywhere else.
-        String normalized = second.toLowerCase(Locale.ROOT).replaceAll("नमक|namak|salt","salt");
-        return first.replaceAll(SALT_SOUND,"salt").equalsIgnoreCase(normalized);
-    }
-
-    static boolean readOnlyRequest(String text) {
-        return text.matches("(?s).*(?:do not|don't|don’t|never|no|without|hold|skip)\\s+(?:a |the |this |that |any )?(?:bill|record|save|sell|sale|charge|post|add|update|create|make|payment|write|change).*")
-            || text.matches("(?s).*(?:bill|बिल|बिलिंग|బిల్ల(?:ు|ింగ్)|record|save|खाता|payment|చేర్చ).{0,18}(?:hold|mat |nahi|मत |नहीं|వద్దు|కాదు|చేయొద్దు|చెయ్యొద్దు|వేయొద్దు).*")
-            || text.matches("(?s).*(?:hold off|मत बनाना|बिल मत|बिल रोक|బిల్లు వద్దు|just checking|just asking|hypothetical|just imagine|suppose |what if |only a question|मान लो|నమోదు చేయకు|दर्ज मत|लिखना मत).*");
-    }
-
-    // Only normalize a single explicit weight in a read-only portion question.
-    static String portionWeight(String text) {
-        if (DraftEvidence.amounts(text).size()!=1) return text;
-        return text.replaceAll("(?U)\\b(?:three quarters?(?: of a)?|तीन चौथाई)\\s+(?=kg|kilo|किलो|కిలో)", "0.75 ")
-                .replaceAll("(?U)\\b(?:a quarter(?: of a)?|quarter(?: of a)?|पाव|चौथाई|పావు|paav)\\s+(?=kg|kilo|किलो|కిలో)", "0.25 ")
-                .replaceAll("(?U)\\b(?:half(?: a)?|आधा|आधे|అర|aadha)\\s+(?=kg|kilo|किलो|కిలో)", "0.5 ");
-    }
-
-    private static boolean portions(String t) {
-        return t.matches("(?s).*(?:bottles?|సీసా|సీస[ాల]|बोतल|pouches|packets|ప్యాకెట్లు|पुड़िय).*")
-                && t.matches("(?s).*(?:how many|ఎన్ని|कितनी|कितने|enni).*")
-                && t.matches("(?s).*(?:ml|litre|gram|kilo|kg|మిల్లీ|మిల్లి|గ్రాము|కిలో|मिली|ग्राम|किलो).*");
-    }
-
-    private static boolean priceQuestion(String t) {
-        return t.matches("(?s).*(?:cost|price|charge for|कितना लूँ|दाम|कीमत|ధర|తీసుకోవాలి|కెంత|quote|selling rate).*")
-                && !t.matches("(?s).*(?: vs |compare|difference|more per|stock|left|if |add |sale price|sell to).*");
-    }
-
-    private static boolean cashQuestion(String t) {
-        return t.matches("(?s).*(?:how much change|change kitna|what goes back|what was back|చిల్లర|छुट्टा|कितने वापस|what do i return|తిరిగి ఎంత ఇవ్వాలి|कितना लौटाऊँ|cash back|change due|balance to return).*");
-    }
-
-    // These cues only focus the parser. They cannot authorize a tool or supply a quantity.
-    private static String focus(String text) {
-        if (text.matches(".*(minimum|below|reorder|running low|low stock|నిల్వ కంటే|కనీస|न्यूनतम|कम स्टॉक).*"))
-            return "For a filtered inventory question across the shop return {\"op\":\"low\"} alone. "
-                 + "Never enumerate catalog names to filter. How much MORE is needed to meet minimum = replenish. "
-                 + "A named item's current and minimum levels together = lookup.";
-        if (text.matches(".*(change|chillar|खुल्ले|वापस|చిల్లర).*"))
-            return "If money was tendered for goods and the user asks for change, choose change even for maths only. "
-                 + "Use amount=tendered and all purchased items. Never need the unit prices.";
-        if (text.matches(".*(pouch|bag|pack|portion|quarter|half|पुड़|पैकेट|कितने|సంచు|పావు|ప్యాకె).*"))
-            return "Distinguish count UNKNOWN (how many portions from all stock = packs) from count GIVEN "
-                 + "(enough for N portions = capacity with count). Each quarter or पाव kilo = qty 0.25 kg, "
-                 + "पाँच सौ ग्राम = 500 g. Catalog names exclude pack descriptors.";
-        if (text.matches(".*(left over|remain|bachega|बचेगा|మిగులు|left after).*"))
-            return "Stock left after giving away a quantity uses capacity, even if no sale is to be recorded.";
-        if (text.matches(".*(bill|बिल|బిల్లు).*"))
-            return "Requested bill without quantity: clarify asking how much. No bill requested and quantity priced: quote.";
-        if (text.matches(".*(paid|pay|balance|debt|credit|బాకీ|చెల్లి|बकाया).*"))
-            return "Actual payment towards existing debt = repay. What if paid = dues with amount even for imagination. "
-                 + "Credit sales on a day (ivvala means today) = report.";
-        return "";
-    }
-
-    private ObjectNode weightQuote(String text, JsonNode catalog) {
-        var match=java.util.regex.Pattern.compile("(?U)^(?:what is the price of |price of |cost of )?([0-9]{1,5}) *(grams?|g|kg) *(?:-ల |ల |of )?([\\p{L}\\p{M}]+) *(?:का दाम क्या है|ధర ఎంత|ఎంత తీసుకోవాలి|ka price kitna|price|cost)\\??$").matcher(text);
-        if (!match.matches() || !catalog.isArray()) return null;
-        String alias=match.group(3).replaceFirst("కి$","");
-        String name=ProductAliases.canonical(alias);
-        String found=null;
-        for (var p:catalog) if (p.asText().equalsIgnoreCase(name)) {
-            if (found!=null) return null;
-            found=p.asText();
-        }
-        if (found==null) return null;
-        var plan=mapper.createObjectNode().put("op","quote");
-        plan.putArray("items").addObject().put("name",found).put("qty",Integer.parseInt(match.group(1))).put("unit",match.group(2));
-        return plan;
-    }
-
-    // Retry planning only. No inventory, payment, or bill tool runs inside this loop.
+    // Only operation contracts and typed evidence are checked here. No text-based intent selection.
     JsonNode select(ObjectNode input) {
-        String question = input.path("current").asText();
-        String text = question.toLowerCase(Locale.ROOT).strip();
-        // Requesting a review without saving is distinct from forbidding a draft.
-        boolean draftOnly = text.matches("(?s).*(?:\\bdraft(?:ing)?\\b|బిల్లు తయారు|बिल बना).*");
-        String action = draftOnly ? text.replaceAll("(?iu)(?:do not|don't|don’t) (?:save|confirm)(?: it| this)?(?: yet)?|ఇంకా సేవ్ చేయవద్దు","") : text;
-        boolean readOnly = readOnlyRequest(action) || action.matches("(?s).*(?:do not|don't|don’t|never) (?:prepare |make |create )?(?:a )?draft\\b.*") || cashQuestion(text) || portions(text)
-                || text.matches("(?s).*(?:price only|just quote|only (?:the )?price|only want to know|सिर्फ कीमत|ధర మాత్రమే).*");
-        boolean replenish = text.matches(".*(?:minimum|न्यूनतम|కనీస).*")
-                && text.matches(".*(?:reach|top up|how much more|inka enni|पूरा|చేర|ఇంకెంత).*");
-        boolean compare = text.matches(".*(?:more expensive|costs more|price difference|costlier|costly|महँगा|महंगा|ఖరీదైన).*");
-        boolean example = text.matches(".*(?:example|sample|उदाहरण|ఉదాహరణ).*")
-                && (text.matches(".*(?:label|लेबल|లేబు).*") || input.path("history").toString()
-                    .toLowerCase(Locale.ROOT).matches(".*(?:label|लेबल|లేబు).*"));
-        boolean packs = portions(text);
-        boolean cash = cashQuestion(text);
-        boolean quote = priceQuestion(text) || (readOnly && text.matches(".*(?:total|कुल|మొత్తం|charge).*"));
-        if (text.matches(UNCLEAR_CASH)) return clarify("నగదు మొత్తం స్పష్టంగా వినిపించలేదు. కస్టమర్ ఎన్ని రూపాయలు ఇచ్చారు?");
-        String guidance = focus(text);
-        if (text.matches(".*(?:udhar|బాకీ|उधार).*") && text.matches(".*(?:ichadu|ichchadu|ఇచ్చాడు|paid|दिया).*"))
-            guidance += " A completed cash payment toward an old balance is repay with the spoken amount and method. Never post hypothetical payments.";
-        if (text.matches(".*(?:why|how should|ఎందుకు|కాబట్టి|क्यों|कैसे).*"))
-            guidance += " Answer directly in the speaker's language. Use one practical reason or action. Avoid disclaimers and generic offers.";
-        if (text.matches("(?U)(?:how much is|what is the price of|what's the price of) (?:a|one) packet of [a-z]+[?]?")) {
-            String product=text.substring(text.indexOf("packet of ")+10).replace("?","");
-            for (var entry:input.path("catalog")) if (entry.asText().equalsIgnoreCase(product)) {
-                var lookup=mapper.createObjectNode().put("op","lookup");
-                lookup.putArray("items").addObject().put("name",entry.asText());
-                return lookup;
-            }
-        }
-        if (text.matches(".*(?:shelves|shelf|అలమార|सजाने|सजाऊँ|अलमार|samaan arrange).*"))
-            guidance += " Give practical shelf locations, e.g. heavy goods down low, explain why briefly.";
-        if (!input.path("history").isEmpty())
-            guidance += " Respond naturally to the latest question. For a hypothetical repayment use dues with customer and amount, not anonymous subtraction.";
-        if (packs) input=input.deepCopy().put("current",portionWeight(text));
-        if (packs) guidance = "Find how many containers can be filled. Use packs with one container size. "
-                + "ఏడు వందల యాభై means 750. Keep ml.";
-        if (quote) guidance += " Price for a specified portion is quote. पौने किलो or three quarters of a kilo means 0.75 kg.";
-        if (cash) guidance = "Extract change: amount is cash received. A packet means qty 1 packet. "
-                + "Include each purchase once. No bill means no sale, still calculate change.";
-        if (replenish) guidance = "Use replenish for the named item. Server computes the gap to minimum.";
-        if (compare) guidance = "Use comparePrice for two named goods, never just list their prices.";
-        if (example) guidance = "Use advice. Give a filled-in illustrative label with a fictional product, weight and price in digits. No real store facts.";
-        if (text.contains("నుంచి") || text.contains("నుండి"))
-            guidance += " For dues transliterate only the personal name, omit Telugu postpositions such as నుంచి and నుండి. Use conventional spelling.";
-        if (draftOnly && !readOnly) guidance += " Prepare the requested unsaved draft. No confirmation or saving.";
-        if (readOnly) guidance += " Read only. A held or negated bill asking for the total is quote, never sale.";
-        boolean pricedPortion = quote && text.matches(".*(?:पौने|three quarters|[0-9]+ ?(?:g|kg|gram|ml)|యాభై గ్రామ).*");
-        if (cash && text.contains("వంద"))
-            guidance += " Telugu numeric multiplier followed by వందలు means hundreds. Preserve each item and its units.";
-        if (cash && text.contains("వందలు")) {
-            // Normalize unambiguous Telugu hundreds for extraction, retain original evidence for validation.
-            var spoken=java.util.regex.Pattern.compile("(?U)\\b([1-9]|ఒక|రెండు|మూడు|నాలుగు|ఐదు|ఆరు|ఏడు|ఎనిమిది|తొమ్మిది)\\s+వందలు\\b").matcher(question);
-            String normalized=spoken.replaceAll(m->DraftEvidence.amounts(m.group()).getFirst().toPlainString());
-            input=input.deepCopy().put("current",normalized);
-        }
-        // A single quoted weight with exactly one matching shop item is a local read.
-        if (pricedPortion && !cash && !readOnly && !packs && !compare && !replenish
-                && input.path("history").isEmpty() && "none".equals(input.path("pending").asText())) {
-            var direct=weightQuote(text,input.path("catalog"));
-            if (direct!=null) return direct;
-        }
-        boolean simpleRead = text.matches("(?U)(?:how much|what is|what's|show|list|which|are|is) [\\p{L} ]{1,65}[?]?")
-                && text.matches(".*(stock|inventory|minimum|price|owe|dues|available).*")
-                && !text.matches(".*(if |after |would |should |not | and |compare|more |less |than ).*");
-        boolean reason = (!simpleRead && question.length() > 30) || question.codePoints().anyMatch(Character::isDigit)
-                || !input.path("history").isEmpty() || !"none".equals(input.path("pending").asText());
-        boolean quick = (pricedPortion || cash || (readOnly && quote)
-                || (text.matches(".*(?:minimum|కనీస|न्यूनतम|reorder).*") && ProductAliases.inQuestion(text)!=null))
-                && input.path("history").isEmpty() && "none".equals(input.path("pending").asText());
-        if (quick && !packs && !replenish && !compare) reason=false;
-        boolean explanation=text.matches("(?s)^(?:why |how should |ఎందుకు |क्यों ).*")
-                || text.matches(".*(?:ఎందుకు|क्यों|shelves|shelf|అలమార|अलमार).*");
-        if ("none".equals(input.path("pending").asText()) && !question.codePoints().anyMatch(Character::isDigit)
-                && (explanation || example || (packs && !text.equals(portionWeight(text))))) reason=false;
-        if (explanation || example || !input.path("history").isEmpty()) guidance += " For advice, answer the latest question first in the user's language. Refer to the prior topic when relevant. Give one concrete shop example only if useful. Avoid repeating greetings.";
-        String hint = input.path("history").isEmpty() && "none".equals(input.path("pending").asText())
-                ? "" : FOLLOW_UP;
-        for (int attempt = 0; attempt < 2; attempt++) {
-            var messages = mapper.createArrayNode();
-            messages.addObject().put("role","system").put("content", INSTRUCTIONS + hint + "\n" + guidance);
-            messages.addObject().put("role","user").put("content", input.toString());
+        String question=input.path("current").asText();
+        boolean pending=!"none".equals(input.path("pending").asText("none"));
+        String hint=FOLLOW_UP;
+        boolean reason=pending || !input.path("history").isEmpty() || question.length()>32;
+        for (int attempt=0;attempt<2;attempt++) {
+            var messages=mapper.createArrayNode();
+            messages.addObject().put("role","system").put("content",INSTRUCTIONS+hint);
+            messages.addObject().put("role","user").put("content",input.toString());
             try {
-                JsonNode choice = sarvam.shopCompletion(messages, cash ? schema.changeFormat() : schema.format(), reason);
-                if ("length".equals(choice.path("finish_reason").asText())) {
-                    hint += "Return a compact plan. Omit explanations. Keep advice under two sentences.";
-                    reason = false;
-                    continue;
-                }
-                JsonNode plan = "stop".equals(choice.path("finish_reason").asText())
+                JsonNode choice=sarvam.shopCompletion(messages,schema.format(),reason);
+                if (choice==null) continue;
+                JsonNode plan="stop".equals(choice.path("finish_reason").asText())
                         ? parsePlan(choice.at("/message/content").asText("")) : null;
-                if (!cash && validPair(plan,question)) return plan;
-                if (schema.accepts(plan) && !"reconsider".equals(plan.path("op").asText())) {
-                    String op = plan.path("op").asText();
-                    if ("lookup".equals(op)) {
-                        int count=plan.path("items").size();
-                        if (compare && count==2) op="comparePrice";
-                        else if (replenish && count==1) op="replenish";
-                        ((ObjectNode)plan).put("op",op);
+                if (validPair(plan,question)) return plan;
+                if (schema.accepts(plan) && !plan.path("op").asText().equals("reconsider")) {
+                    String op=plan.path("op").asText();
+                    if (Set.of("correct","append","payment","cancel","confirm","stockPrice").contains(op) && !pending)
+                        return clarify("Which draft do you mean? Nothing has been saved.");
+                    if (Set.of("sale","append","correct").contains(op)) {
+                        for (var item:plan.path("items"))
+                            if (item.path("unit").asText().isBlank())
+                                return clarify("Which unit should I use for "+item.path("name").asText()+"?");
                     }
-                    if (example && "advice".equals(op) && plan.path("answer").asText().codePoints().noneMatch(Character::isDigit)) {
-                        if (attempt==0) {
-                            reason=false;
-                            hint += " Include actual numeric values in the sample label.";
-                            continue;
-                        }
-                        String sample=switch(SarvamAIService.locale(input.path("language").asText())) {
-                            case "te-IN" -> "నమూనా: కందిపప్పు · 500 g · ₹80 · బ్యాచ్ A12";
-                            case "hi-IN" -> "उदाहरण: अरहर दाल · 500 g · ₹80 · बैच A12";
-                            default -> "Sample label: Toor dal · 500 g · ₹80 · Batch A12";
-                        };
-                        ((ObjectNode)plan).put("answer",sample);
-                    }
-                    boolean mutation = Set.of("sale","restock","repay","correct","control","legacy","cancel").contains(op);
-                    if (readOnly && mutation) {
-                        if (attempt==0) {
-                            reason=true;
-                            hint += " No draft or action is allowed. Select a read tool only.";
-                            continue;
-                        }
-                        return clarify("I haven't made any changes. Which information would you like?");
-                    }
-                    if (cash && attempt>0 && !Set.of("change","clarify").contains(op))
-                        return clarify("Please repeat the items, quantities and cash received.");
-                    if (attempt==0 && ((packs && !"packs".equals(op)) || (cash && !"change".equals(op))
-                            || ((pricedPortion || (readOnly && quote)) && !"quote".equals(op)))) {
-                        reason=true;
-                        hint += " Check the requested calculation and units before answering.";
-                        continue;
-                    }
-                    if ("quote".equals(op) && text.matches(".*(bill|बिल|బిల్లు).*")
-                            && DraftEvidence.amounts(text).isEmpty())
-                        return clarify("What quantity should I use for the bill?");
-                    if (attempt == 0 && !quick && "lookup".equals(op) && !guidance.isEmpty()
-                            && (plan.path("items").size() > 1 || !DraftEvidence.amounts(text).isEmpty())) {
-                        hint += " Double-check whether a simple lookup would omit a requested calculation or filter.";
-                        reason = !reason;
-                        continue;
-                    }
-                    String missing = DraftEvidence.missing(plan, question);
-                    if (missing == null) return plan;
-                    if (attempt==0 && "change".equals(op)) {
-                        reason=true;
-                        hint+=" Recheck cash received and quantities against the current utterance.";
-                        continue;
-                    }
-                    return mapper.createObjectNode().put("op","clarify").put("answer",missing);
+                    String prior=input.at("/subjects/awaitingProduct").asText("");
+                    String missing=DraftEvidence.missing(plan,question,prior);
+                    if (missing!=null) return clarify(missing);
+                    return plan;
                 }
-                hint += "Resolve the intent now. Check op, required fields, numeric quantities and units. "
-                        + "If information is missing, use clarify. Do not return reconsider.";
-                reason = !reason;
+                hint+=" Invalid response. Reconsider the user's goal. Use one documented JSON tool, or clarify a missing detail.";
+                reason=!"length".equals(choice.path("finish_reason").asText());
             } catch (RestClientResponseException ex) {
                 if (!ex.getStatusCode().is5xxServerError()) break;
-                reason = false;
-            } catch (ResourceAccessException unavailable) {
-                reason = false;
+                reason=false;
+            } catch (ResourceAccessException timeout) {
+                reason=false;
             } catch (org.springframework.web.client.RestClientException | IllegalStateException ex) {
                 break;
             }
         }
-        if (recovery != null) {
-            var recovered=recovery.recover(input, INSTRUCTIONS, raw -> {
+        if (recovery!=null && !pending) {
+            var recovered=recovery.recover(input,INSTRUCTIONS,raw->{
                 var plan=parsePlan(raw);
-                if (plan == null || raw.contains("@last")) return null;
-                if (!cash && validPair(plan,question)) return plan;
+                if (plan==null || raw.contains("@last")) return null;
+                if (validPair(plan,question)) return plan;
                 if (!schema.accepts(plan)) return null;
                 String op=plan.path("op").asText();
-                if ("clarify".equals(op)) return plan;
-                if (!READS.contains(op) || (cash && !"change".equals(op))) return null;
-                return DraftEvidence.missing(plan,question)==null ? plan : null;
+                return ("clarify".equals(op) || READS.contains(op)) && DraftEvidence.missing(plan,question)==null ? plan:null;
             });
-            if (recovered != null) return recovered;
+            if (recovered!=null) return recovered;
         }
-        // A failure must not send a malformed transaction into legacy execution.
-        return mapper.createObjectNode().put("op", "unavailable");
+        return mapper.createObjectNode().put("op","unavailable");
     }
 
     private JsonNode parsePlan(String raw) {
@@ -516,6 +307,7 @@ public class ShopIntent {
             expire();
             Map<String,String> subjects = new HashMap<>();
             for (var turn : turns) {
+                subjects.remove("awaitingProduct");
                 turn.subjects().forEach((key,value) -> {
                     if (value.isBlank()) subjects.remove(key);
                     else subjects.put(key,value);
@@ -646,6 +438,14 @@ public class ShopIntent {
         String op=plan.path("op").asText();
         var items=plan.path("items");
         switch(op){
+            case "activity","highest","share","transactions": return records.readRecords(shop,plan);
+            case "threshold": {
+                var p=product(shop,one(plan),true);
+                var margin=p.getQuantity().subtract(p.getMinStock());
+                if(margin.signum()<=0) return p.getName()+" is at or below minimum stock.";
+                String qty=fmt(margin)+" "+p.getUnit();
+                return "Selling "+qty+" reaches the minimum of "+fmt(p.getMinStock())+" "+p.getUnit()+". Sell less than "+qty+" to stay above it.";
+            }
             case "multiply","add","subtract","divide":{
                 var a=number(plan.path("a"));var b=number(plan.path("b"));
                 if(op.equals("divide") && b.signum()==0)return "Cannot divide by zero.";
