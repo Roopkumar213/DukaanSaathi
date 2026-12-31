@@ -47,7 +47,7 @@ class ShopIntentTest {
 
     @Test void rejectedOutputsCannotAuthorizeWrites() {
         for (String invalid : new String[]{
-                "{\"op\":\"confirm\"}", "{\"op\":\"list\",\"shopId\":\"foreign\"}",
+                "{\"op\":\"confirm\",\"shopId\":\"foreign\"}", "{\"op\":\"list\",\"shopId\":\"foreign\"}",
                 "{\"op\":\"sale\",\"items\":[],\"customer\":\"Raj\"}",
                 "{\"op\":\"list\",\"op\":\"low\"}", "{\"op\":\"low\"} {}",
                 "{\"op\":\"repay\",\"amount\":\"50\",\"customer\":\"Raj\"}"}) {
@@ -141,7 +141,7 @@ class ShopIntentTest {
         assertEquals("clarify",planner.resolveReferences(plan,memory.snapshot()).path("op").asText());
     }
 
-    @Test void fastFilteredReadRepairsAnUnfilteredEnumeration() {
+    @Test void filteredReadUsesTheModelDecisionOnce() {
         when(api.shopCompletion(any(),any(),eq(false))).thenReturn(response("""
             {"op":"lookup","items":[{"name":"Tea"},{"name":"Coffee"}]}
             """));
@@ -149,12 +149,12 @@ class ShopIntentTest {
             {"op":"low"}
             """));
         assertEquals("low",planner.select(request().put("current","Which goods are below minimum stock?")).path("op").asText());
-        verify(api,times(2)).shopCompletion(any(),any(),anyBoolean());
+        verify(api).shopCompletion(any(),any(),eq(true));
     }
 
     @Test void omittedBillQuantityIsNotAUnitPrice() {
         when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(response("""
-            {"op":"quote","items":[{"name":"Tea","qty":1}]}
+            {"op":"sale","customer":"","items":[{"name":"Tea","qty":1,"unit":"packet"}]}
             """));
         assertEquals("clarify",planner.select(request().put("current","Make a bill for tea")).path("op").asText());
     }
@@ -174,7 +174,7 @@ class ShopIntentTest {
         assertTrue(service.read("store",plan).contains("8 full packs"));
     }
 
-    @Test void negatedBillCannotFallThroughToLegacy() {
+    @Test void negatedBillWithUnverifiedUnitsCannotCreateDraft() {
         for(String t : new String[]{"hold the bill, only price for two salt packets",
                 "Rani का bill hold करो, सिर्फ two salt packets का total बताओ",
                 "రాణికి బిల్లు చెయ్యొద్దు రెండు ఉప్పు ప్యాకెట్ల ధర మాత్రమే చెప్పు"}) {
@@ -200,23 +200,24 @@ class ShopIntentTest {
     }
 
     @Test void corruptedTeluguTenderIsNeverGuessed() {
+        when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(response("""
+            {"op":"payment","amount":200,"method":"CASH"}
+            """));
         for(String t : new String[]{"2 వనులు ఇచ్చారు. చిల్లర ఎంత?", "2 వన్లు ఇచ్చారు. చిల్లర ఎంత?"}) {
-            assertEquals("clarify",planner.select(request().put("current",t)).path("op").asText());
+            assertEquals("clarify",planner.select(request().put("current",t).put("pending","sale")).path("op").asText());
         }
-        verifyNoInteractions(api);
+        verify(api,times(2)).shopCompletion(any(),any(),anyBoolean());
     }
 
-    @Test void doNotReplaceSnackWithSaltWhenBothAreAvailable() {
-        var repo=mock(com.dukaanai.backend.repository.ProductRepository.class);
-        var salt=mock(com.dukaanai.backend.entity.Product.class);
-        var snack=mock(com.dukaanai.backend.entity.Product.class);
-        when(salt.getName()).thenReturn("Salt");
-        when(snack.getName()).thenReturn("Namkeen");
-        when(repo.findByShopIdOrderByNameAsc("s")).thenReturn(java.util.List.of(salt,snack));
-        var service=new ShopIntent(repo,null,null,mapper,api);
-        assertFalse(service.needsSecondListen("s","नमकीन कितने packet हैं?"));
-        assertTrue(service.speechTerms("s","hi").contains("नमक"));
-        assertFalse(service.consistentRetry("नमकीन कितने packet हैं?", "नमक 10 packet हैं?"));
+    @Test void unclearTranscriptsAndMixedQuestionsReachTheModelUnmodified() {
+        when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(response("""
+            {"op":"clarify","answer":"Please repeat the amount."}
+            """));
+        for (String text : new String[]{"नमकीन कितने packet हैं?", "250 గ్రాముల బియ్యానికి ఎంత తీసుకోవాలి?",
+                "Chawal 375 gram ka price kitna? Add salt.", "3 ఉప్పు packets 1 kg చక్కెరకి 2 వన్లు ఇచ్చారు"}) {
+            planner.select(request().put("current",text));
+            verify(api).shopCompletion(argThat(messages->messages.at("/1/content").asText().contains(text)),any(),anyBoolean());
+        }
     }
 
     @Test void explicitPriceQueryUsesFastCall() {
@@ -229,9 +230,9 @@ class ShopIntentTest {
 
     @Test void readOnlyLookupPreservesRequestedComputation() {
         when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(response("""
-            {"op":"lookup","items":[{"name":"Tea"}]}
+            {"op":"replenish","items":[{"name":"Tea"}]}
             """),response("""
-            {"op":"lookup","items":[{"name":"Salt"},{"name":"Tea"}]}
+            {"op":"comparePrice","items":[{"name":"Salt"},{"name":"Tea"}]}
             """));
         assertEquals("replenish",planner.select(request().put("current","How much more tea to reach minimum?")).path("op").asText());
         assertEquals("comparePrice",planner.select(request().put("current","नमक और चाय में कौन महँगा है?")).path("op").asText());
@@ -247,22 +248,23 @@ class ShopIntentTest {
         assertEquals(before,schema.format());
     }
 
-    @Test void cashQuestionDoesNotEndWithOnlyTheTotal() {
+    @Test void cashQuestionRejectsFabricatedTender() {
         var quote=response("""
-            {"op":"quote","items":[{"name":"Tea","qty":2}]}
+            {"op":"change","amount":90,"items":[{"name":"Tea","qty":2}]}
             """);
         when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(quote);
         var result=planner.select(request().put("current","Two tea packets paid with 80. What do I return?"));
         assertEquals("clarify",result.path("op").asText());
     }
 
-    @Test void adviceFollowupIncludesActualValues() {
+    @Test void adviceFollowupPreservesModelAnswerAndHistory() {
         var input=request().put("current","एक उदाहरण दो");
         input.withArray("history").addArray().add("लेबल क्यों?").add("पहचान");
         when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(response("""
             {"op":"advice","answer":"List product and price"}
             """));
-        assertTrue(planner.select(input).path("answer").asText().matches(".*[0-9].*"));
+        assertEquals("List product and price",planner.select(input).path("answer").asText());
+        verify(api).shopCompletion(argThat(m->m.at("/1/content").asText().contains("पहचान")),any(),eq(true));
     }
 
     @Test void singleItemQuoteNamesItsProduct() throws Exception {
@@ -280,22 +282,22 @@ class ShopIntentTest {
         assertTrue(answer.contains("Tea") && answer.contains("₹20"));
     }
 
-    @Test void teluguHundredsRequireDigitAndContextAgreement() {
-        String first="3 ఉప్పు packets, 1 kg చక్కెరకి 2 వన్లు ఇచ్చారు. చిల్లర ఎంత ఇవ్వాలి?";
-        assertTrue(planner.consistentRetry(first,first.replace("2 వన్లు","2 వందలు")));
-        assertTrue(planner.consistentRetry(first,first.replace("2 వన్లు","200")));
-        assertFalse(planner.consistentRetry(first,first.replace("2 వన్లు","300")));
-        assertFalse(planner.consistentRetry(first,first.replace("2 వన్లు","200").replace("3 ","4 ")));
+    @Test void missingProviderResponseFailsClosed() {
+        assertEquals("unavailable",planner.select(request()).path("op").asText());
+        verify(api,times(2)).shopCompletion(any(),any(),anyBoolean());
     }
 
-    @Test void localQuotesUseOnlyExactCatalogNames() {
+    @Test void modelReceivesCatalogForQuote() {
         var input=request().put("current","750 gram rice price?");
         input.putArray("catalog").add("Rice");
+        when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(response("""
+            {"op":"quote","items":[{"name":"Rice","qty":750,"unit":"g"}]}
+            """));
         var plan=planner.select(input);
         assertEquals("Rice",plan.at("/items/0/name").asText());
         assertEquals(750,plan.at("/items/0/qty").asInt());
         assertEquals("quote",plan.path("op").asText());
-        verifyNoInteractions(api);
+        verify(api).shopCompletion(argThat(m->m.at("/1/content").asText().contains("Rice")),any(),anyBoolean());
     }
 
     @Test void implicitLitreAndExplicitHundreds() throws Exception {
@@ -306,23 +308,11 @@ class ShopIntentTest {
         assertNotNull(DraftEvidence.missing(change,"రెండు లీటరు నూనె అర కిలో బియ్యం కోసం ఐదు వందలు"));
     }
 
-    @Test void normalizeOnlyCompleteSpokenPriceQuestions() {
-        assertEquals("250 gram rice price?",ShopIntent.spokenUnits("250 గ్రాముల బియ్యానికి ఎంత తీసుకోవాలి?"));
-        assertEquals("375 gram chawal price?",ShopIntent.spokenUnits("Chawal 375 gram ka price kitna?"));
-        String compound="Chawal 375 gram ka price kitna? Add salt.";
-        assertEquals(compound,ShopIntent.spokenUnits(compound));
-        assertTrue(planner.consistentRetry("3 ఉప్పు packets 1 kg చక్కెరకి 2 వన్లు ఇచ్చారు",
-                "మూడు ఉప్పు ప్యాకెట్లు ఒక కిలో చక్కెరకి రెండు వందలు ఇచ్చారు"));
-        assertFalse(planner.consistentRetry("3 ఉప్పు packets 1 kg చక్కెరకి 2 వన్లు ఇచ్చారు",
-                "మూడు ఉప్పు ప్యాకెట్లు ఒక కిలో బియ్యానికి రెండు వందలు ఇచ్చారు"));
-    }
-    @Test void normalizesOnlyAnUnambiguousPortion() {
-        assertEquals("0.25 किलो",ShopIntent.portionWeight("पाव किलो"));
-        assertEquals("0.25 కిలో",ShopIntent.portionWeight("పావు కిలో"));
-        assertEquals("0.5 kilo",ShopIntent.portionWeight("half a kilo"));
-        assertEquals("0.25 kg",ShopIntent.portionWeight("quarter of a kg"));
-        assertEquals("2 पाव किलो",ShopIntent.portionWeight("2 पाव किलो"));
-        assertEquals("पाव भाजी",ShopIntent.portionWeight("पाव भाजी"));
+    @Test void modelCannotConfirmWithoutAnActiveDraft() {
+        when(api.shopCompletion(any(),any(),anyBoolean())).thenReturn(response("""
+            {"op":"confirm"}
+            """));
+        assertEquals("clarify",planner.select(request()).path("op").asText());
     }
 
     @Test void twoIndependentQuestionsUseOneDecision() {

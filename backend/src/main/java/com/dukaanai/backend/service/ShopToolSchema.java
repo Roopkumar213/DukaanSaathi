@@ -16,8 +16,17 @@ final class ShopToolSchema {
         format = mapper.createObjectNode().put("type", "json_schema");
         format.putObject("json_schema").put("name", "shop_plan").put("strict", true)
                 .putObject("schema").putArray("anyOf");
-        group("sale", "customer items", "");
-        group("restock", "items", "price selling");
+        group("sale", "customer items", "method amount full due");
+        group("append", "items", "");
+        group("budgetSale", "name amount", "customer");
+        group("payment", "", "method amount full due");
+        group("stockPrice", "", "price keep selling");
+        group("transactions","source date","customer method credit");
+        group("threshold","items","");
+        group("share","", "customer a b");
+        group("purchase","amount","");
+        group("activity highest navigate closing clearMemory confirm", "", "");
+        group("restock", "items", "price selling keep");
         group("repay", "customer amount", "method");
         group("correct quote packs", "items", "");
         group("capacity", "items", "count");
@@ -29,7 +38,7 @@ final class ShopToolSchema {
         group("report", "daysAgo", "");
         group("compareDays", "daysAgo otherDaysAgo", "");
         group("clarify advice", "answer", "");
-        group("list low debtors cancel control legacy reconsider", "", "");
+        group("current minimums list low debtors cancel reconsider", "", "");
     }
 
     ObjectNode format() { return format.deepCopy(); }
@@ -73,7 +82,7 @@ final class ShopToolSchema {
                     var details = (ObjectNode)line.get("properties");
                     details.putObject("name").put("type","string");
                     line.withArray("required").add("name");
-                    if (!names.startsWith("lookup")) {
+                    if (!names.startsWith("lookup") && !names.equals("threshold")) {
                         details.putObject("qty").put("type","number");
                         details.putObject("unit").put("type","string");
                         line.withArray("required").add("qty");
@@ -81,9 +90,12 @@ final class ShopToolSchema {
                     field.put("type","array").put("minItems",1).put("maxItems",30).set("items",line);
                 }
                 case "daysAgo", "otherDaysAgo" -> field.put("type","integer");
-                case "price", "a", "b", "amount", "count" -> field.put("type","number");
-                case "selling", "currency" -> field.put("type","boolean");
-                case "method" -> field.put("type","string").putArray("enum").add("CASH").add("UPI");
+                case "due", "price", "a", "b", "amount", "count" -> field.put("type","number");
+                case "selling", "currency", "full", "credit", "keep" -> field.put("type","boolean");
+                case "method" -> {
+                    var modes=field.put("type","string").putArray("enum").add("CASH").add("UPI");
+                    if (names.equals("sale") || names.equals("payment")) modes.add("KHATA");
+                }
                 default -> field.put("type","string");
             }
         }
@@ -98,7 +110,7 @@ final class ShopToolSchema {
         if (contract == null || !matches(contract, plan)) return false;
         if (plan.has("customer") && !"sale".equals(op) && plan.path("customer").asText().isBlank()) return false;
         return switch (op) {
-            case "correct", "restock", "replenish", "capacity", "packs" -> plan.path("items").size() == 1;
+            case "threshold", "correct", "restock", "replenish", "capacity", "packs" -> plan.path("items").size() == 1;
             case "comparePrice" -> plan.path("items").size() == 2;
             default -> true;
         };
