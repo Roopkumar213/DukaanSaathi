@@ -56,3 +56,11 @@
 Use a fresh training account for each workflow. New sugar creation at 10 kg and ₹100/kg was retested with explicit confirmation twice against isolated MongoDB. The assertion requires one product and exactly 10 kg. Hindi and Telugu stock text, And sugar?, and Ramesh ₹50 minus a hypothetical ₹20 were checked with controlled plans. The last test also checks that ₹50 remains in Khata. One reported Telugu voice success does not establish speech reliability.
 
 Before unattended use, repeat these requests with actual provider credentials in a staging shop, review final speech transcripts against consented recordings across languages, check cancellation and reconnect behavior, and reconcile confirmed sales, payments, inventory and ledger dates independently. Local save tests cover specific examples only. Do not approve production use from this matrix alone.
+
+## Follow-up browser retest
+
+The live QA shop authenticated and reached Voice Assistant Ready. No provider inference was requested. Live inference remains unverified because the run was restricted to zero-cost testing.
+
+The local browser run used the web interface, an isolated MongoDB shop and WebSocket backend with provider calls disabled. Only initial sale plans were supplied. Four scenarios covered English full cash, Telugu full cash, explicit unsaved draft and a two-line quantity correction. The test also covered balances, percentage, date filters, latest activity, stock thresholds and repayment reviews. The simulated shop retained exactly its two seed sales, zero payments, balances of ₹10 and ₹190, and 99 kg rice and 10 kg sugar.
+
+The initial run exposed English-only replies for Telugu payment turns and a duplicate correction that invalidated payment again. The retest showed Telugu amounts in the reply and ₹350 still selected after repeating the 1 kg correction. The first change from ₹400 correctly required a fresh payment selection. Cancel was used for every draft. These are workflow checks, not a live language-understanding or microphone evaluation.

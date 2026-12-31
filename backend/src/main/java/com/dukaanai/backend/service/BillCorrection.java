@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.regex.Pattern;
 
-public record BillCorrection(List<Map<String,Object>> items, String summary) {
+public record BillCorrection(List<Map<String,Object>> items, String summary, boolean unchanged) {
     private static final List<String> NUMBERS = List.of("zero","one","two","three","four","five","six",
             "seven","eight","nine","ten","eleven","twelve");
     private static final Pattern AMOUNT = Pattern.compile("(?<![\\w.])(\\d+(?:\\.\\d{1,3})?|"
@@ -56,6 +56,7 @@ public record BillCorrection(List<Map<String,Object>> items, String summary) {
         for (var line : lines) items.add(Map.of("name",line.path("productName").asText(),
                 "unit",line.path("unit").asText(),"quantity",line == target ? qty : line.path("quantity").decimalValue()));
         return new BillCorrection(items,target.path("productName").asText()+" changed from "
-                +ShopQuestions.fmt(target.path("quantity").decimalValue())+" to "+ShopQuestions.fmt(qty)+" "+expected+". ");
+                +ShopQuestions.fmt(target.path("quantity").decimalValue())+" to "+ShopQuestions.fmt(qty)+" "+expected+". ",
+                target.path("quantity").decimalValue().compareTo(qty)==0);
     }
 }
