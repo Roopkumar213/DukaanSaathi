@@ -133,7 +133,7 @@ class VoiceSessionHandlerTest {
             var response = objectMapper.createObjectNode().put("finish_reason","stop");
             response.putObject("message").put("content",queue.removeFirst());
             return response;
-        }).when(sarvam).streamShop(any(),any());
+        }).when(sarvam).streamShop(any(),any(),any());
         var real=new ShopIntent(products,customers,saleRepository,objectMapper,sarvam);
         org.springframework.test.util.ReflectionTestUtils.setField(real,"records",questions);
         doAnswer(a->real.plan(a.getArgument(0),a.getArgument(1),a.getArgument(2),
@@ -320,7 +320,7 @@ class VoiceSessionHandlerTest {
         say(session, "Do I have saffron?");
         say(session, "What is its price?");
         assertTrue(lastEvent(session, "reply").path("spokenReply").asText().contains("Which product"));
-        verify(sarvam,times(5)).streamShop(any(),any());
+        verify(sarvam,times(5)).streamShop(any(),any(),any());
     }
 
     @Test
@@ -483,7 +483,7 @@ class VoiceSessionHandlerTest {
         verify(session).sendMessage(argThat(m -> m.getPayload().toString().contains("transcript_partial")));
         verify(sarvam, never()).selectTool(anyString(), any());
         handler.handleTextMessage(session, new TextMessage("{\"type\":\"audio_end\"}"));
-        verify(sarvam).streamShop(any(),any());
+        verify(sarvam).streamShop(any(),any(),any());
         verify(sarvam, never()).transcribe(any(), anyString());
         verify(live).close();
         assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
@@ -688,10 +688,10 @@ class VoiceSessionHandlerTest {
         var s=connect();
         assertEquals("Try small bundles",ask(s,"How can I attract customers?"));
         assertEquals("Pair rice and dal",ask(s,"Give me an example"));
-        verify(sarvam).streamShop(argThat(m->m.at("/1/content").asText().contains("Try small bundles")),any());
+        verify(sarvam).streamShop(argThat(m->m.at("/1/content").asText().contains("Try small bundles")),any(),any());
         assertEquals("Conversation cleared.",ask(s,"clear memory"));
         assertEquals("New plan",ask(s,"Help me plan a display"));
-        verify(sarvam).streamShop(argThat(m->m.at("/1/content").asText().contains("Help me plan") && !m.at("/1/content").asText().contains("Try small bundles")),any());
+        verify(sarvam).streamShop(argThat(m->m.at("/1/content").asText().contains("Help me plan") && !m.at("/1/content").asText().contains("Try small bundles")),any(),any());
         verify(sarvam,never()).selectTool(anyString(),any());
     }
 
@@ -1012,7 +1012,7 @@ class VoiceSessionHandlerTest {
         var s=connect();
         ask(s,"How should I arrange shelves?");
         assertEquals("Easier to see",ask(s,"Why put the popular items at eye level?"));
-        verify(sarvam).streamShop(argThat(m->m.at("/1/content").asText().contains("Put popular items")),any());
+        verify(sarvam).streamShop(argThat(m->m.at("/1/content").asText().contains("Put popular items")),any(),any());
         assertEquals("Labels identify contents",ask(s,"Do not check my rice stock. Explain why bags of rice should have labels."));
         verify(sarvam,never()).selectTool(anyString(),any());
     }
@@ -1068,7 +1068,7 @@ class VoiceSessionHandlerTest {
                 a.getArgument(3),a.getArgument(4),a.getArgument(5))).when(intents).plan(anyString(),anyString(),anyString(),any(ShopIntent.Snapshot.class),anyString(),any());
         var response=objectMapper.createObjectNode().put("finish_reason","stop");
         response.putObject("message").put("content",json);
-        doReturn(response).when(sarvam).streamShop(any(),any());
+        doReturn(response).when(sarvam).streamShop(any(),any(),any());
     }
 
     private void guideRice(){
@@ -1183,7 +1183,7 @@ class VoiceSessionHandlerTest {
         say(s,"cancel");
         assertEquals(190,customers.findById(c.getId()).orElseThrow().getBalance().intValue());
         assertEquals(1,payments.findByShopIdOrderByCreatedAtDesc(shop.getId()).size());
-        verify(sarvam,atLeastOnce()).streamShop(any(),any());
+        verify(sarvam,atLeastOnce()).streamShop(any(),any(),any());
     }
 
     @Test void guideExistingStockRequiresPriceIntent() throws Exception {
@@ -1347,7 +1347,7 @@ class VoiceSessionHandlerTest {
         handler.handleTextMessage(session,new TextMessage(objectMapper.createObjectNode()
                 .put("type","text_query").put("text",request).put("language",testLanguage).toString()));
         var calls=ArgumentCaptor.forClass(com.fasterxml.jackson.databind.node.ArrayNode.class);
-        verify(sarvam).streamShop(calls.capture(),any());
+        verify(sarvam).streamShop(calls.capture(),any(),any());
         var input=objectMapper.readTree(calls.getValue().at("/1/content").asText());
         assertEquals(request,input.path("current").asText());
         assertEquals(testLanguage,input.path("language").asText());
@@ -1367,13 +1367,13 @@ class VoiceSessionHandlerTest {
         proposal(session,"Prepare a sale draft for rice",
                 "{\"op\":\"clarify\",\"answer\":\"How many kilos?\"}",0);
         doAnswer(call -> {
-            java.util.function.Consumer<String> preview=call.getArgument(1);
+            java.util.function.Consumer<String> preview=call.getArgument(2);
             preview.accept("Sure,");
             preview.accept("Sure, take your time");
             var result=objectMapper.createObjectNode().put("finish_reason","stop");
             result.putObject("message").put("content","{\"op\":\"advice\",\"answer\":\"Sure, take your time.\"}");
             return result;
-        }).when(sarvam).streamShop(any(),any());
+        }).when(sarvam).streamShop(any(),any(),any());
         say(session,"One second yaar, the phone is ringing.");
         assertEquals("Sure, take your time",lastEvent(session,"reply_preview").path("text").asText());
         assertEquals("Sure, take your time.",lastEvent(session,"reply").path("spokenReply").asText());
