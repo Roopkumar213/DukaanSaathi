@@ -826,6 +826,7 @@ class VoiceSessionHandlerTest {
             {"op":"cancel"}
             {"op":"sale","items":[{"name":"Rice","qty":1,"unit":"kg"}],"customer":"","method":"CASH","full":true}
             {"op":"cancel"}
+            {"op":"lookup","items":[{"name":"Rice"},{"name":"Fortune Sunflower Oil"}]}
             """);
         var s=connect();
         inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Fortune Sunflower Oil")
@@ -847,7 +848,6 @@ class VoiceSessionHandlerTest {
     @Test
     void datedSalesReceiptsAndLastActivityAreDistinct() throws Exception {
         responses("""
-            {"op":"lookup","items":[{"name":"Rice"},{"name":"Fortune Sunflower Oil"}]}
             {"op":"transactions","date":"2026-12-23","source":"sales","customer":"Suresh","credit":true}
             {"op":"transactions","date":"2026-12-23","source":"payments","method":"UPI","customer":"Suresh"}
             {"op":"transactions","date":"2026-12-23","source":"sales"}
@@ -1214,6 +1214,8 @@ class VoiceSessionHandlerTest {
             {"op":"transactions","date":"2026-12-23","source":"payments","method":"UPI","customer":"Suresh"}
             {"op":"transactions","date":"2026-12-23","source":"sales"}
             {"op":"activity"}
+            {"op":"navigate"}
+            {"op":"report","daysAgo":1}
             """);
         var s=connect();
         var date=java.time.LocalDateTime.of(2026,12,23,12,0);
@@ -1359,6 +1361,22 @@ class VoiceSessionHandlerTest {
         else assertThrows(AssertionError.class,()->lastEvent(session,"confirmation_card"));
         assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
     }
+    @Test void intentConversationKeepsTheBillAndDoesNotTreatThanksAsApproval() throws Exception {
+        guideRice();
+        var session=connect();
+        proposal(session,"Prepare a 2 kg rice bill, full cash",
+                "{\"op\":\"sale\",\"customer\":\"\",\"items\":[{\"name\":\"Rice\",\"qty\":2,\"unit\":\"kg\"}],\"method\":\"CASH\",\"full\":true}",100);
+        proposal(session,"Long day today, yaar",
+                "{\"op\":\"advice\",\"answer\":\"Sounds tiring. Got a minute for chai?\"}",0);
+        assertEquals("Sounds tiring. Got a minute for chai?", lastEvent(session,"reply").path("spokenReply").asText());
+        // A bad planner response must never turn a casual acknowledgement into a transaction.
+        proposal(session,"Thanks, sounds good", "{\"op\":\"confirm\"}",0);
+        assertTrue(lastEvent(session,"reply").path("spokenReply").asText().contains("Nothing saved"));
+        proposal(session,"Actually make it 3 kg",
+                "{\"op\":\"correct\",\"items\":[{\"name\":\"Rice\",\"qty\":3,\"unit\":\"kg\"}]}",150);
+        assertFalse(lastEvent(session,"confirmation_card").path("data").has("selectedMode"));
+    }
+
     @Test void intentPayment() throws Exception {
         guideRice();
         inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")

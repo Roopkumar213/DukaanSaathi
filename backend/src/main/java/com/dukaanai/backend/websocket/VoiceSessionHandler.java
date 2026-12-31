@@ -195,8 +195,10 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                         sendError(session, "CLARIFY_PAYMENT", "Enter a valid payment amount.");
                         return;
                     }
-                    handleSaleConfirmation(ctx, id, node.path("paymentMode").asText(""),
-                            node.has("amount") ? node.path("amount").decimalValue() : null);
+                    // A card may confirm the tender already reviewed in this same session.
+                    boolean reviewed=!node.has("paymentMode") && !node.has("amount") && ctx.mode!=null;
+                    handleSaleConfirmation(ctx, id, reviewed ? ctx.mode : node.path("paymentMode").asText(""),
+                            reviewed ? ctx.paid : node.has("amount") ? node.path("amount").decimalValue() : null);
                 }
                 else handleSaleCancellation(ctx, id);
                 return;
@@ -507,7 +509,8 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                         }
                         if (tender!=null) {
                             ((ObjectNode)data).put("selectedMode",tender.mode()).put("selectedAmount",tender.amount());
-                            message="The bill comes to ₹"+amount+". "+paymentSummary(ctx.language,tender.mode(),tender.amount(),total);
+                            message=("hi-IN".equals(SarvamAIService.locale(ctx.language)) ? "कुल ₹"+amount+" हुए। "
+                                    : "The bill comes to ₹"+amount+". ")+paymentSummary(ctx.language,tender.mode(),tender.amount(),total);
                         }
                         if ("te-IN".equals(SarvamAIService.locale(ctx.language))) {
                             message="బిల్లు మొత్తం ₹"+fmt(total)+". "+
