@@ -33,7 +33,7 @@ class DukaanAiApplicationTests {
     private AIService aiService;
 
     @Autowired
-    private AiQueryService aiQueryService;
+    private com.dukaanai.backend.service.ShopIntent tools;
 
     @Test
     void testCompleteKiranaBusinessFlow() {
@@ -153,18 +153,17 @@ class DukaanAiApplicationTests {
         assertEquals(2, ledger.getTransactions().size());
         assertTrue(ledger.getTransactions().stream().anyMatch(tx -> "DEBIT".equals(tx.getType())
                 && tx.getBalanceAfter().signum() == 0));
-        assertTrue(aiQueryService.executeQuery(shopId, "What is the total outstanding balance in Khata?")
-                .getReply().contains("Rs 0"));
+        var mapper=new com.fasterxml.jackson.databind.ObjectMapper();
+        assertTrue(tools.read(shopId,mapper.createObjectNode().put("op","debtors")).contains("₹0"));
         assertEquals(20, saleService.getSummary(shopId).getCreditSales().intValueExact());
         assertThrows(IllegalArgumentException.class, () -> customerKhataService.recordPayment(shopId, ramesh.getId(),
                 PaymentRecordRequest.builder().amount(BigDecimal.ONE).paymentMode("CASH").build()));
         assertThrows(IllegalArgumentException.class, () -> inventoryService.adjustStock(shopId, updatedRice.getId(),
                 com.dukaanai.backend.dto.ProductDtos.StockAdjustmentRequest.builder()
                         .quantityDelta(BigDecimal.ONE.negate()).type("IN").build()));
-        // 9. Verify AI Query Service: "How much rice is left?"
-        AiQueryResponse aiStock = aiQueryService.executeQuery(shopId, "How much rice is left?");
-        assertNotNull(aiStock.getReply());
-        assertTrue(aiStock.getReply().contains("23"));
+        var lookup=mapper.createObjectNode().put("op","lookup");
+        lookup.putArray("items").addObject().put("name","Rice");
+        assertTrue(tools.read(shopId,lookup).contains("23"));
     }
 
     @Test

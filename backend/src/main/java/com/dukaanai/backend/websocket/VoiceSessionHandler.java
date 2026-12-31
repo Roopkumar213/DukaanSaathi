@@ -39,6 +39,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     private final ShopDrafts draftsService;
     private final com.dukaanai.backend.service.PurchasePlanner planner;
     private final com.dukaanai.backend.service.DailyClose closing;
+    private final com.dukaanai.backend.service.CorrectionNames correctionNames;
     private final com.dukaanai.backend.service.ConversationHistory history;
     private final ShopIntent intents;
 
@@ -370,7 +371,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         if(plan==null || !plan.isObject()) return false;
         String op=plan.path("op").asText();
         if ("unavailable".equals(op)) {
-            reply(ctx, "I couldn't check that request. Nothing was saved. Please try again.", null, voice);
+            reply(ctx, "I couldn’t get an answer just now. Nothing was saved. Could you try again?", null, voice);
             return true;
         }
         try {
@@ -492,7 +493,11 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     if(!result.isSuccess()) reply(ctx,result.getMessage(),null,voice);
                     else {
                         var data=objectMapper.valueToTree(result.getData());
-                        String message="Bill for "+customer+" is ₹"+fmt(data.path("totalAmount").decimalValue())+". Paid fully, partially, or on Khata?";
+                        String amount=fmt(data.path("totalAmount").decimalValue());
+                        String message="Walk-in".equals(customer) ? "That comes to ₹"+amount+"." : customer+"’s bill comes to ₹"+amount+".";
+                        message+=" Did they pay fully, partially, or should I put it on Khata?";
+                        if ("hi-IN".equals(SarvamAIService.locale(ctx.language)))
+                            message="कुल ₹"+amount+" हुए। पूरे पैसे मिले, कुछ मिले या उधार लिखना है?";
                         var total=data.path("totalAmount").decimalValue();
                         Tender tender;
                         try { tender=tender(plan,total,null); }
@@ -502,8 +507,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                         }
                         if (tender!=null) {
                             ((ObjectNode)data).put("selectedMode",tender.mode()).put("selectedAmount",tender.amount());
-                            message="Bill for "+customer+" is ₹"+fmt(total)+". "+tender.mode()+" ₹"+fmt(tender.amount())
-                                    +", ₹"+fmt(total.subtract(tender.amount()))+" due. Review before confirming.";
+                            message="The bill comes to ₹"+amount+". "+paymentSummary(ctx.language,tender.mode(),tender.amount(),total);
                         }
                         if ("te-IN".equals(SarvamAIService.locale(ctx.language))) {
                             message="బిల్లు మొత్తం ₹"+fmt(total)+". "+
@@ -552,12 +556,18 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             reply(ctx,"I could not verify that request. Nothing was saved.",null,voice);
     }
 
+    private boolean namedAlias(String shop,String productId,String request) {
+        var alias=correctionNames.names(shop).get(productId);
+        return alias!=null && has(request.toLowerCase(Locale.ROOT),java.util.regex.Pattern.quote(alias));
+    }
+
     private void editBill(ClientSessionContext ctx,JsonNode plan,String text,boolean voice) {
         var lines=ctx.saleCard.at("/data/items");
         if ("correct".equals(plan.path("op").asText())) {
             var item=ShopIntent.one(plan);
             var product=intents.product(ctx.shopId,item);
-            if (lines.size()>1 && !intents.namesProduct(text,product))
+            if (lines.size()>1 && !intents.namesProduct(text,product)
+                    && !namedAlias(ctx.shopId,product.getId(),text))
                 throw new IllegalArgumentException("Which item on this bill should I change?");
             for(var line:lines) {
                 if (line.path("productId").asText().equals(product.getId())) {
@@ -602,7 +612,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         }
         voiceBusinessTools.cancelSaleDraft(ctx.shopId, ctx.activeDraftId);
         ObjectNode card = objectMapper.createObjectNode().put("type","confirmation_card")
-                .put("spokenReply", change.summary() + "Previous total " + fmt(data.path("totalAmount").decimalValue()) + " rupees. " + "New total ₹" + fmt(objectMapper.valueToTree(revised.getData()).path("totalAmount").decimalValue()) + ". Was it paid fully, partially or on Khata?");
+                .put("spokenReply", change.summary() + "That brings the bill from ₹" + fmt(data.path("totalAmount").decimalValue()) + " to ₹" + fmt(objectMapper.valueToTree(revised.getData()).path("totalAmount").decimalValue()) + ". How did they pay?");
         card.set("data", objectMapper.valueToTree(revised.getData()));
         ctx.activeDraftId = card.at("/data/draftId").asText();
         ctx.saleCard = card;
@@ -733,7 +743,16 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             };
             return method+" ద్వారా అందిన మొత్తం ₹"+amount+". బాకీ ₹"+due+". ఇంకా సేవ్ కాలేదు. బిల్లును నిర్ధారించండి లేదా రద్దు చేయండి.";
         }
-        return mode + ". Received " + amount + " rupees, " + due + " due. Say confirm sale or cancel.";
+        if ("hi-IN".equals(SarvamAIService.locale(language))) {
+            String status=mode.equals("KHATA") ? "₹"+due+" उधार है।" :
+                    (mode.equals("CASH")?"नकद":"UPI से")+" ₹"+amount+" मिले। "+
+                    (received.compareTo(total)==0?"पूरा भुगतान हो गया।":"₹"+due+" बाकी हैं।");
+            return status+" अभी सेव नहीं किया है। बिल सही है तो कन्फ़र्म करें।";
+        }
+        String status=mode.equals("KHATA") ? "I’ve put ₹"+due+" on Khata in the draft." :
+                "Got it, ₹"+amount+(mode.equals("CASH")?" in cash.":" by UPI.")+
+                (received.compareTo(total)==0?" That covers the bill.":" That leaves ₹"+due+" due.");
+        return status+" If that looks right, say “confirm sale” to save it.";
     }
 
     private void reply(ClientSessionContext ctx, String text, Object data, boolean voice) {

@@ -38,7 +38,7 @@ final class ShopToolSchema {
         group("report", "daysAgo", "");
         group("compareDays", "daysAgo otherDaysAgo", "");
         group("clarify advice", "answer", "");
-        group("list low debtors cancel reconsider", "", "");
+        group("current minimums list low debtors cancel reconsider", "", "");
     }
 
     ObjectNode format() { return format.deepCopy(); }
