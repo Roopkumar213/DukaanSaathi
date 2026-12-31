@@ -971,11 +971,18 @@ class VoiceSessionHandlerTest {
         say(s,"Draft a sale of 2 kg rice and 3 kg sugar");
         assertEquals(400,lastEvent(s,"confirmation_card").at("/data/totalAmount").asInt());
         guidePlanner("{}");
+        String revisedId=null;
         for(int n=0;n<2;n++) {
+            if(n==1) say(s,"full cash");
             say(s,"Change rice to 1 kg.");
             var bill=lastEvent(s,"confirmation_card").path("data");
             assertEquals(350,bill.path("totalAmount").asInt());
             assertEquals(3,bill.at("/items/1/quantity").asInt());
+            if(n==0) revisedId=bill.path("draftId").asText();
+            else {
+                assertEquals(revisedId,bill.path("draftId").asText());
+                assertTrue(lastEvent(s,"reply").path("spokenReply").asText().contains("Still unsaved"));
+            }
         }
         say(s,"cancel");
         assertEquals(10,products.findByShopIdAndNameIgnoreCase(shop.getId(),"Sugar").orElseThrow().getQuantity().intValue());
@@ -991,6 +998,8 @@ class VoiceSessionHandlerTest {
                     .put("language","te").put("text",text).toString()));
         }
         var draft=lastEvent(s,"confirmation_card").path("data");
+        assertTrue(lastEvent(s,"confirmation_card").path("spokenReply").asText().contains("బిల్లు మొత్తం ₹100"));
+        assertTrue(lastEvent(s,"reply").path("spokenReply").asText().contains("నగదు ద్వారా అందిన మొత్తం ₹100. బాకీ ₹0"));
         assertEquals("CASH",draft.path("selectedMode").asText());
         assertEquals(100,draft.path("selectedAmount").asInt());
         assertEquals(100,lastEvent(s,"reply").at("/data/paid").asInt());

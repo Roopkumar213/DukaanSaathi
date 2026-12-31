@@ -540,6 +540,11 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                             message="Bill for "+customer+" is ₹"+fmt(total)+". "+tender.mode()+" ₹"+fmt(tender.amount())
                                     +", ₹"+fmt(total.subtract(tender.amount()))+" due. Review before confirming.";
                         }
+                        if ("te-IN".equals(SarvamAIService.locale(ctx.language))) {
+                            message="బిల్లు మొత్తం ₹"+fmt(total)+". "+
+                                    (tender==null ? "పూర్తిగా చెల్లించారా, కొంత చెల్లించారా లేదా ఖాతాలో వేయాలా?"
+                                            : paymentSummary(ctx.language,tender.mode(),tender.amount(),total));
+                        }
                         var card=objectMapper.createObjectNode().put("type","confirmation_card").put("spokenReply",message);
                         card.set("data",data);
                         ctx.saleCard=card;
@@ -885,6 +890,13 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
     private void applyCorrection(ClientSessionContext ctx, String command, boolean voice,
                                  com.dukaanai.backend.service.BillCorrection change) {
         var data = ctx.saleCard.path("data");
+        if (change.unchanged()) {
+            String total=fmt(data.path("totalAmount").decimalValue());
+            reply(ctx, SarvamAIService.locale(ctx.language).equals("te-IN")
+                    ? "ఆ పరిమాణం ఇప్పటికే బిల్లులో ఉంది. మొత్తం ₹"+total+". బిల్లు ఇంకా సేవ్ కాలేదు."
+                    : "That quantity is already on the bill. Total ₹"+total+". Still unsaved.",null,voice);
+            return;
+        }
         var revised = voiceBusinessTools.calculateSale(ctx.shopId, data.path("customerName").asText(),
                 change.items(), "PENDING", null, command);
         if (!revised.isSuccess()) {
@@ -1111,8 +1123,21 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             ctx.mode = cash ? "CASH" : "UPI";
         }
         var received = ctx.paid == null ? BigDecimal.ZERO : ctx.paid;
-        reply(ctx, ctx.mode + ". Received " + fmt(received) + " rupees, " + fmt(total.subtract(received))
-                + " due. Say confirm sale or cancel.", Map.of("kind", "payment", "mode", ctx.mode, "paid", received), voice);
+        reply(ctx, paymentSummary(ctx.language,ctx.mode,received,total),
+                Map.of("kind", "payment", "mode", ctx.mode, "paid", received), voice);
+    }
+
+    private static String paymentSummary(String language,String mode,BigDecimal received,BigDecimal total) {
+        String amount=fmt(received), due=fmt(total.subtract(received));
+        if ("te-IN".equals(SarvamAIService.locale(language))) {
+            String method=switch (mode) {
+                case "CASH" -> "నగదు";
+                case "UPI" -> "యూపీఐ";
+                default -> "ఖాతా";
+            };
+            return method+" ద్వారా అందిన మొత్తం ₹"+amount+". బాకీ ₹"+due+". ఇంకా సేవ్ కాలేదు. బిల్లును నిర్ధారించండి లేదా రద్దు చేయండి.";
+        }
+        return mode + ". Received " + amount + " rupees, " + due + " due. Say confirm sale or cancel.";
     }
 
     private void reply(ClientSessionContext ctx, String text, Object data, boolean voice) {
@@ -1130,7 +1155,8 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         String language = ctx.language;
         Thread.startVirtualThread(() -> {
             try {
-                String translated = SarvamAIService.locale(language).equals("en-IN") ? null
+                String translated = SarvamAIService.locale(language).equals("en-IN")
+                        || (SarvamAIService.locale(language).equals("te-IN") && summary.startsWith("బిల్లు మొత్తం")) ? null
                         : sarvam.generateGroundedResponse(request, "Draft awaiting confirmation", summary, language);
                 if (!id.equals(ctx.activeDraftId)) return;
                 String audio = sarvam.synthesize(translated == null || wrongScript(ctx,translated) ? summary : translated, language);
