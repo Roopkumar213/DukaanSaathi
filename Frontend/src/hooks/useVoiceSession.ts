@@ -62,6 +62,7 @@ export interface VoiceSessionHook {
   state: VoiceState;
   transcript: string;
   spokenReply: string;
+  replyPreview: string;
   pendingSale: PendingSaleDraftData | null;
   saleSuccessMessage: string | null;
   errorMessage: string | null;
@@ -122,6 +123,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
   const [result, setResult] = useState<AssistantResult | null>(null);
   const [state, setState] = useState<VoiceState>('DISCONNECTED');
   const [transcript, setTranscript] = useState<string>('');
+  const [replyPreview, setReplyPreview] = useState("");
   const [spokenReply, setSpokenReply] = useState<string>('');
   const [pendingSale, setPendingSale] = useState<PendingSaleDraftData | null>(null);
   const [saleSuccessMessage, setSaleSuccessMessage] = useState<string | null>(null);
@@ -310,6 +312,12 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         if (wsRef.current !== ws) return;
         try {
           const msg = JSON.parse(event.data);
+          if (msg.type === 'reply_preview') {
+            if (typeof msg.text === 'string') setReplyPreview(msg.text);
+            return;
+          }
+          if (msg.spokenReply || msg.turnRecord || msg.type === 'error' || msg.type === 'sale_cancelled')
+            setReplyPreview('');
           if (msg.reviewSpeech) {
             disableLoop();
             expectAudio.current=false;
@@ -445,6 +453,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
 
       ws.onclose = () => {
         if (wsRef.current !== ws) return;
+        setReplyPreview('');
         disableLoop();
         releaseMic();
         if (saving.current) setErrorMessage('Connection lost while saving. Check Sales before retrying.');
@@ -492,6 +501,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       setErrorMessage(null);
       setSaleSuccessMessage(null);
       setTranscript('');
+      setReplyPreview('');
       setSpokenReply('');
       setResult(old => old?.kind === 'payment' ? old : null);
     };
@@ -614,6 +624,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       setSaleSuccessMessage(null);
       const turn = generation.current;
       setResult(null);
+      setReplyPreview('');
       setSpokenReply('');
       setReviewSpeech("");
       pendingQuestion.current = text;
@@ -752,7 +763,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     energy,playbackLevel,
     state,
     transcript,
-    spokenReply,
+    spokenReply, replyPreview,
     pendingSale,
     saleSuccessMessage,
     errorMessage,

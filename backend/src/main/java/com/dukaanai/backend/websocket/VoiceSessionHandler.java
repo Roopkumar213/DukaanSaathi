@@ -238,7 +238,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             if (!voice && !"text_query".equals(type)) return;
             ctx.language = node.path("language").asText("en");
             sendState(session, "PROCESSING");
-            try (var deadline = voice ? com.dukaanai.backend.service.impl.VoiceDeadline.start() : null) {
+            try (var deadline = com.dukaanai.backend.service.impl.VoiceDeadline.start()) {
                 byte[] audio = ctx.pcm.toByteArray();
                 if (!voice) ctx.resetAudio();
                 boolean local=false;
@@ -347,6 +347,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
             draft.put("kind","sale").put("customer", data.path("customerName").asText())
                     .put("total",data.path("totalAmount").decimalValue()).put("paymentMode",ctx.mode)
                     .put("paid",ctx.paid);
+            if (ctx.paid!=null) draft.put("due",data.path("totalAmount").decimalValue().subtract(ctx.paid));
             var lines = draft.putArray("items");
             for (var line : data.path("items")) {
                 lines.addObject().put("name",line.path("productName").asText())
@@ -369,7 +370,9 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
         String pending=pendingSummary(ctx);
         boolean busy=!"none".equals(pending);
         String request=text;
-        var plan=intents.plan(ctx.shopId,request,ctx.language,ctx.recent.snapshot(),pending);
+        var plan=intents.plan(ctx.shopId,request,ctx.language,ctx.recent.snapshot(),pending,
+                partial -> sendMessage(ctx.webSocketSession,objectMapper.createObjectNode()
+                        .put("type","reply_preview").put("text",partial)));
         if(plan==null || !plan.isObject()) return false;
         String op=plan.path("op").asText();
         if ("unavailable".equals(op)) {
@@ -400,6 +403,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 return true;
             }
             if(op.equals("advice") || op.equals("clarify")){
+                if (op.equals("advice")) ctx.subjects=Map.of("aside","true");
                 if (!busy && op.equals("clarify"))
                     ctx.subjects=Map.of("awaitingProduct",intents.clarificationProduct(ctx.shopId,text));
                 String response=plan.path("answer").asText("").trim();
