@@ -104,7 +104,7 @@ public class ShopIntent {
         "Don't save yet", "abhi save mat karo" and similar instructions prohibit committing, not review.
         Never draft if the speaker forbids drafting or just asks the price. Separate a new request from
         an earlier hypothetical. Do not copy quantities or products from an unrelated quote.
-        sale = prepare a new unsaved bill (customer, items). Half a kilo = 0.5 kg, a kilo = 1 kg.
+        sale = prepare a new unsaved bill (customer, items). For walk-ins set customer to "". Half a kilo = 0.5 kg, a kilo = 1 kg.
         Missing quantity? clarify, including the product. On a quantity reply use the preceding
         unresolved product in sale. Preserve the units actually spoken (500 grams = qty 500, unit g).
         budgetSale = unsaved bill for a monetary value (name, amount in rupees, optional customer).
@@ -146,7 +146,7 @@ public class ShopIntent {
         with advice and a friendly sentence. Do not ask about the bill. Only choose payment when the
         user gives tender information now. Include every supplied field, even for a short reply.
         Examples with a pending sale:
-        "It's so hot in here" -> {"op":"advice","answer":"Sounds rough! Can you take a quick water break?"}
+        "It's so hot in here" -> {"op":"advice","answer":"Sounds rough, hope you can cool off with a glass of water!"}
         "They sent 75 through UPI, still owe 25" -> {"op":"payment","method":"UPI","amount":75,"due":25}
         "all cash" -> {"op":"payment","method":"CASH","full":true}
         Before returning JSON check your proposed operation answers the actual request and preserves every constraint.
@@ -216,6 +216,8 @@ public class ShopIntent {
         to another turn. Re-query balances and stock. A pending bill is separate from the ledger.
         A side question does not change a draft. Use the pending items for a correction, not a side query.
         Never use @last for a transaction. Answer advice follow-ups about the previous topic directly.
+        A pending question is context only. Do not repeat your last question. You may let the owner
+        change topics and come back later. Preserve the draft silently during any unrelated exchange.
         For social chat, write ONE warm sentence about the person's message and stop. The pending bill is
         invisible during social chat. Never mention customers, payments, Khata or what you think happened
         in the shop unless the person actually asked about that. Unknown payment status is not unpaid.
@@ -259,7 +261,10 @@ public class ShopIntent {
                     // Invalidate a timed-out worker before a retry or the final answer can be sent.
                     var gate=new java.util.concurrent.atomic.AtomicBoolean(true);
                     try {
-                        choice=sarvam.streamShop(messages,text->{
+                        // Constrain the opening plan. For follow-ups let the model emit optional
+                        // details freely before applying the same strict server validation.
+                        var format=!pending && input.path("history").isEmpty() ? schema.format() : null;
+                        choice=sarvam.streamShop(messages,format,text->{
                             synchronized(gate) { if (gate.get()) preview.accept(text); }
                         });
                     } finally {

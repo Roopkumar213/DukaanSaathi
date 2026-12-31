@@ -370,7 +370,7 @@ class ShopIntentTest {
     @Test void invalidStreamedPaymentRequiresValidatedReplan() {
         var repo=mock(com.dukaanai.backend.repository.ProductRepository.class);
         var service=new ShopIntent(repo,null,null,mapper,api);
-        when(api.streamShop(any(),any())).thenReturn(response("""
+        when(api.streamShop(any(),isNull(),any())).thenReturn(response("""
             {"op":"payment","method":"UPI","amount":100,"due":50,"confirm":true}
             """));
         when(api.shopCompletion(any(),any(),eq(true))).thenReturn(response("""
@@ -383,5 +383,18 @@ class ShopIntentTest {
         assertEquals(50,result.path("due").asInt());
         assertFalse(result.has("confirm"));
         verify(api).shopCompletion(any(),any(),eq(true));
+    }
+
+    @Test void freshSocketUsesFastConstrainedPlanWithoutExtraReasoning() {
+        var repo=mock(com.dukaanai.backend.repository.ProductRepository.class);
+        var service=new ShopIntent(repo,null,null,mapper,api);
+        when(api.streamShop(any(),argThat(format->format!=null && format.at("/json_schema/strict").asBoolean()),any()))
+                .thenReturn(response("""
+                    {"op":"sale","customer":"","items":[{"name":"Rice","qty":2,"unit":"kg"}]}
+                    """));
+        var result=service.plan("test","Prepare a sale draft for 2 kg rice. Do not save yet.",
+                "en",new ShopIntent.Memory().snapshot(),"none",text->fail("No transaction previews"));
+        assertEquals("sale",result.path("op").asText());
+        verify(api,never()).shopCompletion(any(),any(),anyBoolean());
     }
 }
