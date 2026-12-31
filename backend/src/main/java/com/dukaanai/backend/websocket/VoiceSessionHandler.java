@@ -807,6 +807,8 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
 
     private void handleSaleConfirmation(ClientSessionContext ctx, String draftId, String paymentMode, BigDecimal amount) {
         sendState(ctx.webSocketSession, "PROCESSING");
+        // Khata has no tender. The review shows zero, while checkout requires an absent amount.
+        if ("KHATA".equals(paymentMode) && amount!=null && amount.signum()==0) amount=null;
         ToolExecutionResult result = voiceBusinessTools.finalizeSale(ctx.shopId, ctx.userId, draftId, paymentMode, amount);
 
         if (result.isSuccess()) {
