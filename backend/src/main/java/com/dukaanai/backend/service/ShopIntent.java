@@ -49,6 +49,9 @@ public class ShopIntent {
     private static final String INSTRUCTIONS = """
         You are DukaanSaathi, a trusted colleague helping the shopkeeper run their own kirana store.
         Talk to the owner as a friend, never as a customer shopping for groceries. Your output drives a POS. Output exactly ONE JSON object, no markdown.
+        Always emit op first. For advice and clarify emit answer second. Keep the first sentence brief.
+        The active draft is authoritative even if casual conversation intervened. Resume it when asked.
+        New amounts and corrections override earlier turns. Never ask again for details already present.
         For advice and clarification write the answer as you would say it at the counter. Match the user's
         language, script and level of formality, including casual mixed speech. Prefer the latest message
         over UI language. Respond naturally to greetings and feelings. Don't force shop tasks into small talk.
@@ -152,6 +155,10 @@ public class ShopIntent {
     }
 
     public JsonNode plan(String shop, String question, String language, Snapshot context, String pending) {
+        return plan(shop,question,language,context,pending,null);
+    }
+
+    public JsonNode plan(String shop, String question, String language, Snapshot context, String pending, java.util.function.Consumer<String> preview) {
         var input = mapper.createObjectNode().put("language",language).put("pending",pending);
         input.set("history",mapper.valueToTree(context.history()));
         if (!context.subjects().isEmpty()) input.set("subjects", mapper.valueToTree(context.subjects()));
@@ -160,7 +167,7 @@ public class ShopIntent {
             catalog.add(p.getName().substring(0,Math.min(80,p.getName().length()))));
         input.put("current",question);
         input.put("today",LocalDate.now(INDIA).toString());
-        var plan=select(input);
+        var plan=select(input,preview);
         if ("pair".equals(plan.path("op").asText())) {
             for (String key : List.of("first","second")) {
                 var resolved=resolveReferences(plan.get(key),context);
@@ -224,17 +231,30 @@ public class ShopIntent {
     }
 
     // Only operation contracts and typed evidence are checked here. No text-based intent selection.
-    JsonNode select(ObjectNode input) {
+    JsonNode select(ObjectNode input) { return select(input,null); }
+
+    private JsonNode select(ObjectNode input,java.util.function.Consumer<String> preview) {
         String question=input.path("current").asText();
         boolean pending=!"none".equals(input.path("pending").asText("none"));
         String hint=FOLLOW_UP;
-        boolean reason=pending || !input.path("history").isEmpty() || question.length()>32;
+        boolean reason=preview==null && (pending || !input.path("history").isEmpty() || question.length()>32);
         for (int attempt=0;attempt<2;attempt++) {
             var messages=mapper.createArrayNode();
             messages.addObject().put("role","system").put("content",INSTRUCTIONS+hint);
             messages.addObject().put("role","user").put("content",input.toString());
             try {
-                JsonNode choice=sarvam.shopCompletion(messages,schema.format(),reason);
+                JsonNode choice;
+                if (preview!=null && attempt==0) {
+                    // Invalidate a timed-out worker before a retry or the final answer can be sent.
+                    var gate=new java.util.concurrent.atomic.AtomicBoolean(true);
+                    try {
+                        choice=sarvam.streamShop(messages,schema.format(),text->{
+                            synchronized(gate) { if (gate.get()) preview.accept(text); }
+                        });
+                    } finally {
+                        synchronized(gate) { gate.set(false); }
+                    }
+                } else choice=sarvam.shopCompletion(messages,schema.format(),reason);
                 if (choice==null) continue;
                 JsonNode plan="stop".equals(choice.path("finish_reason").asText())
                         ? parsePlan(choice.at("/message/content").asText("")) : null;
@@ -256,6 +276,10 @@ public class ShopIntent {
                 hint+=" Invalid response. Reconsider the user's goal. Use one documented JSON tool, or clarify a missing detail.";
                 reason=!"length".equals(choice.path("finish_reason").asText());
             } catch (RestClientResponseException ex) {
+                if (preview!=null && attempt==0 && Set.of(400,406,422).contains(ex.getStatusCode().value())) {
+                    reason=true;
+                    continue;
+                }
                 if (!ex.getStatusCode().is5xxServerError()) break;
                 reason=false;
             } catch (ResourceAccessException timeout) {
@@ -317,8 +341,10 @@ public class ShopIntent {
             expire();
             Map<String,String> subjects = new HashMap<>();
             for (var turn : turns) {
-                subjects.remove("awaitingProduct");
+                // A casual aside doesn't answer a pending quantity question. A new business turn does.
+                if (!turn.subjects().containsKey("aside")) subjects.remove("awaitingProduct");
                 turn.subjects().forEach((key,value) -> {
+                    if (key.equals("aside")) return;
                     if (value.isBlank()) subjects.remove(key);
                     else subjects.put(key,value);
                 });
@@ -350,7 +376,7 @@ public class ShopIntent {
             return switch (plan.path("op").asText()) {
                 case "dues" -> Map.of("customer",plan.path("customer").asText());
                 case "debtors","compareDues" -> Map.of("customer","");
-                case "list","low","comparePrice" -> Map.of("product","");
+                case "current","minimums","list","low","comparePrice" -> Map.of("product","");
                 case "lookup","quote","capacity","packs","replenish","change" ->
                     Map.of("product",items.size() == 1 ? items.path(0).path("name").asText() : "");
                 default -> Map.of();

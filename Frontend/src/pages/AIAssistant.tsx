@@ -57,7 +57,7 @@ export default function AIAssistant() {
     turns, readHistory, historyUnavailable, result, decideStock, editPayment, editLine,
     energy,playbackLevel,
     reviewSpeech, transcript,
-    spokenReply,
+    spokenReply, replyPreview,
     pendingSale,
     saleSuccessMessage,
     errorMessage,
@@ -93,6 +93,10 @@ export default function AIAssistant() {
   const archived = latest && (latest.answer === spokenReply ||
     (spokenReply === 'Sale cancelled. Nothing was saved.' && latest.answer === 'Sale draft cancelled.'));
   const threadEnd = useRef<HTMLDivElement>(null);
+  const streaming = Boolean(replyPreview);
+  useEffect(() => {
+    if (streaming) threadEnd.current?.scrollIntoView({block: 'nearest'});
+  }, [streaming]);
   useEffect(() => {
     if (latest && !pendingSale) threadEnd.current?.scrollIntoView({block: 'nearest'});
   }, [latest, pendingSale]);
@@ -291,7 +295,7 @@ export default function AIAssistant() {
           )}
 
           {/* Spoken Reply Text */}
-          {state === 'PROCESSING' && !spokenReply && <p role="status" className="text-sm text-teal-800 mt-2">Checking this request...</p>}
+          {state === 'PROCESSING' && !spokenReply && !replyPreview && <p role="status" className="text-sm text-teal-800 mt-2">Checking this request...</p>}
           {spokenReply && !archived && (
             <div className="mt-2 w-full bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-3 text-left">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#15803D]">DukaanSaathi:</span>
@@ -301,6 +305,14 @@ export default function AIAssistant() {
         </div>
 
         {timeline.length > 0 && <Thread items={timeline} active />}
+        {replyPreview && (
+          <div aria-busy="true" aria-label="DukaanSaathi is replying"
+               className="mt-3 w-full rounded-2xl bg-emerald-50 px-4 py-3 text-left text-sm text-emerald-950">
+            <span className="block mb-1 text-xs font-semibold text-teal-800">DukaanSaathi</span>
+            <span className="whitespace-pre-wrap break-words">{replyPreview}</span>
+            <span className="ml-1 inline-block h-3 w-1 rounded bg-teal-600 motion-safe:animate-pulse" aria-hidden="true" />
+          </div>
+        )}
         <div ref={threadEnd} className="conversation-end" />
         {spokenReply && !pendingSale && !result && /stock|quantity|quantities|inventory|minimum/i.test(transcript) &&
           <div className="decision-choices" aria-label="Clarify inventory question" role="group">

@@ -110,14 +110,34 @@ public class SarvamAIService implements AIService {
         return post("/v2/chat/completions", MediaType.APPLICATION_JSON, payload).at("/choices/0/message");
     }
 
-    public JsonNode shopCompletion(ArrayNode messages, ObjectNode format, boolean reason) {
+    private ObjectNode shopRequest(ArrayNode messages, ObjectNode format, boolean reason) {
         var payload = mapper.createObjectNode().put("model", model).put("temperature", 0.1)
                 .put("reasoning_effort", reason ? "low" : "none")
                 .put("max_tokens", reason ? 4096 : 768);
         payload.set("messages", messages);
         // Constrain fast extraction. Reasoning calls use the same contract checked in Java.
         if (!reason) payload.set("response_format", format);
-        return post("/v2/chat/completions", MediaType.APPLICATION_JSON, payload).at("/choices/0");
+        return payload;
+    }
+
+    public JsonNode shopCompletion(ArrayNode messages, ObjectNode format, boolean reason) {
+        return post("/v2/chat/completions", MediaType.APPLICATION_JSON, shopRequest(messages,format,reason)).at("/choices/0");
+    }
+
+    public JsonNode streamShop(ArrayNode messages, ObjectNode format, java.util.function.Consumer<String> preview) {
+        if (!configured) throw new IllegalStateException("SARVAM_API_KEY is missing");
+        String path="/v2/chat/completions";
+        var body=shopRequest(messages,format,false).put("stream",true);
+        return VoiceDeadline.call(path, () -> client.post().uri(path).contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.TEXT_EVENT_STREAM, MediaType.APPLICATION_JSON).body(body)
+                .exchange((request,response)->{
+                    if (!response.getStatusCode().is2xxSuccessful())
+                        throw org.springframework.web.client.HttpClientErrorException.create(
+                                response.getStatusCode(),"Sarvam stream",response.getHeaders(),new byte[0],null);
+                    if (MediaType.APPLICATION_JSON.isCompatibleWith(response.getHeaders().getContentType()))
+                        return mapper.readTree(response.getBody()).at("/choices/0");
+                    return ShopStream.read(response.getBody(),mapper,preview);
+                }));
     }
 
     public String normalizeCommand(String text) {
