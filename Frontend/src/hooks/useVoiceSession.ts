@@ -24,6 +24,8 @@ export interface PendingSaleItem {
 }
 
 export interface PendingSaleDraftData {
+  selectedMode?: string;
+  selectedAmount?: number;
   draftId: string;
   customerName: string;
   items: PendingSaleItem[];
@@ -393,8 +395,16 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
               break;
 
             case 'error':
-              if (enabled.current && ['NO_SPEECH','AUDIO_LIMIT','CLARIFY_PAYMENT'].includes(msg.errorCode)) {
-                setErrorMessage(msg.message);
+              if (['NO_SPEECH','AUDIO_LIMIT','VOICE_TIMEOUT','VOICE_UNAVAILABLE'].includes(msg.errorCode)) {
+                setTranscript('');
+                setErrorMessage('Speech recognition: ' + (msg.message || 'Please repeat the request.'));
+                if (msg.errorCode === 'VOICE_UNAVAILABLE') disableLoop();
+                setState('READY');
+                break;
+              }
+              if (['INVALID_ARGUMENTS','MISSING_ARGUMENT','CLARIFY_PAYMENT'].includes(msg.errorCode)) {
+                saving.current = false;
+                setErrorMessage('Check request: ' + (msg.message || 'Please review the details.'));
                 setState('READY');
                 break;
               }

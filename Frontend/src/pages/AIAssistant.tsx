@@ -82,8 +82,8 @@ export default function AIAssistant() {
   const busy = state === 'PROCESSING' || (!continuous && state === 'LISTENING');
   const needsPayment = pendingSale?.paymentMode === 'PENDING';
   useEffect(() => {
-    setPayment('');
-    setReceived('');
+    setPayment(pendingSale?.selectedMode ?? '');
+    setReceived(pendingSale?.selectedAmount == null ? '' : String(pendingSale.selectedAmount));
     setLineIndex(null);
     if (pendingSale) reviewRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [pendingSale]);
@@ -98,10 +98,6 @@ export default function AIAssistant() {
   }, [latest, pendingSale]);
 
   useEffect(() => {
-    if (result === null && needsPayment) {
-      setPayment('');
-      setReceived('');
-    }
     if (result?.kind === 'payment') {
       setPayment(result.mode);
       setReceived(String(result.paid));
@@ -471,7 +467,7 @@ export default function AIAssistant() {
               !
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[#991B1B]">Voice Request</h3>
+              <h3 className="text-sm font-bold text-[#991B1B]">{state === 'DISCONNECTED' ? 'Connection lost' : 'Request needs attention'}</h3>
               <p className="text-xs text-[#B91C1C] mt-0.5">{errorMessage}</p>
             </div>
           </div>

@@ -302,7 +302,10 @@ public class ShopIntent {
     JsonNode select(ObjectNode input) {
         String question = input.path("current").asText();
         String text = question.toLowerCase(Locale.ROOT).strip();
-        boolean readOnly = readOnlyRequest(text) || cashQuestion(text) || portions(text)
+        // Requesting a review without saving is distinct from forbidding a draft.
+        boolean draftOnly = text.matches("(?s).*(?:\\bdraft(?:ing)?\\b|బిల్లు తయారు|बिल बना).*");
+        String action = draftOnly ? text.replaceAll("(?iu)(?:do not|don't|don’t) (?:save|confirm)(?: it| this)?(?: yet)?|ఇంకా సేవ్ చేయవద్దు","") : text;
+        boolean readOnly = readOnlyRequest(action) || action.matches("(?s).*(?:do not|don't|don’t|never) (?:prepare |make |create )?(?:a )?draft\\b.*") || cashQuestion(text) || portions(text)
                 || text.matches("(?s).*(?:price only|just quote|only (?:the )?price|only want to know|सिर्फ कीमत|ధర మాత్రమే).*");
         boolean replenish = text.matches(".*(?:minimum|न्यूनतम|కనీస).*")
                 && text.matches(".*(?:reach|top up|how much more|inka enni|पूरा|చేర|ఇంకెంత).*");
@@ -342,6 +345,7 @@ public class ShopIntent {
         if (example) guidance = "Use advice. Give a filled-in illustrative label with a fictional product, weight and price in digits. No real store facts.";
         if (text.contains("నుంచి") || text.contains("నుండి"))
             guidance += " For dues transliterate only the personal name, omit Telugu postpositions such as నుంచి and నుండి. Use conventional spelling.";
+        if (draftOnly && !readOnly) guidance += " Prepare the requested unsaved draft. No confirmation or saving.";
         if (readOnly) guidance += " Read only. A held or negated bill asking for the total is quote, never sale.";
         boolean pricedPortion = quote && text.matches(".*(?:पौने|three quarters|[0-9]+ ?(?:g|kg|gram|ml)|యాభై గ్రామ).*");
         if (cash && text.contains("వంద"))

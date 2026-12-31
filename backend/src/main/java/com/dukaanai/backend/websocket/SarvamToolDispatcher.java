@@ -230,11 +230,11 @@ public class SarvamToolDispatcher {
 
     private SingleCallOutcome handleCalculateSale(String shopId, ObjectNode args, String spokenTranscript) {
         if (!args.has("items") || args.get("items").isNull()) {
-            return errorOutcome("MISSING_ARGUMENT", "Missing required argument 'items'.");
+            return errorOutcome("MISSING_ARGUMENT", "Which product and quantity should I bill?");
         }
         JsonNode itemsNode = args.get("items");
         if (!itemsNode.isArray() || itemsNode.isEmpty()) {
-            return errorOutcome("INVALID_ARGUMENTS", "Argument 'items' must be a non-empty array.");
+            return errorOutcome("INVALID_ARGUMENTS", "Which product and quantity should I add to the bill? If this was a repayment, tell me the customer and amount.");
         }
 
         List<Map<String, Object>> requestedItems = new ArrayList<>();
@@ -311,7 +311,8 @@ public class SarvamToolDispatcher {
             paymentMode = "PENDING";
         } else if (customerName == null || paymentMode == null ||
                 (claimedAmount == null && !"KHATA".equals(paymentMode) && !"CREDIT".equals(paymentMode))) {
-            return errorOutcome("CLARIFY_PAYMENT", "Specify customer, payment mode and amount received, or full Khata credit.");
+            return errorOutcome("CLARIFY_PAYMENT", customerName==null ? "Who is the customer?" :
+                    paymentMode==null ? "Was this cash, UPI or Khata?" : "How much did the customer pay?");
         }
         ToolExecutionResult res = voiceBusinessTools.calculateSale(
                 shopId,
