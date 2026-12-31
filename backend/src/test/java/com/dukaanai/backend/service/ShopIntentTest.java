@@ -366,4 +366,22 @@ class ShopIntentTest {
         assertEquals("restock",planner.select(input).path("op").asText());
         verify(api).shopCompletion(any(),any(),anyBoolean());
     }
+
+    @Test void invalidStreamedPaymentRequiresValidatedReplan() {
+        var repo=mock(com.dukaanai.backend.repository.ProductRepository.class);
+        var service=new ShopIntent(repo,null,null,mapper,api);
+        when(api.streamShop(any(),any())).thenReturn(response("""
+            {"op":"payment","method":"UPI","amount":100,"due":50,"confirm":true}
+            """));
+        when(api.shopCompletion(any(),any(),eq(true))).thenReturn(response("""
+            {"op":"payment","method":"UPI","amount":100,"due":50}
+            """));
+        var result=service.plan("test","100 by UPI, 50 later","en",new ShopIntent.Memory().snapshot(),
+                "{\"kind\":\"sale\",\"total\":150}",text->fail("No transaction previews"));
+        assertEquals("UPI",result.path("method").asText());
+        assertEquals(100,result.path("amount").asInt());
+        assertEquals(50,result.path("due").asInt());
+        assertFalse(result.has("confirm"));
+        verify(api).shopCompletion(any(),any(),eq(true));
+    }
 }

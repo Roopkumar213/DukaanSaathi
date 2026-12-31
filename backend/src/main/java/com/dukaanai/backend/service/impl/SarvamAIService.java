@@ -116,7 +116,7 @@ public class SarvamAIService implements AIService {
                 .put("max_tokens", reason ? 4096 : 768);
         payload.set("messages", messages);
         // Constrain fast extraction. Reasoning calls use the same contract checked in Java.
-        if (!reason) payload.set("response_format", format);
+        if (!reason && format!=null) payload.set("response_format", format);
         return payload;
     }
 
@@ -124,10 +124,11 @@ public class SarvamAIService implements AIService {
         return post("/v2/chat/completions", MediaType.APPLICATION_JSON, shopRequest(messages,format,reason)).at("/choices/0");
     }
 
-    public JsonNode streamShop(ArrayNode messages, ObjectNode format, java.util.function.Consumer<String> preview) {
+    public JsonNode streamShop(ArrayNode messages, java.util.function.Consumer<String> preview) {
         if (!configured) throw new IllegalStateException("SARVAM_API_KEY is missing");
         String path="/v2/chat/completions";
-        var body=shopRequest(messages,format,false).put("stream",true);
+        // Allow optional tender fields to be emitted freely. ShopToolSchema still validates the final plan.
+        var body=shopRequest(messages,null,false).put("stream",true);
         return VoiceDeadline.call(path, () -> client.post().uri(path).contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.TEXT_EVENT_STREAM, MediaType.APPLICATION_JSON).body(body)
                 .exchange((request,response)->{
