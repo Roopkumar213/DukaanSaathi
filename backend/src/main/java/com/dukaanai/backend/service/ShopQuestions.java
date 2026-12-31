@@ -143,6 +143,21 @@ public class ShopQuestions {
         return null;
     }
 
+    // These questions need specific ledger/date filters that a generic daily plan cannot carry.
+    public boolean requiresRecords(String q) {
+        if (has(q,"do not check|don't check|never check|do not look up|don't look up")) return false;
+        return asksPending(q) || has(q,"pending payments?|spending payments?|highest outstanding|largest balance")
+                || has(q,"percent|percentage|per cent") && has(q,"outstanding|debt|that|of")
+                || has(q,"activity|event|log") && has(q,"latest|last|most recent")
+                || has(q,"minimum|threshold|my stock") && has(q,"sell|selling")
+                || has(q,"low stock|low on stock|below minimum|running low")
+                || has(q,"owed|owes") && has(q,"paid|repaid") && has(q,"yesterday|hypothetical|suppose")
+                || has(q,"sell|sold") && has(q,"if|suppose|hypothetical") && has(q,"remain|left|remaining")
+                || q.matches("(?:please )?(?:open|navigate to|go to|show me the) (?:the )?inventory(?: page)?(?:,.*)?")
+                || (DATE.matcher(q).find() || has(q,"yesterday")) && has(q,"sales?|sell|sold|payments?|pay|paid|received|receipts")
+                    && has(q,"how|what|show|list|total|report|summary");
+    }
+
     // Returns null when the request belongs to the conversational or draft flow.
     public String answer(String shop, String q, Context ctx) {
         String previous = ctx.customerId;
@@ -214,7 +229,9 @@ public class ShopQuestions {
             return "Total outstanding "+money(total(debts))+": "+debts.stream()
                     .map(c -> c.getName()+" "+money(c.getBalance())).collect(Collectors.joining(", "))+".";
         }
-        if (has(q,"minimum|min|threshold|my stock|safety stock") && has(q,"sell|selling")) {
+        if (has(q,"my stock") && has(q,"sell|selling") && !has(q,"minimum|threshold|safety stock"))
+            return "Do you mean the quantity available, or how much you can sell before reaching minimum stock?";
+        if (has(q,"minimum|min|threshold|safety stock") && has(q,"sell|selling")) {
             var p=product(shop,q,ctx.product);
             if (p==null) return "Which product’s minimum stock do you mean?";
             ctx.product=p.getName();

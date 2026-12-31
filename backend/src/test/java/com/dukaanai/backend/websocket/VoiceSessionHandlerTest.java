@@ -916,4 +916,238 @@ class VoiceSessionHandlerTest {
         assertTrue(lastEvent(s,"reply").path("spokenReply").asText().contains("Nothing was saved"));
         verify(sarvam,never()).selectTool(anyString(),any());
     }
+
+    // Real ShopIntent and WebSocket. Stub only provider output, never write to a live shop.
+    private void guidePlanner(String json) {
+        var real=new ShopIntent(products,customers,saleRepository,objectMapper,sarvam);
+        doAnswer(a->real.plan(a.getArgument(0),a.getArgument(1),a.getArgument(2),
+                a.getArgument(3),a.getArgument(4))).when(intents).plan(anyString(),anyString(),anyString(),any(ShopIntent.Snapshot.class),anyString());
+        var response=objectMapper.createObjectNode().put("finish_reason","stop");
+        response.putObject("message").put("content",json);
+        when(sarvam.shopCompletion(any(),any(),anyBoolean())).thenReturn(response);
+    }
+
+    private void guideRice(){
+        var p=products.findByShopIdAndNameIgnoreCase(shop.getId(),"Rice").orElseThrow();
+        p.setPrice(BigDecimal.valueOf(50));
+        products.save(p);
+        guidePlanner("""
+            {"op":"sale","customer":"","items":[{"name":"Rice","qty":2,"unit":"kg"}]}
+            """);
+    }
+
+    @Test void guidePaymentAcrossLanguages() throws Exception {
+        guideRice();
+        var s=connect();
+        say(s,"Draft a sale of 2 kg rice.");
+        assertEquals(100,lastEvent(s,"confirmation_card").at("/data/totalAmount").asInt());
+        guidePlanner("{\"op\":\"clarify\",\"answer\":\"Which product do you mean?\"}");
+        for(String text:List.of("full cash","పూర్తిగా నగదు","పూర్తిగా నగదు చెల్లించారు. ఇంకా సేవ్ చేయవద్దు.")) {
+            ask(s,text);
+            var data=lastEvent(s,"reply").path("data");
+            assertEquals("CASH",data.path("mode").asText());
+            assertEquals(100,data.path("paid").asInt());
+        }
+        say(s,"cancel");
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void guideDraftOnly() throws Exception {
+        guideRice();
+        var s=connect();
+        say(s,"Prepare a sale draft for 2 kg rice. Do not save yet.");
+        assertEquals(100,lastEvent(s,"confirmation_card").at("/data/totalAmount").asInt());
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void guideCorrectionWithoutPlanner() throws Exception {
+        guideRice();
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Groceries")
+                .quantity(BigDecimal.TEN).price(BigDecimal.valueOf(100)).unit("kg").build());
+        guidePlanner("""
+            {"op":"sale","customer":"","items":[{"name":"Rice","qty":2,"unit":"kg"},{"name":"Sugar","qty":3,"unit":"kg"}]}
+            """);
+        var s=connect();
+        say(s,"Draft a sale of 2 kg rice and 3 kg sugar");
+        assertEquals(400,lastEvent(s,"confirmation_card").at("/data/totalAmount").asInt());
+        guidePlanner("{}");
+        for(int n=0;n<2;n++) {
+            say(s,"Change rice to 1 kg.");
+            var bill=lastEvent(s,"confirmation_card").path("data");
+            assertEquals(350,bill.path("totalAmount").asInt());
+            assertEquals(3,bill.at("/items/1/quantity").asInt());
+        }
+        say(s,"cancel");
+        assertEquals(10,products.findByShopIdAndNameIgnoreCase(shop.getId(),"Sugar").orElseThrow().getQuantity().intValue());
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void guideTeluguDraftAndFollowup() throws Exception {
+        guideRice();
+        var s=connect();
+        for (String text:List.of("2 కిలోల బియ్యం నగదుకు అమ్మడానికి బిల్లు తయారు చేయి. ఇంకా సేవ్ చేయవద్దు.",
+                "పూర్తిగా నగదు చెల్లించారు. ఇంకా సేవ్ చేయవద్దు.")) {
+            handler.handleTextMessage(s,new TextMessage(objectMapper.createObjectNode().put("type","text_query")
+                    .put("language","te").put("text",text).toString()));
+        }
+        var draft=lastEvent(s,"confirmation_card").path("data");
+        assertEquals("CASH",draft.path("selectedMode").asText());
+        assertEquals(100,draft.path("selectedAmount").asInt());
+        assertEquals(100,lastEvent(s,"reply").at("/data/paid").asInt());
+        say(s,"cancel");
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void guideReceivablesAndRepaymentWithPlannerEnabled() throws Exception {
+        guidePlanner("{}");
+        var s=connect();
+        var c=debtor("Suresh",190);
+        debtor("E2E TEST CUSTOMER 2312",10);
+        payments.save(com.dukaanai.backend.entity.Payment.builder().shopId(shop.getId()).amount(BigDecimal.valueOf(400)).build());
+        for(String text: List.of("Who has pending payments?", "Spending payments","Who has pendign paymnts?")){
+            var r=ask(s,text);
+            assertTrue(r.contains("200") && r.contains("Suresh") && r.contains("2312") && !r.contains("400"),r);
+        }
+        assertTrue(ask(s,"Who has the highest outstanding balance?").contains("190"));
+        assertTrue(ask(s,"What percentage of total outstanding is that?").contains("95%"));
+        assertTrue(ask(s,"190 is what percent of 200?").contains("95%"));
+        assertTrue(ask(s,"E2E test customer 2312 paid ten rupees cash today.").contains("Remaining Khata ₹0"));
+        say(s,"cancel");
+        assertTrue(ask(s,"Suresh paid 50 rupees by UPI towards his Khata").contains("140"));
+        say(s,"cancel");
+        assertEquals(190,customers.findById(c.getId()).orElseThrow().getBalance().intValue());
+        assertEquals(1,payments.findByShopIdOrderByCreatedAtDesc(shop.getId()).size());
+        verify(sarvam,never()).shopCompletion(any(),any(),anyBoolean());
+    }
+
+    @Test void guideExistingStockRequiresPriceIntent() throws Exception {
+        guidePlanner("""
+            {"op":"restock","items":[{"name":"Rice","qty":500,"unit":"g"}],"price":180,"selling":true}
+            """);
+        var s=connect();
+        var answer=ask(s,"Draft adding 500 grams of rice to stock at 180 rupees per kilogram. Do not save it");
+        assertTrue(answer.contains("cost or selling"),answer);
+        assertTrue(ask(s,"selling price").contains("170 to 180"));
+        say(s,"cancel");
+        guidePlanner("""
+            {"op":"restock","items":[{"name":"Rice","qty":500,"unit":"g"}]}
+            """);
+        assertTrue(ask(s,"Add 500 grams of rice; keep the current selling price unchanged").contains("170"));
+        say(s,"cancel");
+        ask(s,"Add 500 grams of rice to inventory");
+        assertTrue(ask(s,"Keep it at 170 rupees per kg.").contains("170"));
+        assertEquals(25,inventoryService.getProducts(shop.getId()).getFirst().getQuantity().intValue());
+    }
+
+    @Test void guideFilteredRecordsWithoutPlannerGuessing() throws Exception {
+        guidePlanner("{}");
+        var s=connect();
+        var date=java.time.LocalDateTime.of(2026,12,23,12,0);
+        for(int n:List.of(190,190,70,70,70)) saleRepository.save(com.dukaanai.backend.entity.Sale.builder().shopId(shop.getId())
+                .customerName(n==190?"Suresh":"Other").createdAt(date.plusHours(1)).totalAmount(BigDecimal.valueOf(n))
+                .outstandingAmount(BigDecimal.valueOf(n)).build());
+        payments.save(com.dukaanai.backend.entity.Payment.builder().shopId(shop.getId()).customerName("Suresh")
+                .paymentMode("UPI").amount(BigDecimal.valueOf(200)).createdAt(date).build());
+        assertTrue(ask(s,"How much did I sell to Suresh on credit on December 23, 2026, before repayments?").contains("380"));
+        assertTrue(ask(s,"How much did Suresh pay by UPI on December 23, 2026?").contains("200"));
+        assertTrue(ask(s,"How much did I sell on December 23, 2026?").contains("5 sales: ₹590"));
+        assertTrue(ask(s,"In the Activity log, what is the latest recorded event, including previous days?").contains("sale to"));
+        say(s,"Navigate to the Inventory page, not an inventory summary");
+        assertEquals("inventory",lastEvent(s,"reply").at("/data/page").asText());
+        assertTrue(ask(s,"What were my total sales yesterday?").contains(java.time.LocalDate.now(
+                com.dukaanai.backend.service.ShopQuestions.INDIA).minusDays(1).toString()));
+    }
+
+    @Test void guideStockAndContextControls() throws Exception {
+        var rice=products.findByShopIdAndNameIgnoreCase(shop.getId(),"Rice").orElseThrow();
+        rice.setPrice(BigDecimal.valueOf(190));
+        rice.setQuantity(BigDecimal.valueOf(7));
+        rice.setMinStock(BigDecimal.valueOf(3));
+        products.save(rice);
+        for(String name: List.of("Sugar","Fortune Sunflower Oil","Aashirvaad Shudh Atta")) {
+            boolean oil=name.contains("Oil");
+            inventoryService.createProduct(shop.getId(),ProductRequest.builder().name(name).category("Food")
+                    .unit(oil?"L":name.equals("Sugar")?"kg":"bags").quantity(BigDecimal.valueOf(oil?15:10))
+                    .price(BigDecimal.valueOf(oil?2:100)).minStock(BigDecimal.ONE).build());
+        }
+        var s=connect();
+        guidePlanner("""
+            {"op":"lookup","items":[{"name":"Rice"}]}
+            """);
+        for (var query:List.of("Rice stock","चावल कितना है?","నా దగ్గర బియ్యం stock-లో ఉందా?"))
+            assertTrue(ask(s,query).contains("7 kg"));
+        assertTrue(ask(s,"1 kg price").contains("190"));
+        assertTrue(ask(s,"If I sell 2 kg of it, how many kg would remain? This is hypothetical; do not change any records.").contains("5 kg"));
+        assertTrue(ask(s,"If I start with 13 kg rice and sell 2 kg how much is left?").contains("11 kg"));
+        assertTrue(ask(s,"How many kilograms of rice can I sell before reaching minimum stock?").contains("4 kg"));
+        assertTrue(ask(s,"Are any products low on stock?").contains("0 of 4"));
+        guidePlanner("""
+            {"op":"lookup","items":[{"name":"Sugar"}]}
+            """);
+        assertTrue(ask(s,"And sugar?").contains("10 kg"));
+        guidePlanner("""
+            {"op":"lookup","items":[{"name":"Aashirvaad Shudh Atta"},{"name":"Fortune Sunflower Oil"}]}
+            """);
+        var both=ask(s,"Stock of Aashirvaad Shudh Atta and Fortune Sunflower Oil?");
+        assertTrue(both.contains("10 bags") && both.contains("15 L"),both);
+        guidePlanner("""
+            {"op":"sale","customer":"","items":[{"name":"Fortune Sunflower Oil","qty":1,"unit":"litre"}]}
+            """);
+        for(String query: List.of("Draft a cash sale of 1 litre Fortune Sunflower Oil",
+                "Craft a cash sale of 1 liter Fortune sunflower oil, do not say it.","Draft a cash sale of 1 L Fortune Sunflower Oil")) {
+            say(s,query);
+            var draft=lastEvent(s,"confirmation_card").path("data");
+            assertEquals("CASH",draft.path("selectedMode").asText());
+            assertEquals(2,draft.path("selectedAmount").asInt());
+            say(s,"cancel");
+        }
+        guidePlanner("""
+            {"op":"sale","customer":"Suresh","items":[{"name":"Rice","qty":1,"unit":"kg"}]}
+            """);
+        say(s,"Sold 1 kg rice to Suresh for 190 rupees, received 190 cash.");
+        assertEquals(190,lastEvent(s,"confirmation_card").at("/data/selectedAmount").asInt());
+        say(s,"cancel");
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void guideHypotheticalBalanceAndRepaymentClarification() throws Exception {
+        var s=connect();
+        var c=debtor("Ramesh",50);
+        guidePlanner("""
+            {"op":"dues","customer":"Ramesh"}
+            """);
+        assertTrue(ask(s,"What does Ramesh owe?").contains("50"));
+        guidePlanner("""
+            {"op":"dues","customer":"@last","amount":20}
+            """);
+        assertTrue(ask(s,"If he paid 20 how much would be left?").contains("30"));
+        assertEquals(50,customers.findById(c.getId()).orElseThrow().getBalance().intValue());
+        assertTrue(ask(s,"Ramu owed 10 yesterday and paid 10 today.").contains("₹0"));
+        assertTrue(ask(s,"Ramesh paid towards his Khata").contains("How much"));
+        assertTrue(payments.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void guideDraftDoesNotOverrideNegation() throws Exception {
+        guideRice();
+        var s=connect();
+        var reply=ask(s,"Do not prepare a draft. How much would 2 kg rice cost?");
+        assertFalse(reply.contains("Paid fully"));
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+        assertTrue(ask(s,"How much rice can I sell before reaching my stock?").contains("Do you mean"));
+    }
+
+    @Test void guidePartialRecognitionAndNameSafety() throws Exception {
+        guidePlanner("{}");
+        var s=connect();
+        debtor("E2E TEST CUSTOMER 2312",10);
+        debtor("Suresh",190);
+        assertTrue(ask(s,"ETU test customer 2312 paid 10 rupees cash today.").contains("exact"));
+        assertTrue(ask(s,"Suresh paid 50 rupees towards his Khata").contains("cash or UPI"));
+        assertTrue(ask(s,"UPI").contains("Remaining Khata ₹140"));
+        say(s,"cancel");
+        assertTrue(ask(s,"Who has the highest outstanding balance?").contains("Suresh"));
+        assertTrue(ask(s,"Record a 50 rupee UPI repayment").contains("Remaining Khata ₹140"));
+        say(s,"cancel");
+        assertTrue(payments.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
 }
