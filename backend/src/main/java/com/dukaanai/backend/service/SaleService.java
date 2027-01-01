@@ -137,7 +137,7 @@ public class SaleService {
                 throw new IllegalArgumentException("Specify a unit and positive price for " + pName);
             }
 
-            BigDecimal lineTotal = unitPrice.multiply(qty);
+            BigDecimal lineTotal = BillMath.line(unitPrice,qty);
             calculatedTotal = calculatedTotal.add(lineTotal);
 
             SaleItem saleItem = SaleItem.builder()

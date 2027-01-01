@@ -1,3 +1,4 @@
+import { acceptsTurn } from './turnGate';
 import { API_BASE_URL } from '../api/client';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -176,6 +177,8 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
   const interruptSpeaking = useCallback(() => {
     releaseMic();
     generation.current++;
+    setReplyPreview('');
+    pendingQuestion.current = '';
     expectAudio.current = false;
     while (audioQueueRef.current.length > 0) {
       const source = audioQueueRef.current.pop();
@@ -185,7 +188,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       } catch (_) {}
     }
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ type: 'interrupt' }));
+      wsRef.current.send(JSON.stringify({ type: 'interrupt', cancelThrough: generation.current - 1 }));
     }
     setState(curr => curr === 'SPEAKING' || curr === 'LISTENING' ? 'READY' : curr);
   }, [releaseMic]);
@@ -211,6 +214,8 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
   const disconnect = useCallback(() => {
     disableLoop();
     generation.current++;
+    setReplyPreview('');
+    pendingQuestion.current = '';
     expectAudio.current = false;
     releaseMic();
     while (audioQueueRef.current.length > 0) {
@@ -308,10 +313,13 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         setErrorMessage(null);
       };
 
+      let correlated = false;
       ws.onmessage = (event) => {
         if (wsRef.current !== ws) return;
         try {
           const msg = JSON.parse(event.data);
+          if (msg.type === 'session_ready') correlated = msg.turnProtocol === 1;
+          if (!acceptsTurn(msg, generation.current, correlated)) return;
           if (msg.type === 'reply_preview') {
             if (typeof msg.text === 'string') setReplyPreview(msg.text);
             return;
@@ -480,7 +488,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     }
     setState('PROCESSING');
     expectAudio.current = true;
-    wsRef.current.send(JSON.stringify({ type: 'audio_end', language: recordingLanguage.current }));
+    wsRef.current.send(JSON.stringify({ type: 'audio_end', turn: generation.current, language: recordingLanguage.current }));
   }, [releaseMic]);
 
   const listen = useCallback(async (language = 'en', resume = false) => {
@@ -615,6 +623,34 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     return () => window.clearTimeout(timer);
   }, [continuous, state, listen]);
 
+  // Also invalidate the old connection: a timed-out server may still finish a request.
+  // Never auto-replay a write. An interrupted confirmation has an unknown outcome.
+  useEffect(() => {
+    if (state !== 'PROCESSING') return;
+    const socket = wsRef.current;
+    const timer = window.setTimeout(() => {
+      if (socket !== wsRef.current) return;
+      generation.current++;
+      disableLoop();
+      releaseMic();
+      expectAudio.current = false;
+      pendingQuestion.current = '';
+      activeDraft.current = null;
+      setPendingSale(null);
+      setResult(null);
+      setReplyPreview('');
+      setHistorySocket(null);
+      setErrorMessage('The request timed out. Reconnect and check your records before retrying.');
+      setState('ERROR');
+      saving.current = false;
+      if (socket) {
+        wsRef.current = null;
+        socket.close();
+      }
+    }, 22000);
+    return () => window.clearTimeout(timer);
+  }, [state, disableLoop, releaseMic]);
+
   const sendTextCommand = useCallback(
     async (text: string, language = 'en') => {
       if (!text.trim() || (state === 'LISTENING' && !enabled.current) || state === 'PROCESSING') return;
@@ -635,7 +671,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         wsRef.current.send(
           JSON.stringify({
-            type: 'text_query',
+            type: 'text_query', turn,
             text,
             language,
           })
@@ -681,7 +717,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     setState("PROCESSING");
     setSpokenReply("");
     setErrorMessage(null);
-    socket.send(JSON.stringify({type:"edit_line",draftId,index,quantity}));
+    socket.send(JSON.stringify({type:"edit_line", turn: generation.current,draftId,index,quantity}));
   },[interruptSpeaking]);
 
   const editPayment = useCallback((draftId: string, mode: string, value: string) => {
@@ -690,7 +726,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     interruptSpeaking();
     setSpokenReply('Review the updated payment before confirming.');
     const amount = /^\d+(\.\d{1,2})?$/.test(value) ? Number(value) : null;
-    socket.send(JSON.stringify({type: 'edit_payment', draftId, mode, amount}));
+    socket.send(JSON.stringify({type: 'edit_payment', turn: generation.current, draftId, mode, amount}));
   }, [interruptSpeaking]);
 
   const confirmSale = useCallback(
@@ -704,7 +740,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
         setState('PROCESSING');
         wsRef.current.send(
           JSON.stringify({
-            type: 'confirm_sale',
+            type: 'confirm_sale', turn: generation.current,
             paymentMode,
             amount,
             draftId,
@@ -726,7 +762,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     interruptSpeaking();
     saving.current = true;
     setState('PROCESSING');
-    socket.send(JSON.stringify({type: 'stock_decision', id, confirm}));
+    socket.send(JSON.stringify({type: 'stock_decision', turn: generation.current, id, confirm}));
   }, [interruptSpeaking]);
 
   const cancelSale = useCallback((draftId: string) => {
@@ -735,7 +771,7 @@ export function useVoiceSession(handsFree = false): VoiceSessionHook {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(
         JSON.stringify({
-          type: 'cancel_sale',
+          type: 'cancel_sale', turn: generation.current,
           draftId,
         })
       );

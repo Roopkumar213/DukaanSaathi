@@ -407,7 +407,7 @@ export default function AIAssistant() {
                   <label key={mode} className="flex items-center gap-2 cursor-pointer">
                     <input type="radio" name="sale-payment" disabled={busy}
                       checked={payment === mode} onChange={() => {
-                        const next = mode === 'KHATA' ? '0' : String(pendingSale.totalAmount);
+                        const next = mode === 'KHATA' ? '0' : Number(received) > 0 ? received : String(pendingSale.totalAmount);
                         setPayment(mode);
                         setReceived(next);
                         editPayment(pendingSale.draftId, mode, next);

@@ -25,7 +25,7 @@ final class ShopToolSchema {
         group("threshold","items","");
         group("share","", "customer a b");
         group("purchase","amount","");
-        group("activity highest navigate closing clearMemory confirm", "", "");
+        group("activity highest navigate closing clearMemory confirm draftStatus", "", "");
         group("restock", "items", "price selling keep");
         group("repay", "customer amount", "method");
         group("correct quote packs", "items", "");

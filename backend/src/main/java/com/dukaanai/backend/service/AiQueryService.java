@@ -46,7 +46,7 @@ public class AiQueryService {
             item.setName(product.getName());
             item.setUnit(product.getUnit());
             item.setEstimatedPrice(product.getPrice());
-            total = total.add(product.getPrice().multiply(item.getQuantity()));
+            total = total.add(BillMath.line(product.getPrice(),item.getQuantity()));
         }
         if (sale.getCustomerName() == null || sale.getCustomerName().isBlank()
                 || sale.getPaymentMode() == null || sale.getPaymentMode().isBlank()) {
@@ -81,6 +81,8 @@ public class AiQueryService {
         var result=AiQueryResponse.builder().queryType("SHOP_ANSWER");
         if ("navigate".equals(op)) return result.reply("Opening inventory.").data(java.util.Map.of("page","inventory")).build();
         if (answer!=null) return result.reply(intents.render(answer,language)).build();
+        if ("draftStatus".equals(op) || ShopIntent.unverified(plan.path("answer").asText("")))
+            return result.reply("Check Activity for completed transactions.").build();
         if ("clarify".equals(op) || "advice".equals(op)) return result.reply(plan.path("answer").asText()).build();
         return result.reply("Reconnect to the live assistant to continue. Nothing was saved.").build();
     }

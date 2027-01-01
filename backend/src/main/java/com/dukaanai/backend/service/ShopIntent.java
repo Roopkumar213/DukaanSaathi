@@ -117,6 +117,11 @@ public class ShopIntent {
         Resolve a pronoun only if unambiguous. Other lines remain unchanged. append = add NEW items
         to active sale. Never repeat existing lines. If a product is already present clarify desired total.
         cancel = discard draft when requested, not merely because saving is deferred.
+        For "150 cash and 100 due" emit {"op":"payment","method":"CASH","amount":150,"due":100}.
+        If the next turn gives only a missing field, emit only that field. Never repeat the previous quantity
+        when asked for a different amount. For "and three kilos?" use quote with @last, qty 3, unit kg.
+        draftStatus = check whether a pending change was saved. Only the server can issue receipts.
+        Never assert a write in advice or clarification. Preserve partial tender fields across turns.
         confirm = explicit final approval only, never approval implied from a payment or draft.
         stockPrice = choose a proposed selling price (selling true), keep current price (keep true)
         or specify a new selling price (price). restock can include keep true.
@@ -176,6 +181,15 @@ public class ShopIntent {
         input.put("current",question);
         input.put("today",LocalDate.now(INDIA).toString());
         var plan=select(input,preview);
+        if ("quote".equals(plan.path("op").asText()) && plan.path("items").size()==1 &&
+                plan.at("/items/0") instanceof ObjectNode item) {
+            // Only reconcile a single, unambiguous measurement on an already resolved quote.
+            var match=MEASURE.matcher(question);
+            if (match.find() && DraftEvidence.amounts(question).size()==1) {
+                var values=DraftEvidence.amounts(match.group(1).toLowerCase(Locale.ROOT));
+                if (values.size()==1) item.put("qty",values.getFirst()).put("unit",unitKey(match.group(2)));
+            }
+        }
         if ("pair".equals(plan.path("op").asText())) {
             for (String key : List.of("first","second")) {
                 var resolved=resolveReferences(plan.get(key),context);
@@ -244,6 +258,15 @@ public class ShopIntent {
     }
 
     // Only operation contracts and typed evidence are checked here. No text-based intent selection.
+    private static final java.util.regex.Pattern MEASURE=java.util.regex.Pattern.compile(
+            "(?iuU)(?<![.,\\p{L}\\d-])(\\d+(?:\\.\\d+)?|[\\p{L}\\p{M}]+)\\s*"+
+            "(kg|kgs|kilos?|kilograms?|grams?|g|ml|l|litres?|కిలోలు|కిలో|కేజీ|किलो|ग्राम|గ్రాములు)(?![\\p{L}\\p{M}])");
+
+    // Output validation only. Model prose is never evidence of a committed write.
+    public static boolean unverified(String text) {
+        return text.matches("(?isu).*(?:\\b(?:saved|updated|added|recorded|restocked|successfully|completed|confirmed|done|processed)\\b|कर दिया|हो गया|చేశాను|అయింది|చేసాను|kar diya|ho gaya).*");
+    }
+
     JsonNode select(ObjectNode input) { return select(input,null); }
 
     private JsonNode select(ObjectNode input,java.util.function.Consumer<String> preview) {
@@ -421,8 +444,8 @@ public class ShopIntent {
     private static String unitKey(String unit) {
         return switch(unit.toLowerCase(Locale.ROOT)){
             case "litres","liters","litre","liter","l" -> "l";
-            case "kilo","kilos","kilogram","kgs","kilograms" -> "kg";
-            case "gm","gms","gram","grams" -> "g";
+            case "కిలోలు","కిలో","కేజీ","किलो","kilo","kilos","kilogram","kgs","kilograms" -> "kg";
+            case "ग्राम","గ్రాములు","gm","gms","gram","grams" -> "g";
             case "packet","packets","pack","packs" -> "packet";
             case "pcs","piece","pieces" -> "piece";
             default -> unit.toLowerCase(Locale.ROOT);
@@ -549,7 +572,7 @@ public class ShopIntent {
                 for(var i:items){
                     var p=product(shop,i,true);
                     if(items.size()==1) single=p.getName();
-                    total=total.add(p.getPrice().multiply(quantity(i,p.getUnit())));
+                    total=total.add(BillMath.line(p.getPrice(),quantity(i,p.getUnit())));
                 }
                 total=total.setScale(2,java.math.RoundingMode.HALF_UP);
                 String result="Total ₹"+fmt(total);
@@ -604,7 +627,7 @@ public class ShopIntent {
         if(amount.signum()==0 || amount.scale()>2 || amount.compareTo(c.getBalance())>0 || plan.path("daysAgo").asInt()!=0)
             throw new IllegalArgumentException("Check today's payment amount against the current balance.");
         var mode=plan.path("method").asText("").toUpperCase(Locale.ROOT);
-        return new ShopDrafts.Repayment(c.getId(),c.getName(),c.getBalance(),amount,
+        return new ShopDrafts.Repayment(java.util.UUID.randomUUID().toString(),shop,c.getId(),c.getName(),c.getBalance(),amount,
             Set.of("CASH","UPI").contains(mode)?mode:null,LocalDate.now(INDIA),Instant.now().plusSeconds(900));
     }
 
