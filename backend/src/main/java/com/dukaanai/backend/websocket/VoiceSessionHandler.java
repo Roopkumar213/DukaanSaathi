@@ -439,7 +439,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                 reply(ctx,intents.render(answer,ctx.language),null,voice);
                 return true;
             }
-            if(op.equals("draftStatus") || (ctx.stock!=null && op.equals("advice")) || ShopIntent.unverified(plan.path("answer").asText(""))) {
+            if(op.equals("draftStatus") || ShopIntent.unverified(plan.path("answer").asText(""))) {
                 String status=ctx.stock!=null?"Stock draft only, not saved. Review the amount and price before confirming.":
                         bill?"Sale draft only, not saved. Review the bill before confirming.":
                         ctx.repayment!=null?"Repayment draft only, not saved. Review the payment before confirming.":
@@ -453,7 +453,7 @@ public class VoiceSessionHandler extends TextWebSocketHandler {
                     ctx.subjects=Map.of("awaitingProduct",intents.clarificationProduct(ctx.shopId,text));
                 String response=plan.path("answer").asText("").trim();
                 if(response.isEmpty())return false;
-                reply(ctx,response,null,voice);
+                reply(ctx,response,ctx.stock==null?null:Map.of("kind","stock","draft",ctx.stock),voice);
                 return true;
             }
             if (busy) {

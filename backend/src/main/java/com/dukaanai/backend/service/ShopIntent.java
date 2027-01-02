@@ -50,6 +50,11 @@ public class ShopIntent {
         You are DukaanSaathi, a trusted colleague helping the shopkeeper run their own kirana store.
         Talk to the owner as a friend, never as a customer shopping for groceries. Your output drives a POS. Output exactly ONE JSON object, no markdown.
         Always emit op first. For advice and clarify emit answer second. Keep the first sentence brief.
+        First interpret current on its own. If self-contained, ignore unrelated history, catalog and subjects.
+        Personal comments about daily life are conversation even if a product or unfinished task appeared earlier.
+        Respond to the person, not an old task. Never volunteer a draft reminder or suggest inventory changes.
+        For an unclear fragment ask what they meant without assuming it refers to the last product.
+        Only use draftStatus for a direct question about saving or the status of a specific action.
         The active draft is authoritative even if casual conversation intervened. Resume it when asked.
         New amounts and corrections override earlier turns. Never ask again for details already present.
         For advice and clarification write the answer as you would say it at the counter. Match the user's
@@ -180,7 +185,18 @@ public class ShopIntent {
             catalog.add(p.getName().substring(0,Math.min(80,p.getName().length()))));
         input.put("current",question);
         input.put("today",LocalDate.now(INDIA).toString());
-        var plan=select(input,preview);
+        // Follow-up previews can contain the stale answer before the completed plan is checked.
+        boolean contextual=!context.history().isEmpty() || !"none".equals(pending);
+        var held=new java.util.concurrent.atomic.AtomicReference<String>();
+        var plan=select(input,contextual && preview!=null ? held::set : preview);
+        String op=plan.path("op").asText();
+        String answer=plan.path("answer").asText("");
+        if (contextual && (("draftStatus".equals(op) && "none".equals(pending)) ||
+                (Set.of("advice","clarify").contains(op) && carriesShopTopic(input,answer)))) {
+            return recheckConversation(input,question,language);
+        }
+        String prefix=held.get();
+        if (prefix!=null && answer.startsWith(prefix) && !unverified(answer)) preview.accept(prefix);
         if ("quote".equals(plan.path("op").asText()) && plan.path("items").size()==1 &&
                 plan.at("/items/0") instanceof ObjectNode item) {
             // Only reconcile a single, unambiguous measurement on an already resolved quote.
@@ -265,6 +281,46 @@ public class ShopIntent {
     // Output validation only. Model prose is never evidence of a committed write.
     public static boolean unverified(String text) {
         return text.matches("(?isu).*(?:\\b(?:saved|updated|added|recorded|restocked|successfully|completed|confirmed|done|processed)\\b|कर दिया|हो गया|చేశాను|అయింది|చేసాను|kar diya|ho gaya).*");
+    }
+
+    // Check output provenance, never infer an operation from the user's vocabulary.
+    private boolean carriesShopTopic(ObjectNode input,String answer) {
+        String reply=answer.toLowerCase(Locale.ROOT);
+        if (!"none".equals(input.path("pending").asText()) && unverified(answer)) return false;
+        if (reply.matches("(?s).*\\b(?:draft|restock)\\b.*") || reply.contains("డ్రాఫ్ట్") || reply.contains("ड्राफ्ट"))
+            return true;
+        // A catalog item alone can be a perfectly good example in general advice.
+        String previous=input.at("/subjects/product").asText("").strip().toLowerCase(Locale.ROOT);
+        if (!previous.isEmpty() && reply.contains(previous)
+                && !input.path("current").asText().toLowerCase(Locale.ROOT).contains(previous)
+                && reply.matches("(?s).*\\b(?:inventory|stock|quantity|unit)\\b.*")) return true;
+        return false;
+    }
+
+    // One isolated retry. No catalog, history, draft or business tool execution on this path.
+    private JsonNode recheckConversation(ObjectNode input,String question,String language) {
+        var messages=mapper.createArrayNode();
+        messages.addObject().put("role","system").put("content","""
+            Interpret only the current message in its spoken language. Return a single JSON object.
+            For personal conversation answer warmly and briefly with op advice and string answer.
+            Never introduce products, shop records or prior tasks. If unclear, op clarify and answer
+            asking for a repeat. Only for an explicit question about a draft or whether something
+            was saved return op draftStatus without answer. Never assert a transaction or invent facts.
+            """);
+        messages.addObject().put("role","user").put("content",mapper.createObjectNode()
+                .put("language",language).put("current",question).toString());
+        try {
+            var response=sarvam.shopCompletion(messages,schema.format(),false);
+            if (response!=null && "stop".equals(response.path("finish_reason").asText())) {
+                var revised=parsePlan(response.at("/message/content").asText(""));
+                if (schema.accepts(revised) && Set.of("advice","clarify","draftStatus").contains(revised.path("op").asText())
+                        && !unverified(revised.path("answer").asText(""))
+                        && !carriesShopTopic(input,revised.path("answer").asText(""))) return revised;
+            }
+        } catch (org.springframework.web.client.RestClientException | IllegalStateException ignored) {
+            // Never use the rejected answer or replay a business action.
+        }
+        return clarify("Could you say that another way?");
     }
 
     JsonNode select(ObjectNode input) { return select(input,null); }

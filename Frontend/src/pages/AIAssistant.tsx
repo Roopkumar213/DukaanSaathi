@@ -184,7 +184,7 @@ export default function AIAssistant({assistantName}:{assistantName?:string}) {
         </div>
 
         <div className="conversation-head">
-          <HistorySheet live={timeline} fallback={readHistory} />
+          <HistorySheet assistantName={assistantName} live={timeline} fallback={readHistory} />
           <button className="voice-expand" aria-pressed={immersive} onClick={()=>setImmersive(!immersive)}>{immersive?"Exit full screen":"Full screen"}</button>
         </div>
         {/* State Indicator Badge */}
@@ -207,7 +207,7 @@ export default function AIAssistant({assistantName}:{assistantName?:string}) {
             />
             <span className="font-medium text-[#334155]">
               {state === 'LISTENING' && 'Listening to you...'}
-              {state === 'SPEAKING' && 'DukaanSaathi Speaking'}
+              {state === 'SPEAKING' && (assistantName || 'DukaanSaathi')+' Speaking'}
               {state === 'PROCESSING' && 'Checking shop records...'}
               {state === 'CONFIRMATION_REQUIRED' && 'Confirmation Required'}
               {state === 'READY' && 'Voice Assistant Ready'}
@@ -326,17 +326,17 @@ export default function AIAssistant({assistantName}:{assistantName?:string}) {
           {state === 'PROCESSING' && !spokenReply && !replyPreview && <p role="status" className="text-sm text-teal-800 mt-2">Checking this request...</p>}
           {spokenReply && !archived && (
             <div className="mt-2 w-full bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-3 text-left">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#15803D]">DukaanSaathi:</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#15803D]">{assistantName || 'DukaanSaathi'}:</span>
               <p aria-live="polite" className="text-sm text-[#14532D] mt-0.5 whitespace-pre-line">{spokenReply}</p>
             </div>
           )}
         </div>
 
-        {timeline.length > 0 && <Thread items={timeline} active />}
+        {timeline.length > 0 && <Thread assistantName={assistantName} items={timeline} active />}
         {replyPreview && (
-          <div aria-busy="true" aria-label="DukaanSaathi is replying"
+          <div aria-busy="true" aria-label={(assistantName || 'DukaanSaathi')+' is replying'}
                className="mt-3 w-full rounded-2xl bg-emerald-50 px-4 py-3 text-left text-sm text-emerald-950">
-            <span className="block mb-1 text-xs font-semibold text-teal-800">DukaanSaathi</span>
+            <span className="block mb-1 text-xs font-semibold text-teal-800">{assistantName || 'DukaanSaathi'}</span>
             <span className="whitespace-pre-wrap break-words">{replyPreview}</span>
             <span className="ml-1 inline-block h-3 w-1 rounded bg-teal-600 motion-safe:animate-pulse" aria-hidden="true" />
           </div>
