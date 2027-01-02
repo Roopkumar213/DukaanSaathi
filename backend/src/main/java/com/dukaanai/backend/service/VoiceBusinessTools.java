@@ -40,6 +40,7 @@ public class VoiceBusinessTools {
     private final CustomerRepository customerRepository;
     private final ShopRepository shopRepository;
     private final SaleService saleService;
+    private final AssistantCommits commits;
     private final InventoryService inventoryService;
     private final CustomerKhataService customerKhataService;
     private final PaymentVerificationService paymentVerificationService;
@@ -318,7 +319,7 @@ public class VoiceBusinessTools {
             }
 
             BigDecimal unitPrice = dbProduct.getPrice();
-            BigDecimal subtotal = unitPrice.multiply(qty);
+            BigDecimal subtotal = BillMath.line(unitPrice,qty);
             authoritativeTotal = authoritativeTotal.add(subtotal);
 
             pendingItems.add(PendingItem.builder()
@@ -507,7 +508,15 @@ public class VoiceBusinessTools {
                             .build())
                     .collect(Collectors.toList());
 
+            for (var line : draft.getItems()) {
+                var current=productRepository.findById(line.getProductId()).orElseThrow();
+                if (!shopId.equals(current.getShopId()) || !line.getUnit().equalsIgnoreCase(current.getUnit())
+                        || !line.getProductName().equals(current.getName())
+                        || current.getPrice().compareTo(line.getUnitPrice())!=0)
+                    throw new IllegalArgumentException("Inventory changed. Review a fresh bill.");
+            }
             CreateSaleRequest saleRequest = CreateSaleRequest.builder()
+                    .draftId(UUID.fromString(normalizedDraftId))
                     .customerName(draft.getCustomerName())
                     .items(itemRequests)
                     .receivedAmount(received)
@@ -551,7 +560,7 @@ public class VoiceBusinessTools {
                     .success(false)
                     .toolName("finalize_sale")
                     .errorCode("TRANSACTION_FAILED")
-                    .message("Failed to finalize sale: " + e.getMessage())
+                    .message("Could not confirm this bill. Check Sales and current stock before retrying.")
                     .build();
         }
     }
@@ -638,7 +647,7 @@ public class VoiceBusinessTools {
                 "low", low.stream().limit(5).map(ProductDto::getName).toList());
     }
 
-    public record StockDraft(String id, String name, String unit, BigDecimal quantity, BigDecimal price,
+    public record StockDraft(String id, String shopId, String name, String unit, BigDecimal quantity, BigDecimal price,
                              String productId, BigDecimal previousPrice, long expires) {}
 
     public StockDraft prepareStock(String shopId, String name, String unit, BigDecimal quantity, BigDecimal price) {
@@ -653,14 +662,14 @@ public class VoiceBusinessTools {
         if (product == null && !matches.isEmpty()) throw new IllegalArgumentException("Please specify the exact inventory name.");
         if (product != null && !product.getUnit().equalsIgnoreCase(unit))
             throw new IllegalArgumentException("Please give the quantity in " + product.getUnit() + ".");
-        return new StockDraft(UUID.randomUUID().toString(), product == null ? name : product.getName(),
+        return new StockDraft(UUID.randomUUID().toString(), shopId, product == null ? name : product.getName(),
                 product == null ? unit : product.getUnit(), quantity, price, product == null ? null : product.getId(),
                 product == null ? null : product.getPrice(), System.currentTimeMillis() + DRAFT_TTL_MILLIS);
     }
 
     @Transactional
     public ProductDto addStock(String shopId, StockDraft draft) {
-        if (draft.price() == null || draft.expires() < System.currentTimeMillis())
+        if (!shopId.equals(draft.shopId()) || draft.price() == null || draft.expires() < System.currentTimeMillis())
             throw new IllegalArgumentException("Stock review expired or missing price. Please repeat the request.");
         var existing = productRepository.findByShopIdAndNameIgnoreCase(shopId, draft.name()).orElse(null);
         if (!Objects.equals(draft.productId(), existing == null ? null : existing.getId())
@@ -670,6 +679,7 @@ public class VoiceBusinessTools {
         var request = ProductRequest.builder().name(draft.name()).quantity(draft.quantity())
                 .unit(draft.unit()).price(draft.price());
         if (existing != null) request.category(existing.getCategory()).minStock(existing.getMinStock());
+        commits.claim(shopId,"stock",draft.id());
         return inventoryService.createProduct(shopId, request.build());
     }
 

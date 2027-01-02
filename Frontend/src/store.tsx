@@ -101,7 +101,7 @@ function makeId() {
 
 interface AppState {
   page: Page;
-  action?: 'restock' | 'bill' | 'customer' | 'payment' | 'scan';
+  action?: 'restock' | 'bill' | 'customer' | 'payment' | 'scan' | 'wake';
   selectedSaleId: string | null;
   selectedProductId: string | null;
   selectedCustomerId: string | null;

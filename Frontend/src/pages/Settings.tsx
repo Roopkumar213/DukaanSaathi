@@ -1,3 +1,4 @@
+import {WakeSettings,type Wake} from '../hooks/useWake';
 import React, { useState } from 'react';
 import {ThemeSwitcher} from '../components/Aurora';
 import { SectionHeader, Input, Button, Card, Divider } from '../components/ui';
@@ -6,7 +7,7 @@ import { useApp } from '../store';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES, LangCode } from '../i18n/i18n';
 
-export default function Settings() {
+export default function Settings({wake}:{wake:Wake}) {
   const { user, logout } = useAuth();
   const { navigate, showToast } = useApp();
   const { t, i18n } = useTranslation();
@@ -32,6 +33,8 @@ export default function Settings() {
   return (
     <div className="preferences max-w-[720px] mx-auto p-6 flex flex-col gap-6">
       <SectionHeader title={t('settings.title')} action={<ThemeSwitcher/>} />
+
+      <WakeSettings wake={wake} />
 
       {/* Shop Profile */}
       <div>

@@ -46,9 +46,9 @@ const LANGUAGE_PROMPTS: Record<string, SuggestedPrompt[]> = {
   ],
 };
 
-export default function AIAssistant() {
+export default function AIAssistant({assistantName}:{assistantName?:string}) {
   const { t, i18n } = useTranslation();
-  const { navigate, refreshData } = useApp();
+  const { navigate, refreshData, action } = useApp();
   const [handsFree, setHandsFree] = useState(true);
   const currentLang = i18n.language ? i18n.language.substring(0, 2) : 'en';
 
@@ -74,6 +74,34 @@ export default function AIAssistant() {
   const [immersive,setImmersive]=useState(false);
   const [textInput, setTextInput] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState(currentLang);
+  const waking=useRef(action==='wake')
+  const waitingForFirstCommand=useRef(false)
+  useEffect(()=>{
+    if(state==='PROCESSING')waitingForFirstCommand.current=false
+    if(!waitingForFirstCommand.current || state!=='LISTENING')return
+    // A false activation should not leave the microphone waiting indefinitely.
+    const timer=setTimeout(()=>{
+      waitingForFirstCommand.current=false
+      endSession()
+    },30000)
+    return ()=>clearTimeout(timer)
+  },[state,endSession])
+  useEffect(()=>{
+    if(!waking.current)return
+    if(document.hidden || state==='ERROR' || state==='LISTENING' || state==='PROCESSING'){
+      waking.current=false
+    }else if(state==='READY'){
+      waking.current=false
+      waitingForFirstCommand.current=true
+      void startListening(selectedLanguage)
+    }
+  },[state,startListening,selectedLanguage])
+  useEffect(()=>{
+    const expire=()=>{waking.current=false}
+    const timer=setTimeout(expire,10000)
+    document.addEventListener('visibilitychange',expire)
+    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',expire)}
+  },[])
   const reviewRef = useRef<HTMLDivElement>(null);
   const [lineIndex, setLineIndex] = useState<number | null>(null);
   const [newQty,setNewQty] = useState("");
@@ -146,7 +174,7 @@ export default function AIAssistant() {
           <ShopMark />
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-[#0F172A]">DukaanSaathi</h1>
+              <h1 className="text-xl font-bold break-all text-[#0F172A]">{assistantName||'DukaanSaathi'}</h1>
               <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]">
                 Voice &amp; text
               </span>
@@ -407,7 +435,7 @@ export default function AIAssistant() {
                   <label key={mode} className="flex items-center gap-2 cursor-pointer">
                     <input type="radio" name="sale-payment" disabled={busy}
                       checked={payment === mode} onChange={() => {
-                        const next = mode === 'KHATA' ? '0' : String(pendingSale.totalAmount);
+                        const next = mode === 'KHATA' ? '0' : Number(received) > 0 ? received : String(pendingSale.totalAmount);
                         setPayment(mode);
                         setReceived(next);
                         editPayment(pendingSale.draftId, mode, next);

@@ -1578,4 +1578,104 @@ class VoiceSessionHandlerTest {
                 "{\"op\":\"payment\",\"method\":\"UPI\",\"amount\":100}",0);
         assertEquals(50,lastEvent(session,"reply").at("/data/due").asInt());
     }
+
+    private WebSocketSession reviewShop() throws Exception {
+        var rice=products.findByShopIdAndNameIgnoreCase(shop.getId(),"Rice").orElseThrow();
+        rice.setQuantity(new BigDecimal("99"));
+        rice.setPrice(new BigDecimal("50"));
+        products.save(rice);
+        inventoryService.createProduct(shop.getId(),ProductRequest.builder().name("Sugar").category("Food")
+                .unit("kg").quantity(BigDecimal.TEN).price(new BigDecimal("100")).build());
+        return connect();
+    }
+
+    @Test void reviewStaleQuoteAndShortage() throws Exception {
+        var session=reviewShop();
+        responses("""
+            {"op":"quote","items":[{"name":"Rice","qty":2,"unit":"kg"}]}
+            {"op":"quote","items":[{"name":"@last","qty":2,"unit":"kg"}]}
+            {"op":"capacity","items":[{"name":"Sugar","qty":12,"unit":"kg"}]}
+            """);
+        assertTrue(ask(session,"How much for 2 kg of rice?").contains("₹100"));
+        assertTrue(ask(session,"And what about 3 kg?").contains("₹150"));
+        assertTrue(ask(session,"Do I have 12 kg sugar?").contains("2 kg short"));
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void reviewSplitPaymentRetainsMethod() throws Exception {
+        var session=reviewShop();
+        responses("""
+            {"op":"sale","customer":"Meena","items":[{"name":"Rice","qty":5,"unit":"kg"}]}
+            {"op":"payment","method":"CASH"}
+            {"op":"payment","amount":150,"due":100}
+            {"op":"cancel"}
+            """);
+        say(session,"Draft 5 kg rice for Meena.");
+        say(session,"She paid part in cash");
+        say(session,"150 now, remaining 100 later");
+        var data=lastEvent(session,"reply").path("data");
+        assertEquals("CASH",data.path("mode").asText());
+        assertEquals(150,data.path("paid").asInt());
+        assertEquals(100,data.path("due").asInt());
+        say(session,"Cancel this bill");
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void reviewRestockCannotInventSuccess() throws Exception {
+        var session=reviewShop();
+        responses("""
+            {"op":"restock","items":[{"name":"Sugar","qty":2,"unit":"kg"}],"keep":true}
+            {"op":"advice","answer":"I've updated your stock. Added 2 kg sugar successfully."}
+            """);
+        say(session,"Prepare to add 2 kg sugar at the current price");
+        String status=ask(session,"Did you already do that?");
+        assertTrue(status.contains("not saved"),status);
+        assertEquals(10,products.findByShopIdAndNameIgnoreCase(shop.getId(),"Sugar").orElseThrow().getQuantity().intValue());
+    }
+
+    @Test void reviewStaleTurnCannotReachPlanner() throws Exception {
+        var session=reviewShop();
+        responses("""
+            {"op":"advice","answer":"Hello!"}
+            {"op":"advice","answer":"Late"}
+            """);
+        for(int turn:new int[]{7,6,7}) handler.handleTextMessage(session,new TextMessage(
+                objectMapper.createObjectNode().put("type","text_query").put("turn",turn).put("text","Hi").toString()));
+        assertEquals(7,lastEvent(session,"reply").path("turn").asInt());
+        assertEquals("Hello!",lastEvent(session,"reply").path("spokenReply").asText());
+        verify(sarvam).streamShop(any(),any(),any());
+    }
+
+    @Test void reviewSplitCorrectionAndInconsistentPayment() throws Exception {
+        var session=reviewShop();
+        responses("""
+            {"op":"sale","customer":"Meena","items":[{"name":"Rice","qty":5,"unit":"kg"}]}
+            {"op":"payment","method":"CASH","amount":150,"due":100}
+            {"op":"payment","amount":120,"due":100}
+            {"op":"payment","due":80}
+            """);
+        say(session,"Please draft five kg rice for Meena");
+        say(session,"150 cash and 100 due");
+        var payment=lastEvent(session,"reply").path("data");
+        assertEquals(150,payment.path("paid").asInt());
+        assertEquals(100,payment.path("due").asInt());
+        assertTrue(ask(session,"120 now, 100 due").contains("do not match"));
+        say(session,"Actually only 80 is due");
+        var revised=lastEvent(session,"reply").path("data");
+        assertEquals("CASH",revised.path("mode").asText());
+        assertEquals(170,revised.path("paid").asInt());
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void reviewMultilingualQuoteChanges() throws Exception {
+        var session=reviewShop();
+        responses("""
+            {"op":"quote","items":[{"name":"Rice","qty":2,"unit":"kg"}]}
+            {"op":"quote","items":[{"name":"@last","qty":2,"unit":"kg"}]}
+            {"op":"quote","items":[{"name":"@last","qty":3,"unit":"kg"}]}
+            """);
+        assertTrue(ask(session,"How much for 2 kg rice?").contains("₹100"));
+        assertTrue(ask(session,"और तीन किलो?").contains("₹150"));
+        assertTrue(ask(session,"మరి రెండు కిలోలు?").contains("₹100"));
+    }
 }

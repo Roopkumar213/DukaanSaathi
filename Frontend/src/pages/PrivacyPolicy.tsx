@@ -33,6 +33,7 @@ export default function PrivacyPolicy({onBack}: {onBack?:()=>void} = {}) {
               <li><strong>Account Information:</strong> Merchant name, email address, phone number, and hashed authentication credentials.</li>
               <li><strong>Store Data:</strong> Shop name, address, business category, and state details.</li>
               <li><strong>Operational Data:</strong> Product catalog, inventory stock levels, unit pricing, customer ledger balances, and payment receipts.</li>
+              <li><strong>Optional voice wake-up:</strong> The microphone listens while enabled on supported foreground screens. Matching runs on this device. The name and four sound patterns are saved locally for your account until you delete them in Settings or clear app data. Wake audio is not uploaded. A match opens hands-free mode, where subsequent speech may be sent for transcription. Other voices or similar sounds can activate it.</li>
               <li><strong>AI Queries &amp; Audio Input:</strong> Audio transcripts and text entries submitted to the AI assistant solely for parsing intent and structuring transactions.</li>
             </ul>
           </section>
