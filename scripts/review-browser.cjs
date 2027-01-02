@@ -84,6 +84,12 @@ const root = process.env.WAKE_DIST || path.resolve(__dirname, '../Frontend/dist'
         await say(word)
         await page.getByRole('button',{name:'Stop conversation'}).waitFor()
         await page.waitForFunction(()=>window.tracks.filter(t=>t.readyState==="live").length===1)
+        if(word==='2-Mitra'){
+          await page.getByRole('button',{name:'Stop conversation'}).click()
+          await page.getByLabel('Type a shop question or command').fill('How much for 2 kg rice?')
+          await go('Send')
+          await page.locator('.chat-answer span').filter({hasText:'Mitra'}).first().waitFor()
+        }
         await go('Overview')
         await indicator.waitFor()
       }

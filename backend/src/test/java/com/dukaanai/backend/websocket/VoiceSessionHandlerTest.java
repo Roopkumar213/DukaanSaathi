@@ -1678,4 +1678,38 @@ class VoiceSessionHandlerTest {
         assertTrue(ask(session,"और तीन किलो?").contains("₹150"));
         assertTrue(ask(session,"మరి రెండు కిలోలు?").contains("₹100"));
     }
+
+    @Test void personalTurnMustNotReviveOldSugarRequest() throws Exception {
+        var session=reviewShop();
+        responses("""
+            {"op":"lookup","items":[{"name":"Sugar"}]}
+            {"op":"advice","answer":"No open draft right now. If you want to add Sugar to stock, just tell me how much and in what unit."}
+            {"op":"draftStatus"}
+            """);
+        var revised=objectMapper.createObjectNode().put("finish_reason","stop");
+        revised.putObject("message").put("content","""
+            {"op":"advice","answer":"Can you take a short break to eat?"}
+            """);
+        when(sarvam.shopCompletion(any(),any(),anyBoolean())).thenReturn(revised);
+        say(session,"How much sugar is left?");
+        assertEquals("Can you take a short break to eat?",ask(session,"I haven't eaten food. I need to eat food."));
+        ((com.fasterxml.jackson.databind.node.ObjectNode)revised.path("message")).put("content","""
+            {"op":"confirm"}
+            """);
+        assertEquals("Could you say that another way?",ask(session,"Sipravdi."));
+        assertTrue(saleRepository.findByShopIdOrderByCreatedAtDesc(shop.getId()).isEmpty());
+    }
+
+    @Test void chatDuringStockReviewKeepsDraft() throws Exception {
+        var session=reviewShop();
+        responses("""
+            {"op":"restock","items":[{"name":"Sugar","qty":2,"unit":"kg"}],"keep":true}
+            {"op":"advice","answer":"A break sounds good. What would you like to eat?"}
+            {"op":"draftStatus"}
+            """);
+        say(session,"Prepare to add 2 kg sugar at the current price");
+        assertTrue(ask(session,"I'm hungry").contains("eat?"));
+        assertTrue(ask(session,"Is the stock change saved?").contains("not saved"));
+        assertEquals(10,products.findByShopIdAndNameIgnoreCase(shop.getId(),"Sugar").orElseThrow().getQuantity().intValue());
+    }
 }

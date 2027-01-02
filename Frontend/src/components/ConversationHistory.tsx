@@ -98,9 +98,11 @@ export function useHistoryPage(date = "", fallback?: HistoryReader) {
 export function Thread({
   items,
   active = false,
+  assistantName,
 }: {
   items: Turn[];
   active?: boolean;
+  assistantName?: string;
 }) {
   const area = useRef<HTMLDivElement>(null);
   const last = items.at(-1)?.id;
@@ -138,7 +140,7 @@ export function Thread({
           <div className="chat-answer">
             <img src="/navigation/logo.png" width="32" height="32" alt="" />
             <div>
-              <span>DukaanSaathi</span>
+              <span>{assistantName || 'DukaanSaathi'}</span>
               <p aria-live={active && last === turn.id ? "polite" : undefined}>
                 {turn.answer}
               </p>
@@ -151,12 +153,14 @@ export function Thread({
 }
 
 function SavedDay({
+  assistantName,
   date,
   live,
   fallback,
 }: {
   date: string;
   live: Turn[];
+  assistantName?: string;
   fallback?: HistoryReader;
 }) {
   const page = useHistoryPage(date, fallback);
@@ -189,16 +193,18 @@ function SavedDay({
           </p>
         )
       )}
-      {items.length > 0 && <Thread items={items} />}
+      {items.length > 0 && <Thread assistantName={assistantName} items={items} />}
     </div>
   );
 }
 
 export function HistorySheet({
+  assistantName,
   live,
   fallback,
 }: {
   live: Turn[];
+  assistantName?: string;
   fallback?: HistoryReader;
 }) {
   const [date, setDate] = useState("");
@@ -247,7 +253,7 @@ export function HistorySheet({
               />
             </label>
           </div>
-          <SavedDay key={date} date={date} live={live} fallback={fallback} />
+          <SavedDay assistantName={assistantName} key={date} date={date} live={live} fallback={fallback} />
         </Sheet.Content>
       </Sheet.Portal>
     </Sheet.Root>
