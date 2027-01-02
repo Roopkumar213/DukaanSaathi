@@ -1,3 +1,4 @@
+import { useWake } from "./hooks/useWake";
 import { lazy, Suspense, useEffect } from "react";
 import { App as NativeApp } from "@capacitor/app";
 import { useAuth } from "./context/AuthContext";
@@ -29,6 +30,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 import TermsOfService from "./pages/TermsOfService";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 export default function AppContent() {
+  const wake=useWake();
   const { demo, logout } = useAuth();
   const { page, navigate, dataError, loadingData, refreshData } = useApp();
 
@@ -67,9 +69,9 @@ export default function AppContent() {
         <p className="my-3">Sign in to your own shop to use voice, billing and conversation history.</p>
         <button className="rounded-xl bg-teal-800 p-3 text-white" onClick={logout}>Exit demo</button>
       </section>
-    ) : <AIAssistant />,
+    ) : <AIAssistant assistantName={wake.profile?.name} />,
     activity: <Activity />,
-    settings: <Settings />,
+    settings: <Settings wake={wake} />,
     "terms-of-service": <TermsOfService onBack={()=>navigate("settings")} />,
     "privacy-policy": <PrivacyPolicy onBack={()=>navigate("settings")} />,
   };
@@ -79,6 +81,10 @@ export default function AppContent() {
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
+        {wake.listening && !wake.training && <div className="flex items-center justify-center gap-3 bg-teal-950 text-white px-2 text-xs">
+          <span className="truncate">Mic on · Listening for “{wake.profile?.name}”</span>
+          <button type="button" className="shrink-0 py-2 font-semibold underline" onClick={()=>wake.enable(false)}>Turn off</button>
+        </div>}
         {demo && <div className="flex items-center justify-between bg-amber-100 px-4 py-2 text-sm text-amber-950">
           <span>Demo shop · Read only</span>
           <button className="font-bold underline p-2" onClick={logout}>Exit demo</button>

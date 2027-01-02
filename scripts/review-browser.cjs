@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const root = path.resolve(__dirname, '../Frontend/dist');
+const root = process.env.WAKE_DIST || path.resolve(__dirname, '../Frontend/dist');
 
 (async () => {
   const browser = await chromium.launch({headless: true});
@@ -41,6 +41,61 @@ const root = path.resolve(__dirname, '../Frontend/dist');
     console.log('Replay passed');
     await page.addInitScript(()=>localStorage.setItem('dukaanai_token','offline-test'));
     await page.goto('http://review.invalid/');
+    if(process.env.WAKE_AUDIO){
+      await page.evaluate(()=>{
+        window.tracks=[]
+        const NativeAudioContext=window.AudioContext
+        window.AudioContext=class extends NativeAudioContext{
+          constructor(options){super(options);window.ctx=this}
+        }
+        Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
+          const dest=window.ctx.createMediaStreamDestination()
+          window.dest=dest
+          window.tracks.push(...dest.stream.getAudioTracks())
+          return dest.stream
+        }}})
+      })
+      const say=async name=>{
+        const bytes=fs.readFileSync(path.join(process.env.WAKE_AUDIO,name+'.raw'))
+        await page.evaluate(async encoded=>{
+          const pcm=new Int16Array(Uint8Array.from(atob(encoded),s=>s.charCodeAt(0)).buffer)
+          const buffer=new Float32Array(pcm.length+16000)
+          buffer.set(Float32Array.from(pcm,v=>v/32768))
+          const ctx=window.ctx
+          const source=ctx.createBufferSource()
+          source.buffer=ctx.createBuffer(1,buffer.length,16000)
+          source.buffer.copyToChannel(buffer,0)
+          source.connect(window.dest)
+          source.start()
+          await new Promise(resolve=>setTimeout(resolve,buffer.length/16+150))
+        },bytes.toString('base64'))
+      }
+      const go=label=>page.getByText(label,{exact:true}).first().click()
+      await go('Settings')
+      await go('Set up voice wake-up')
+      await page.getByText('Say “Mitra”',{exact:true}).waitFor()
+      for(const word of ['-1-Mitra','1-Mitra','-1-Hey Mitra','1-Hey Mitra'])await say(word)
+      const indicator=page.getByText(/Mic on · Listening/)
+      await indicator.waitFor()
+      await go('Overview')
+      await say('0-Mira')
+      await indicator.waitFor()
+      for(const word of ['0-Hey Mitra','2-Mitra']){
+        await say(word)
+        await page.getByRole('button',{name:'Stop conversation'}).waitFor()
+        await page.waitForFunction(()=>window.tracks.filter(t=>t.readyState==="live").length===1)
+        await go('Overview')
+        await indicator.waitFor()
+      }
+      await go('Turn off')
+      await page.waitForFunction(()=>window.tracks.every(t=>t.readyState==="ended"))
+      await go('Settings')
+      await go('Delete patterns')
+      await page.getByText('Set up voice wake-up',{exact:true}).waitFor()
+      assert.deepEqual(failures,[])
+      console.log('Wake enrollment, near miss, both phrases, assistant mic, disable and deletion passed')
+      return
+    }
     await page.getByText('AI Assistant',{exact:true}).first().click();
     const send=async text=>{
       await page.getByLabel('Type a shop question or command').fill(text);
